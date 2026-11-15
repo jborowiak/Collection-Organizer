@@ -36,7 +36,7 @@ Each step is one unit of work. There are two types:
 | 2 | Scaffold the solution and `CLAUDE.md` | CLAUDE CODE | ☑ |
 | **B** | **Algorithm spike (go/no-go)** | | |
 | 3 | Photograph the test set | EXTERNAL | ☐ |
-| 4 | Get the DINOv2 model (ONNX) | CLAUDE CODE | ☐ |
+| 4 | Get the DINOv2 model (ONNX) | CLAUDE CODE | ☑ |
 | 5 | Vision core: normalization, corner detection, embeddings | CLAUDE CODE | ☐ |
 | 6 | Evaluation tool v1: retrieval accuracy | CLAUDE CODE | ☐ |
 | 7 | Geometric verification, score fusion, tiers + evaluation v2 | CLAUDE CODE | ☐ |

@@ -1,0 +1,2 @@
+*.sh text eol=lf
+models/model.lock text eol=lf

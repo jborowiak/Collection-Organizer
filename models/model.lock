@@ -1,0 +1,6 @@
+# Pinned embedding model. Read by tools/get-model.ps1 and tools/get-model.sh.
+# Format: KEY=VALUE. Changing the model means changing all three values and
+# EmbeddingModel.Version in src/SugarBags.Domain/EmbeddingModel.cs.
+FILE=dinov2-small.onnx
+URL=https://huggingface.co/Xenova/dinov2-small/resolve/main/onnx/model.onnx
+SHA256=83141175ec78b4ff9a2bb58a4c7c264ba0054d1c2e122e5a8114b79a8d4179ea

@@ -30,6 +30,9 @@ The documents in `docs/` are the source of truth:
 ## Common commands
 
 ```bash
+# Fetch the DINOv2 ONNX model into models/ (checksum-verified; tools/get-model.ps1 on Windows)
+tools/get-model.sh
+
 # Build everything
 dotnet build
 
