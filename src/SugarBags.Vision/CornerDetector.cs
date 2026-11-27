@@ -13,7 +13,7 @@ public sealed record CornerDetection(Quadrilateral Corners, double Confidence)
 /// Document-scanner corner detection (architecture §2.2 Stage 0):
 /// edges, then contours, then the largest four-point polygon.
 /// </summary>
-public sealed class CornerDetector
+public sealed class CornerDetector : ICornerDetector
 {
     private const int WorkingSide = 500;
 

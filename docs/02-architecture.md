@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.6 (draft) |
+| **Version** | 0.7 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -17,6 +17,7 @@
 | 0.4 | Database hosting: **Neon Free for the MVP, Azure Database for PostgreSQL as paid fallback** (new §8.1, ADR-09). Nightly `pg_dump` backup job to Blob Storage, no HNSW index in the MVP, database-size monitoring. Cost estimate rewritten from checked pricing (now includes Container Registry). New risks, updated build order. |
 | 0.5 | Container images stored in **GitHub Container Registry (ghcr.io)** instead of Azure Container Registry (new §8.2, ADR-10). Cost estimate updated: MVP ~1–3 USD/month. |
 | 0.6 | Repository confirmed **public**: the "to be confirmed" in §8.2 is resolved; the public ghcr.io image is the chosen setup. |
+| 0.7 | Colour-separation corner detection (OpenCV GrabCut) added as an alternative under evaluation (§2.2 Stage 0), after edge-based detection often cropped the background on the test set. No default chosen yet. |
 
 ---
 
@@ -84,6 +85,7 @@ flowchart LR
 #### Stage 0 — Normalization (biggest single accuracy win)
 - Most error comes from **background and perspective**, not from the matching algorithm. Isolating the bag first matters more than picking the "best" model.
 - Sugar bags are flat and mostly rectangular → use the **document-scanner technique**: edge detection → largest quadrilateral contour → perspective warp to a flat rectangle (OpenCV `Canny`, `FindContours`, `ApproxPolyDP`, `WarpPerspective`).
+- **Alternative under evaluation:** separate the bag from the background by colour (`GrabCut`, assuming the bag stays clear of the photo's margin) and fit four corners around it. On the first test set (104 pairs, embeddings only) it reached Recall@1 75.0% / Recall@5 83.7%, against 54.8% / 65.4% with edges and 51.0% / 77.9% without cropping. It is much slower (median about 1.1 s, P95 about 4 s per photo), which matters for NFR-03. Select it in the Eval tool with `--detector color`.
 - Show the detected corners in the UI and let the user drag them if wrong (FR-21). Store both the original and the normalized image.
 - Normalize: max side 1024 px, fix EXIF rotation, mild contrast normalization (CLAHE).
 - Rotation: a bag may be photographed upside down. At indexing time, store embeddings for the image rotated **0° and 180°** (and 90°/270° for square bags); take the best score. Cheap and effective.

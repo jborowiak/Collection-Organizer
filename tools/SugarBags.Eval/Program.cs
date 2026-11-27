@@ -13,8 +13,11 @@ try
     var options = EvalOptions.Parse(args);
     var testSet = TestSet.Load(options.DataFolder);
     using var embedder = new Dinov2Embedder(options.ModelPath);
+    ICornerDetector? detector = !options.Crop ? null
+        : options.Detector == "color" ? new ColorCornerDetector()
+        : new CornerDetector();
 
-    var result = EvaluationResult.Run(testSet, new PhotoProcessor(embedder, options.Crop), Console.WriteLine);
+    var result = EvaluationResult.Run(testSet, new PhotoProcessor(embedder, detector), Console.WriteLine);
     var summary = SummaryReport.Create(result, options);
 
     var folder = Path.Combine(options.OutputFolder, DateTime.Now.ToString("yyyyMMdd-HHmmss"));

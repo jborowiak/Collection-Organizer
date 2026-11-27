@@ -21,7 +21,7 @@ internal static class SummaryReport
         Blank();
         Line($"- Date: {DateTime.Now:yyyy-MM-dd HH:mm}");
         Line($"- Model: {Path.GetFileName(options.ModelPath)}");
-        Line($"- Cropping: {(options.Crop ? "automatic corner detection" : "off (--no-crop)")}");
+        Line($"- Cropping: {(options.Crop ? $"automatic corner detection ({options.Detector})" : "off (--no-crop)")}");
         Line($"- Gallery: {result.Gallery.Count}, queries: {result.Queries.Count}, distractors: {result.Distractors.Count}");
         if (options.Crop)
         {
