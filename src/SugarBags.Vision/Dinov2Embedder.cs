@@ -43,9 +43,10 @@ public sealed class Dinov2Embedder : IImageEmbedder, IDisposable
             [NamedOnnxValue.CreateFromTensor(InputName, input)],
             [OutputName]);
 
-        // Output shape is [1, tokens, 384]; the first token is the CLS token.
+        // Output shape is [1, tokens, size]; the first token is the CLS token. The size is
+        // EmbeddingModel.Dimensions for the pinned model and larger for e.g. ViT-B in the Eval tool.
         var tokens = results[0].AsTensor<float>();
-        var embedding = new float[EmbeddingModel.Dimensions];
+        var embedding = new float[tokens.Dimensions[2]];
         for (var i = 0; i < embedding.Length; i++)
         {
             embedding[i] = tokens[0, 0, i];
