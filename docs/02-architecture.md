@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.18 (draft) |
+| **Version** | 0.19 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -29,6 +29,7 @@
 | 0.16 | Blazor PWA shell implemented: what lives in `SugarBags.UI` and `SugarBags.Web`, the settings `Api:BaseUrl` and `Cors:AllowedOrigins`, and the mobile-first layout written down (§4.1). |
 | 0.17 | Collection browsing UI implemented: paging, filter delay, returning to the same place, photo zoom (§4.1). |
 | 0.18 | Add-item flow and duplicate check UI implemented: corners found on a small copy, check sent with corners, cut-out made in the browser, decisions recorded at once; the photo side cannot yet be set when saving from a check (§4.1). |
+| 0.19 | Phase 2 in the build order (§11) extended by the "From" field and browsing by country (requirements v0.4, FR-08, FR-17). |
 
 ---
 
@@ -691,7 +692,7 @@ The backend image is built by GitHub Actions and pulled by Azure Container Apps.
 4. Blazor PWA: grid with placeholders, name filter and "without photo" filter, add-item flow (photo optional, with the "front side first" hint) and crop tool, candidate list, side-by-side compare. Verify it installs and the camera works on Android.
 5. Auth (Entra External ID), deployment pipeline (GitHub Actions builds and pushes the image to ghcr.io, then deploys to Container Apps), and the nightly `pg_dump` backup job (test a restore once).
 6. Phase 1.1: decision logging, threshold tuning, OCR.
-7. Phase 2: native Android app (MAUI Blazor Hybrid), "copies owned" counter.
+7. Phase 2: native Android app (MAUI Blazor Hybrid), "copies owned" counter, "From" field (`ITEM.GivenBy`, requirements FR-08), browsing by country (FR-17: country filter and country list with counts in the API; consistent country names).
 8. Phase 3: iOS app; re-evaluate import/export.
 
 **Tip:** put both documents in `/docs` and add a `CLAUDE.md` at the repo root that points to them, states the conventions (C#, .NET 10, Minimal APIs, EF Core, modular monolith), and says "the duplicate detection pipeline is specified in docs/02-architecture.md §2". Claude Code reads `CLAUDE.md` automatically at the start of each session.

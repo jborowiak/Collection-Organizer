@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.5 ("For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
-| **Related** | `01-requirements.md` (v0.3), `02-architecture.md` (v0.5) |
+| **Version** | 1.6 ("Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Related** | `01-requirements.md` (v0.4), `02-architecture.md` (v0.19) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
 ---
@@ -699,4 +699,17 @@ The MVP is for a single user. The plan gives every item an owner (step 11) and a
 
 ## After the MVP
 
-Not part of this plan (see requirements §8 and architecture §11): Phase 1.1 (threshold tuning from logged decisions, OCR, front/back matching improvements), Phase 2 (native Android app, "copies owned"), Phase 3 (iOS). Before starting any of them, ask Claude Code to extend this plan with new numbered steps in the same format.
+Not part of this plan (see requirements §8 and architecture §11): Phase 1.1 (threshold tuning from logged decisions, OCR, front/back matching improvements), Phase 2 (see "Version 2" below), Phase 3 (iOS). Before starting any of them, ask Claude Code to extend this plan with new numbered steps in the same format.
+
+## Version 2
+
+Requirements phase 2. Not yet broken into numbered steps; do that before starting.
+
+| Requirement | What | State |
+|---|---|---|
+| Native Android app | MAUI Blazor Hybrid app replacing the PWA, reusing `SugarBags.UI` (architecture §4.1). | To do |
+| FR-27 | "Copies owned" counter (spares for trading). | To do |
+| FR-03 | Optional **country** of an item. | Already in the MVP: stored, editable on the item page and in the add flow. FR-17 needs it entered consistently (see below). |
+| FR-01 | Optional **description** of an item. | Already in the MVP: stored, editable, and shown in the comparison of the duplicate check. |
+| FR-08 | Optional **From** field: the person the bag came from (different from *source*, where it was found). | To do: new column `ITEM.GivenBy` (migration), API fields, edit form, item page. |
+| FR-17 | **Browse by country**: list of countries with item counts; choosing one shows its items, with the other filters still usable. Later by other properties (brand, year acquired, from). | To do: country filter in `GET /api/items` and a list of countries with counts in the API; a "Countries" view in the UI. Choose countries from a list (with the ones already used suggested), and tidy up existing spellings once, so one country is not split. |
