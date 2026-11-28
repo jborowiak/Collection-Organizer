@@ -1,0 +1,201 @@
+@implements IAsyncDisposable
+@inject SugarBagsApiClient Api
+@inject IJSRuntime JS
+
+@* The new bag next to a candidate, with synchronized zoom (FR-25). A candidate matched by name only
+   shows its description and details instead of a photo (architecture §2.4). *@
+<div class="compare-head">
+    <h2>@Candidate.Name</h2>
+    <div class="labels">
+        <TierBadge Tier="Candidate.Tier" />
+        @if (Candidate.MatchMode == MatchMode.NameOnly)
+        {
+            <span class="name-only">Matched by name only — no photo</span>
+        }
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <ErrorMessage Message="@_error" OnRetry="LoadAsync" />
+}
+else if (_item is null)
+{
+    <LoadingIndicator Text="Loading…" />
+}
+else
+{
+    <div class="panes @(NewPhotoUrl is null ? "single" : "")">
+        @if (NewPhotoUrl is not null)
+        {
+            <figure class="pane">
+                <figcaption>Your new bag</figcaption>
+                <div class="frame" @ref="_newFrame">
+                    <img src="@NewPhotoUrl" alt="Your new bag" draggable="false" />
+                </div>
+            </figure>
+        }
+
+        <figure class="pane">
+            <figcaption>
+                In your collection
+                @if (CandidatePhotos.Count > 1)
+                {
+                    <span class="photo-switch">
+                        @for (var i = 0; i < CandidatePhotos.Count; i++)
+                        {
+                            var index = i;
+                            <button type="button" class="@(index == _photoIndex ? "current" : "")"
+                                    aria-label="Photo @(index + 1)" @onclick="() => ShowPhotoAsync(index)">@(index + 1)</button>
+                        }
+                    </span>
+                }
+            </figcaption>
+            @if (ShowsPhotos)
+            {
+                <div class="frame" @ref="_candidateFrame">
+                    <img src="@CandidatePhotos[_photoIndex]" alt="@Candidate.Name" draggable="false" />
+                </div>
+            }
+            else
+            {
+                <div class="no-photo"><PhotoPlaceholder /></div>
+            }
+        </figure>
+    </div>
+
+    @if (ShowsPhotos && NewPhotoUrl is not null)
+    {
+        <p class="tip">Pinch or scroll to zoom; both photos follow.</p>
+    }
+
+    <dl class="details">
+        @Detail("Description", _item.Description)
+        @Detail("Brand / venue", _item.Brand)
+        @Detail("Country", _item.Country)
+        @Detail("City", _item.City)
+        @Detail("Year acquired", _item.YearAcquired?.ToString())
+        @Detail("Where found", _item.Source)
+        @Detail("Tags", _item.Tags)
+        @Detail("Notes", _item.Notes)
+    </dl>
+}
+
+@code {
+    private ElementReference _newFrame;
+    private ElementReference _candidateFrame;
+    private IJSObjectReference? _module;
+    private readonly List<IJSObjectReference> _zooms = [];
+    private ItemDetails? _item;
+    private string? _error;
+    private int _photoIndex;
+    private bool _zoomReady;
+
+    /// <summary>The new bag's cut-out; null for a check by name only.</summary>
+    [Parameter]
+    public string? NewPhotoUrl { get; set; }
+
+    [Parameter, EditorRequired]
+    public MatchedItem Candidate { get; set; } = default!;
+
+    // Cut-outs where they exist, so both sides show the bag alone.
+    private IReadOnlyList<Uri> CandidatePhotos =>
+        _item?.Photos.Select(p => p.NormalizedUrl ?? p.OriginalUrl).ToList() ?? [];
+
+    private bool ShowsPhotos => CandidatePhotos.Count > 0;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_item?.Id != Candidate.ItemId)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        _item = null;
+        _photoIndex = 0;
+        await DisposeZoomAsync();
+        try
+        {
+            _item = await Api.GetItemAsync(Candidate.ItemId);
+            if (_item is null)
+            {
+                _error = "This item no longer exists.";
+            }
+        }
+        catch (ApiException e)
+        {
+            _error = e.Message;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_item is null || _zoomReady || !ShowsPhotos)
+        {
+            return;
+        }
+
+        _zoomReady = true;
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/SugarBags.UI/zoom.js");
+        var candidate = await _module.InvokeAsync<IJSObjectReference>("attach", _candidateFrame);
+        _zooms.Add(candidate);
+        if (NewPhotoUrl is not null)
+        {
+            var mine = await _module.InvokeAsync<IJSObjectReference>("attach", _newFrame);
+            _zooms.Add(mine);
+            await _module.InvokeVoidAsync("link", mine, candidate);
+        }
+    }
+
+    private async Task ShowPhotoAsync(int index)
+    {
+        _photoIndex = index;
+        foreach (var zoom in _zooms)
+        {
+            await zoom.InvokeVoidAsync("reset");
+        }
+    }
+
+    private static RenderFragment? Detail(string label, string? value) => string.IsNullOrWhiteSpace(value)
+        ? null
+        : @<div class="detail"><dt>@label</dt><dd>@value</dd></div>;
+
+    private async Task DisposeZoomAsync()
+    {
+        try
+        {
+            foreach (var zoom in _zooms)
+            {
+                await zoom.InvokeVoidAsync("dispose");
+                await zoom.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+
+        _zooms.Clear();
+        _zoomReady = false;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DisposeZoomAsync();
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+    }
+}

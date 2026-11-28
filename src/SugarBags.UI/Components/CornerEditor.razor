@@ -1,0 +1,66 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The photo with four draggable corners (wwwroot/corners.js). *@
+<div class="stage-wrap">
+    <div class="stage" @ref="_stage">
+        <img src="@PhotoUrl" alt="Your photo; drag the corners onto the bag's corners" draggable="false" @onload="OnImageLoaded" />
+    </div>
+</div>
+
+@code {
+    private ElementReference _stage;
+    private DotNetObjectReference<CornerEditor>? _self;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _editor;
+
+    [Parameter, EditorRequired]
+    public string PhotoUrl { get; set; } = "";
+
+    /// <summary>Eight shares: x and y of top left, top right, bottom right, bottom left.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<double> Corners { get; set; } = [];
+
+    /// <summary>Called after each drag, with the corners in order again.</summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<double>> CornersChanged { get; set; }
+
+    // The handles go on once the photo has its size.
+    private async Task OnImageLoaded()
+    {
+        if (_editor is not null)
+        {
+            return;
+        }
+
+        _self = DotNetObjectReference.Create(this);
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/SugarBags.UI/corners.js");
+        _editor = await _module.InvokeAsync<IJSObjectReference>("attach", _stage, Corners, _self);
+    }
+
+    [JSInvokable]
+    public Task OnCornersChanged(double[] corners) => CornersChanged.InvokeAsync(corners);
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_editor is not null)
+            {
+                await _editor.InvokeVoidAsync("dispose");
+                await _editor.DisposeAsync();
+            }
+
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+
+        _self?.Dispose();
+    }
+}

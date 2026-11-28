@@ -1,0 +1,105 @@
+.stage-wrap {
+    text-align: center;
+    /* Room for the handles, which reach past the photo's edge. */
+    padding: 1.25rem;
+    background: #1d2424;
+    border-radius: 0.6rem;
+}
+
+.stage {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
+    user-select: none;
+}
+
+.stage img {
+    display: block;
+    max-width: 100%;
+    /* Leaves room on a phone for the cut-out preview and the buttons below. */
+    max-height: 42vh;
+    max-height: 42dvh;
+}
+
+.stage ::deep .corner-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.stage ::deep .corner-shade {
+    fill: rgba(0, 0, 0, 0.45);
+}
+
+.stage ::deep .corner-outline {
+    fill: none;
+    stroke: var(--sb-accent);
+    stroke-width: 2.5;
+}
+
+/* A large target for the finger around a small visible dot. */
+.stage ::deep .corner-handle {
+    position: absolute;
+    width: 3rem;
+    height: 3rem;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    touch-action: none;
+    cursor: grab;
+    z-index: 2;
+}
+
+.stage ::deep .corner-handle::after {
+    content: "";
+    position: absolute;
+    inset: 0.8rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    border: 3px solid var(--sb-accent);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.stage ::deep .corner-handle.active::after {
+    inset: 1.1rem;
+    background: transparent;
+}
+
+.stage ::deep .corner-loupe {
+    display: none;
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    background-repeat: no-repeat;
+    pointer-events: none;
+    z-index: 3;
+}
+
+/* Crosshair in the magnifier: the exact spot of the corner. */
+.stage ::deep .corner-loupe::before,
+.stage ::deep .corner-loupe::after {
+    content: "";
+    position: absolute;
+    background: var(--sb-accent);
+}
+
+.stage ::deep .corner-loupe::before {
+    left: 50%;
+    top: 30%;
+    bottom: 30%;
+    width: 2px;
+    margin-left: -1px;
+}
+
+.stage ::deep .corner-loupe::after {
+    top: 50%;
+    left: 30%;
+    right: 30%;
+    height: 2px;
+    margin-top: -1px;
+}

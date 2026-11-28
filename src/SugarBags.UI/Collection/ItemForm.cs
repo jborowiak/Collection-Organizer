@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Components.Forms;
 using SugarBags.UI.Api;
 
 namespace SugarBags.UI.Collection;
@@ -54,6 +55,25 @@ public sealed class ItemForm
     public ItemInput ToInput() => new(
         Name?.Trim() ?? "", Clean(Description), Clean(Brand), Clean(Country), Clean(City),
         YearAcquired, Clean(Source), Clean(Tags), Clean(Notes));
+
+    /// <summary>Shows the API's field errors next to the fields they belong to.</summary>
+    public void ShowServerErrors(EditContext context, ValidationMessageStore store, ApiException error)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(error);
+        foreach (var (field, messages) in error.Errors)
+        {
+            var property = typeof(ItemForm).GetProperties()
+                .FirstOrDefault(p => p.Name.Equals(field, StringComparison.OrdinalIgnoreCase));
+            if (property is not null)
+            {
+                store.Add(new FieldIdentifier(this, property.Name), messages);
+            }
+        }
+
+        context.NotifyValidationStateChanged();
+    }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

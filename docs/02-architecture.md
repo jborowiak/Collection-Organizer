@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.17 (draft) |
+| **Version** | 0.18 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -28,6 +28,7 @@
 | 0.15 | Duplicate check API implemented (§5.3, §7); `DUPLICATE_CHECK.QueryCorners` added; candidates verified in parallel. **Correction to 0.10 and 0.11:** the recall figures included candidates that are not shown; the user-visible Recall@5 is 92.3%, below NFR-01 (§2.2 Stage 3). Name-match weakness recorded (§2.4). |
 | 0.16 | Blazor PWA shell implemented: what lives in `SugarBags.UI` and `SugarBags.Web`, the settings `Api:BaseUrl` and `Cors:AllowedOrigins`, and the mobile-first layout written down (§4.1). |
 | 0.17 | Collection browsing UI implemented: paging, filter delay, returning to the same place, photo zoom (§4.1). |
+| 0.18 | Add-item flow and duplicate check UI implemented: corners found on a small copy, check sent with corners, cut-out made in the browser, decisions recorded at once; the photo side cannot yet be set when saving from a check (§4.1). |
 
 ---
 
@@ -254,6 +255,13 @@ flowchart TB
 - `CollectionBrowseState` keeps filter, sort, loaded items and stats for the browser tab, so "back" from an item returns to the same tile. It is reused for 10 minutes only, because photo links expire after 15 (§7). The position is remembered as "which tile is at the top", not in pixels, because off-screen tiles have only estimated heights.
 - The item page shows the cropped photo when there is one (otherwise the original); tapping opens the **original** full screen with zoom: pinch or wheel, drag, double-tap (FR-14). The small scripts `scroll.js` and `zoom.js` live in `SugarBags.UI`, so a native app's web view can use them too.
 - Deleting asks for confirmation. Editing checks the API's limits in the form and shows the API's own field errors.
+
+**Adding an item and the duplicate check (plan step 17):**
+- `PhotoCapture` (used by "Add item" and by "Add photo" on an item) shows the front-side hint, takes or picks the photo, and sends a **1024-pixel copy** made in the browser to `detect-corners`: corners are shares of the photo, so the small copy gives the same answer much faster than the original. The four corners can be dragged (`corners.js`, with a magnifier above the finger); a crossed shape is put in order when let go.
+- The browser flattens the bag inside the corners the same way as the server (`photo.js`: perspective warp, long side horizontal, turned clockwise), as a preview of what is compared and for the comparison view.
+- The check sends the **original photo with the corners**, so the server skips its own corner detection (about 0.7 s per check locally instead of 1–2.5 s). Corners found on the small copy can differ slightly from the server's own; on four test bags the correct bag got the same level either way, a look-alike sometimes one level different.
+- Both decision buttons record the decision at once (FR-30), so a "new" decision is kept even if the details are never saved. Saving after a check sends only `checkId`; saving without a check sends the photo and corners. The comparison shows cut-outs on both sides with linked zoom (`zoom.js`, `link`); a candidate without a photo shows its placeholder and details.
+- Creating an item from a check cannot set the photo's side yet (the API takes `side` only with an uploaded photo); the side can be set when adding further photos.
 
 *Alternative considered:* React/Next.js + React Native — larger ecosystem and more polished mobile UI, but two languages and two UI codebases. Choose this only if UI polish becomes more important than staying in C#.
 

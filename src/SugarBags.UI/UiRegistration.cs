@@ -12,6 +12,7 @@ public static class UiRegistration
     {
         services.AddScoped(_ => new SugarBagsApiClient(new HttpClient { BaseAddress = apiAddress }));
         services.AddScoped<CollectionBrowseState>();
+        services.AddScoped<Camera.PhotoUrls>();
         return services;
     }
 }

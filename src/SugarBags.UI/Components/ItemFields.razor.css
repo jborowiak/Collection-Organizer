@@ -1,0 +1,16 @@
+.field {
+    margin-bottom: 0.9rem;
+    flex: 1;
+}
+
+.field-row {
+    display: flex;
+    flex-direction: column;
+}
+
+@media (min-width: 576px) {
+    .field-row {
+        flex-direction: row;
+        gap: 1rem;
+    }
+}

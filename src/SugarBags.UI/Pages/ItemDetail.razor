@@ -2,6 +2,7 @@
 @inject SugarBagsApiClient Api
 @inject CollectionBrowseState State
 @inject NavigationManager Navigation
+@implements IAsyncDisposable
 
 <PageTitle>@(_item?.Name ?? "Item") · Sugar Bags</PageTitle>
 
@@ -33,56 +34,7 @@ else if (_form is not null)
             <ErrorMessage Message="@_saveError" />
         }
 
-        <div class="field">
-            <label for="name" class="form-label">Name</label>
-            <InputText id="name" class="form-control form-control-lg" @bind-Value="_form.Name" />
-            <ValidationMessage For="() => _form.Name" />
-        </div>
-        <div class="field">
-            <label for="description" class="form-label">Description</label>
-            <InputTextArea id="description" class="form-control" rows="3" @bind-Value="_form.Description" />
-            <ValidationMessage For="() => _form.Description" />
-        </div>
-        <div class="field">
-            <label for="brand" class="form-label">Brand / venue</label>
-            <InputText id="brand" class="form-control" @bind-Value="_form.Brand" />
-            <ValidationMessage For="() => _form.Brand" />
-        </div>
-        <div class="field-row">
-            <div class="field">
-                <label for="country" class="form-label">Country</label>
-                <InputText id="country" class="form-control" @bind-Value="_form.Country" />
-                <ValidationMessage For="() => _form.Country" />
-            </div>
-            <div class="field">
-                <label for="city" class="form-label">City</label>
-                <InputText id="city" class="form-control" @bind-Value="_form.City" />
-                <ValidationMessage For="() => _form.City" />
-            </div>
-        </div>
-        <div class="field-row">
-            <div class="field">
-                <label for="year" class="form-label">Year acquired</label>
-                <InputNumber id="year" class="form-control" inputmode="numeric" @bind-Value="_form.YearAcquired"
-                             ParsingErrorMessage="Please enter a year, e.g. 2024." />
-                <ValidationMessage For="() => _form.YearAcquired" />
-            </div>
-            <div class="field">
-                <label for="source" class="form-label">Where found</label>
-                <InputText id="source" class="form-control" @bind-Value="_form.Source" />
-                <ValidationMessage For="() => _form.Source" />
-            </div>
-        </div>
-        <div class="field">
-            <label for="tags" class="form-label">Tags</label>
-            <InputText id="tags" class="form-control" placeholder="Separated by commas" @bind-Value="_form.Tags" />
-            <ValidationMessage For="() => _form.Tags" />
-        </div>
-        <div class="field">
-            <label for="notes" class="form-label">Notes</label>
-            <InputTextArea id="notes" class="form-control" rows="3" @bind-Value="_form.Notes" />
-            <ValidationMessage For="() => _form.Notes" />
-        </div>
+        <ItemFields Form="_form" />
 
         <div class="form-buttons">
             <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="CancelEdit" disabled="@_saving">Cancel</button>
@@ -127,11 +79,11 @@ else
                         @SideText(photo.Side)
                         @if (photo.Status == IndexStatus.Pending)
                         {
-                            <span class="status">· being processed</span>
+                            <span class="status">&nbsp;· being processed</span>
                         }
                         else if (photo.Status == IndexStatus.Failed)
                         {
-                            <span class="status failed">· could not be processed; not used for duplicate checks</span>
+                            <span class="status failed">&nbsp;· could not be processed; not used for duplicate checks</span>
                         }
                     </span>
                     <button type="button" class="btn btn-link text-danger" @onclick="() => _photoToDelete = photo">Delete photo</button>
@@ -139,6 +91,51 @@ else
             </figure>
         }
     </section>
+
+    @if (!_addingPhoto)
+    {
+        <button type="button" class="btn btn-outline-primary btn-lg add-photo-button" @onclick="() => _addingPhoto = true">Add photo</button>
+    }
+    else
+    {
+        <section class="add-photo" aria-label="Add a photo">
+            <h2>Add a photo</h2>
+            @if (_newPhoto is null)
+            {
+                <PhotoCapture OnCaptured="bag => _newPhoto = bag" />
+                <button type="button" class="btn btn-link" @onclick="CancelAddPhotoAsync">Cancel</button>
+            }
+            else
+            {
+                <img class="new-cut-out" src="@_newPhoto.CutOutUrl" alt="The new photo, cut out" />
+                <fieldset class="sides">
+                    <legend>Side of the bag (optional)</legend>
+                    @foreach (var (side, label) in SideChoices)
+                    {
+                        <label class="side">
+                            <input type="radio" name="side" checked="@(_newSide == side)" @onchange="() => _newSide = side" />
+                            @label
+                        </label>
+                    }
+                </fieldset>
+                @if (_addPhotoError is not null)
+                {
+                    <ErrorMessage Message="@_addPhotoError" />
+                }
+
+                <div class="form-buttons">
+                    <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="CancelAddPhotoAsync" disabled="@_uploading">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-lg" @onclick="SavePhotoAsync" disabled="@_uploading">
+                        @if (_uploading)
+                        {
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        }
+                        Save photo
+                    </button>
+                </div>
+            }
+        </section>
+    }
 
     <dl class="details">
         @Detail("Description", _item.Description)
@@ -186,8 +183,56 @@ else
     private bool _deleting;
     private int? _viewerIndex;
 
+    private static readonly (PhotoSide? Side, string Label)[] SideChoices =
+        [(PhotoSide.Front, "Front"), (PhotoSide.Back, "Back"), (PhotoSide.Other, "Other"), (null, "Not set")];
+
+    private bool _addingPhoto;
+    private CapturedBag? _newPhoto;
+    private PhotoSide? _newSide;
+    private bool _uploading;
+    private string? _addPhotoError;
+
+    [Inject]
+    private PhotoUrls Photos { get; set; } = default!;
+
     [Parameter]
     public Guid Id { get; set; }
+
+    private async Task SavePhotoAsync()
+    {
+        _uploading = true;
+        _addPhotoError = null;
+        try
+        {
+            _item = await Api.AddPhotoAsync(Id, _newPhoto!.ToUpload(), _newSide);
+            // The item's thumbnail may change, so the list loads again.
+            State.Clear();
+            await CancelAddPhotoAsync();
+        }
+        catch (ApiException e)
+        {
+            _addPhotoError = e.Errors.Values.FirstOrDefault()?.FirstOrDefault() ?? e.Message;
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync() => await CancelAddPhotoAsync();
+
+    private async Task CancelAddPhotoAsync()
+    {
+        if (_newPhoto is not null)
+        {
+            await Photos.RevokeAsync(_newPhoto.PhotoUrl, _newPhoto.CutOutUrl);
+        }
+
+        _newPhoto = null;
+        _newSide = null;
+        _addPhotoError = null;
+        _addingPhoto = false;
+    }
 
     protected override Task OnParametersSetAsync() => LoadAsync();
 
@@ -245,17 +290,7 @@ else
         catch (ApiException e)
         {
             _saveError = e.Message;
-            foreach (var (field, messages) in e.Errors)
-            {
-                var property = typeof(ItemForm).GetProperties()
-                    .FirstOrDefault(p => p.Name.Equals(field, StringComparison.OrdinalIgnoreCase));
-                if (property is not null)
-                {
-                    _serverErrors.Add(new FieldIdentifier(_form!, property.Name), messages);
-                }
-            }
-
-            _editContext!.NotifyValidationStateChanged();
+            _form!.ShowServerErrors(_editContext!, _serverErrors, e);
         }
         finally
         {

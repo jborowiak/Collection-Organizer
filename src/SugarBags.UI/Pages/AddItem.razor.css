@@ -1,20 +1,163 @@
-.actions {
+.chosen {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
     gap: 0.75rem;
     margin-bottom: 1rem;
 }
 
-.preview {
-    display: block;
-    max-width: 100%;
-    max-height: 60vh;
-    margin: 0 auto 0.5rem;
-    border-radius: 0.5rem;
+.chosen img {
+    max-width: 70%;
+    max-height: 5.5rem;
+    border-radius: 0.4rem;
+    border: 1px solid var(--sb-border);
 }
 
-@media (min-width: 576px) {
+.no-photo-note {
+    color: var(--sb-muted);
+}
+
+.field {
+    margin-bottom: 1rem;
+}
+
+/* The main buttons stay within reach of the thumb, above the bottom navigation (NFR-06). */
+.actions {
+    position: sticky;
+    bottom: calc(4.25rem + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.6rem 0;
+    background: var(--sb-background);
+    z-index: 5;
+}
+
+.none {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-radius: 0.6rem;
+    background: #dcf3e3;
+    color: #14532d;
+    font-weight: 600;
+}
+
+.none svg {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    fill: currentColor;
+}
+
+.lead-in {
+    color: var(--sb-muted);
+}
+
+.candidates {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.candidate {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem;
+    border: 1px solid var(--sb-border);
+    border-radius: 0.6rem;
+    background: #fff;
+    text-align: left;
+    color: inherit;
+}
+
+.candidate:hover,
+.candidate:focus-visible {
+    border-color: var(--sb-primary);
+}
+
+.thumb {
+    flex: none;
+    width: 6.5rem;
+    aspect-ratio: 4 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 0.4rem;
+    background: #f1f4f4;
+}
+
+.thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.name-only {
+    font-size: 0.8rem;
+    color: var(--sb-muted);
+}
+
+.change {
+    padding-left: 0;
+}
+
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding-left: 0;
+    margin: -0.5rem 0 0.25rem -0.3rem;
+    text-decoration: none;
+}
+
+.back svg {
+    width: 1.4rem;
+    height: 1.4rem;
+    fill: currentColor;
+}
+
+.details-photo {
+    display: block;
+    max-width: 100%;
+    max-height: 7rem;
+    margin-bottom: 1rem;
+    border-radius: 0.4rem;
+}
+
+.done {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+@media (min-width: 768px) {
     .actions {
+        bottom: 0;
         flex-direction: row;
+        justify-content: flex-end;
     }
 }

@@ -1,0 +1,194 @@
+@implements IAsyncDisposable
+@inject ICameraService Camera
+@inject PhotoUrls Photos
+@inject SugarBagsApiClient Api
+
+@* Take or pick a photo, then set the bag's corners (FR-20, FR-21). Hands over a CapturedBag. *@
+@switch (_stage)
+{
+    case Stage.Choose:
+        <p class="hint">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7.2 6H4v14h16V6h-3.2L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" /></svg>
+            Photograph the front side of the bag.
+        </p>
+        @if (_error is not null)
+        {
+            <ErrorMessage Message="@_error" />
+        }
+
+        @* Stay enabled while the picker is open: a browser that does not report "cancel" would otherwise leave them dead. *@
+        <div class="buttons">
+            <button type="button" class="btn btn-primary btn-lg" @onclick="() => GetPhotoAsync(camera: true)">Take photo</button>
+            <button type="button" class="btn btn-outline-primary btn-lg" @onclick="() => GetPhotoAsync(camera: false)">Choose photo</button>
+            @if (OnSkip.HasDelegate)
+            {
+                <button type="button" class="btn btn-link" @onclick="OnSkip">Skip photo</button>
+            }
+        </div>
+        break;
+
+    case Stage.Detecting:
+        <LoadingIndicator Text="Finding the bag in the photo…" />
+        break;
+
+    case Stage.Adjust:
+        <p class="instructions">
+            @if (_found)
+            {
+                <span>Check the corners. Drag them onto the bag's corners if needed.</span>
+            }
+            else
+            {
+                <span class="warn">The bag was not found automatically. Drag the corners onto the bag's corners.</span>
+            }
+        </p>
+        <CornerEditor PhotoUrl="@(_photoUrl!)"Corners="_corners" CornersChanged="OnCornersChangedAsync" />
+
+        <div class="cut-out">
+            <span>What will be compared:</span>
+            @if (_cutOutUrl is not null)
+            {
+                <img src="@_cutOutUrl" alt="The bag, cut out and straightened" />
+            }
+        </div>
+
+        <div class="buttons sticky-actions">
+            <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="RetakeAsync">Retake</button>
+            <button type="button" class="btn btn-primary btn-lg" @onclick="UseAsync" disabled="@(_cutOutUrl is null)">Use this photo</button>
+        </div>
+        break;
+}
+
+@code {
+    // The same limits as the API (JPEG, PNG or WebP up to 20 MB).
+    private const int MaxBytes = 20 * 1024 * 1024;
+    private static readonly string[] Types = ["image/jpeg", "image/png", "image/webp"];
+    private static readonly double[] WholePhoto = [0, 0, 1, 0, 1, 1, 0, 1];
+
+    private enum Stage
+    {
+        Choose,
+        Detecting,
+        Adjust,
+    }
+
+    private Stage _stage = Stage.Choose;
+    private string? _error;
+    private CapturedPhoto? _photo;
+    private string? _photoUrl;
+    private string? _cutOutUrl;
+    private IReadOnlyList<double> _corners = WholePhoto;
+    private bool _found;
+
+    /// <summary>Receives the photo and its corners; then owns the photo's URLs.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<CapturedBag> OnCaptured { get; set; }
+
+    /// <summary>When set, a "Skip photo" button calls it.</summary>
+    [Parameter]
+    public EventCallback OnSkip { get; set; }
+
+    private async Task GetPhotoAsync(bool camera)
+    {
+        _error = null;
+        var photo = camera ? await Camera.TakePhotoAsync() : await Camera.ChoosePhotoAsync();
+        if (photo is null)
+        {
+            return;
+        }
+
+        if (!Types.Contains(photo.ContentType))
+        {
+            _error = "Please use a JPEG, PNG or WebP photo.";
+            return;
+        }
+
+        if (photo.Content.Length > MaxBytes)
+        {
+            _error = "The photo is larger than 20 MB.";
+            return;
+        }
+
+        _stage = Stage.Detecting;
+        StateHasChanged();
+        _photo = photo;
+        _photoUrl = await Photos.CreateAsync(photo);
+        try
+        {
+            // A small copy is enough to find the corners, and much quicker to send.
+            var small = await Photos.DownscaleAsync(_photoUrl, 1024);
+            var detected = await Api.DetectCornersAsync(new PhotoUpload(small, "image/jpeg"));
+            _found = detected.Found;
+            _corners = detected.Corners.Count == 8 ? detected.Corners.ToArray() : WholePhoto;
+        }
+        catch (ApiException e) when (e.Errors.Count > 0)
+        {
+            // The server could not read the photo at all.
+            await DiscardAsync();
+            _error = e.Errors.Values.First().First();
+            _stage = Stage.Choose;
+            return;
+        }
+        catch (ApiException)
+        {
+            // Without the server the user can still set the corners by hand.
+            _found = false;
+            _corners = WholePhoto;
+        }
+        catch (JSException)
+        {
+            await DiscardAsync();
+            _error = "This photo cannot be shown. Please try another one.";
+            _stage = Stage.Choose;
+            return;
+        }
+
+        _cutOutUrl = await Photos.FlattenAsync(_photoUrl, _corners);
+        _stage = Stage.Adjust;
+    }
+
+    private async Task OnCornersChangedAsync(IReadOnlyList<double> corners)
+    {
+        _corners = corners;
+        var previous = _cutOutUrl;
+        try
+        {
+            _cutOutUrl = await Photos.FlattenAsync(_photoUrl!, corners);
+        }
+        catch (JSException)
+        {
+            // Corners on top of each other enclose no area; "Use this photo" waits for better ones.
+            _cutOutUrl = null;
+        }
+
+        await Photos.RevokeAsync(previous);
+    }
+
+    private async Task UseAsync()
+    {
+        var bag = new CapturedBag(_photo!, _corners, _photoUrl!, _cutOutUrl!);
+        // Handed over: the receiver frees the URLs now.
+        _photo = null;
+        _photoUrl = null;
+        _cutOutUrl = null;
+        _stage = Stage.Choose;
+        await OnCaptured.InvokeAsync(bag);
+    }
+
+    private async Task RetakeAsync()
+    {
+        await DiscardAsync();
+        _stage = Stage.Choose;
+    }
+
+    private async Task DiscardAsync()
+    {
+        await Photos.RevokeAsync(_photoUrl, _cutOutUrl);
+        _photo = null;
+        _photoUrl = null;
+        _cutOutUrl = null;
+        _corners = WholePhoto;
+    }
+
+    public async ValueTask DisposeAsync() => await DiscardAsync();
+}

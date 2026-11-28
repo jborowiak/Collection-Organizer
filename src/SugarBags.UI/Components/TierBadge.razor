@@ -1,0 +1,14 @@
+@* The confidence level of a candidate (FR-23). *@
+<span class="tier @Tier.ToString().ToLowerInvariant()"><span class="dot" aria-hidden="true"></span>@Text</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public ConfidenceTier Tier { get; set; }
+
+    private string Text => Tier switch
+    {
+        ConfidenceTier.High => "Very likely the same",
+        ConfidenceTier.Medium => "Similar",
+        _ => "Weak match",
+    };
+}

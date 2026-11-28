@@ -1,64 +1,379 @@
 ﻿@page "/add"
-@inject ICameraService Camera
+@implements IAsyncDisposable
+@inject SugarBagsApiClient Api
+@inject PhotoUrls Photos
+@inject CollectionBrowseState State
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Add item · Sugar Bags</PageTitle>
 
-<h1>Add item</h1>
+@* The flow of requirements §6.1: photo (optional) → name → check → compare → decide → details. *@
+<h1>@Title</h1>
 
-@* The full flow (corners, name, duplicate check, saving) comes in plan step 17. For now the page
-   only shows that taking or picking a photo works. *@
-<p class="text-body-secondary">Photograph the front side of the bag.</p>
-
-@* The buttons stay enabled while the picker is open: a browser that does not report "cancel"
-   would otherwise leave them dead. *@
-<div class="actions">
-    <button type="button" class="btn btn-primary btn-lg" @onclick="() => GetPhotoAsync(camera: true)">
-        Take photo
-    </button>
-    <button type="button" class="btn btn-outline-primary btn-lg" @onclick="() => GetPhotoAsync(camera: false)">
-        Choose photo
-    </button>
-</div>
-
-@if (_error is not null)
+@switch (_step)
 {
-    <ErrorMessage Message="@_error" />
-}
+    case Step.Photo:
+        <PhotoCapture OnCaptured="OnPhotoCapturedAsync" OnSkip="SkipPhoto" />
+        break;
 
-@if (_preview is not null)
-{
-    <img class="preview" src="@_preview" alt="The photo you took" />
-    <p class="text-body-secondary small">Checking it against your collection is coming soon.</p>
-}
+    case Step.Name:
+        <div class="chosen">
+            @if (_bag is not null)
+            {
+                <img src="@_bag.CutOutUrl" alt="Your bag, cut out" />
+                <button type="button" class="btn btn-link" @onclick="ChangePhoto">Change photo</button>
+            }
+            else
+            {
+                <span class="no-photo-note">No photo</span>
+                <button type="button" class="btn btn-link" @onclick="ChangePhoto">Add a photo</button>
+            }
+        </div>
 
-@code {
-    // The same limits as the API (JPEG, PNG or WebP up to 20 MB).
-    private const int MaxBytes = 20 * 1024 * 1024;
-    private static readonly string[] Types = ["image/jpeg", "image/png", "image/webp"];
+        <div class="field">
+            <label for="check-name" class="form-label">Name @(_bag is null ? "" : "(optional)")</label>
+            <input id="check-name" class="form-control form-control-lg" maxlength="200" autocomplete="off"
+                   placeholder="e.g. Café Central" @bind="_name" @bind:event="oninput" />
+            <div class="form-text">The name also finds bags in your collection that have no photo yet.</div>
+        </div>
 
-    private string? _error;
-    private string? _preview;
-
-    private async Task GetPhotoAsync(bool camera)
-    {
-        _error = null;
-        var photo = camera ? await Camera.TakePhotoAsync() : await Camera.ChoosePhotoAsync();
-        if (photo is null)
+        @if (_error is not null)
         {
-            return;
+            <ErrorMessage Message="@_error" />
         }
 
-        if (!Types.Contains(photo.ContentType))
+        <div class="actions">
+            <button type="button" class="btn btn-primary btn-lg check" disabled="@(!CanCheck)" @onclick="CheckAsync">
+                Check if I already have it
+            </button>
+            <button type="button" class="btn btn-link" disabled="@(!CanCheck)" @onclick="SaveWithoutCheck">Save without checking</button>
+        </div>
+        break;
+
+    case Step.Checking:
+        <LoadingIndicator Text="Checking your collection…" />
+        break;
+
+    case Step.Results:
+        @if (_check!.Candidates.Count == 0)
         {
-            _error = "Please use a JPEG, PNG or WebP photo.";
-        }
-        else if (photo.Content.Length > MaxBytes)
-        {
-            _error = "The photo is larger than 20 MB.";
+            <div class="none" role="status">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" /></svg>
+                No similar item found in your collection.
+            </div>
         }
         else
         {
-            _preview = $"data:{photo.ContentType};base64,{Convert.ToBase64String(photo.Content)}";
+            <p class="lead-in">
+                @(_check.Candidates.Count == 1 ? "1 possible match" : $"{_check.Candidates.Count} possible matches"). Tap one to compare.
+            </p>
+            <ul class="candidates">
+                @foreach (var candidate in _check.Candidates)
+                {
+                    <li @key="candidate.ItemId">
+                        <button type="button" class="candidate" @onclick="() => Compare(candidate)">
+                            <span class="thumb">
+                                @if (candidate.ThumbnailUrl is not null)
+                                {
+                                    <img src="@candidate.ThumbnailUrl" alt="" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <PhotoPlaceholder />
+                                }
+                            </span>
+                            <span class="text">
+                                <span class="name">@candidate.Name</span>
+                                <TierBadge Tier="candidate.Tier" />
+                                @if (candidate.MatchMode == MatchMode.NameOnly)
+                                {
+                                    <span class="name-only">Matched by name only — no photo</span>
+                                }
+                            </span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (_error is not null)
+        {
+            <ErrorMessage Message="@_error" />
+        }
+
+        <button type="button" class="btn btn-link change" @onclick="BackToName">Change photo or name</button>
+
+        <div class="actions decision">
+            @if (_check.Candidates.Count > 0)
+            {
+                <button type="button" class="btn btn-outline-danger btn-lg" disabled="@_busy" @onclick="() => DuplicateAsync(null)">It's a duplicate — don't add</button>
+            }
+            <button type="button" class="btn btn-primary btn-lg" disabled="@_busy" @onclick="NewAsync">
+                @(_check.Candidates.Count > 0 ? "It's new — add to collection" : "Add to collection")
+            </button>
+        </div>
+        break;
+
+    case Step.Compare:
+        <button type="button" class="btn btn-link back" @onclick="() => _step = Step.Results">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5 8.4 12l7 7 1.4-1.4L11.2 12l5.6-5.6z" /></svg>
+            All results
+        </button>
+        <CompareView NewPhotoUrl="@_bag?.CutOutUrl" Candidate="_comparing!" />
+
+        @if (_error is not null)
+        {
+            <ErrorMessage Message="@_error" />
+        }
+
+        <div class="actions decision">
+            <button type="button" class="btn btn-outline-danger btn-lg" disabled="@_busy" @onclick="() => DuplicateAsync(_comparing)">It's a duplicate — don't add</button>
+            <button type="button" class="btn btn-primary btn-lg" disabled="@_busy" @onclick="NewAsync">It's new — add to collection</button>
+        </div>
+        break;
+
+    case Step.Details:
+        @if (_bag is not null)
+        {
+            <img class="details-photo" src="@_bag.CutOutUrl" alt="Your bag, cut out" />
+        }
+
+        <EditForm EditContext="_editContext" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            @if (_error is not null)
+            {
+                <ErrorMessage Message="@_error" />
+            }
+
+            <ItemFields Form="_form" />
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary btn-lg" disabled="@_busy">
+                    @if (_busy)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    }
+                    Save to collection
+                </button>
+            </div>
+        </EditForm>
+        break;
+
+    case Step.Duplicate:
+        <div class="done" role="status">
+            <p class="lead">Not added: you already have this bag.</p>
+            @if (_duplicateOf is not null)
+            {
+                <a class="btn btn-outline-primary btn-lg" href="items/@_duplicateOf.ItemId">Open "@_duplicateOf.Name"</a>
+            }
+        </div>
+        <div class="actions">
+            <button type="button" class="btn btn-primary btn-lg" @onclick="ResetAsync">Check another bag</button>
+        </div>
+        break;
+}
+
+@code {
+    private enum Step
+    {
+        Photo,
+        Name,
+        Checking,
+        Results,
+        Compare,
+        Details,
+        Duplicate,
+    }
+
+    private Step _step = Step.Photo;
+    private Step _shownStep = Step.Photo;
+    private CapturedBag? _bag;
+    private string _name = "";
+    private CheckResult? _check;
+    private MatchedItem? _comparing;
+    private MatchedItem? _duplicateOf;
+    private ItemForm _form = new();
+    private EditContext _editContext = new(new ItemForm());
+    private ValidationMessageStore? _serverErrors;
+    private string? _error;
+    private bool _busy;
+
+    private bool CanCheck => _bag is not null || !string.IsNullOrWhiteSpace(_name);
+
+    private string Title => _step switch
+    {
+        Step.Results or Step.Checking => "Do I already have it?",
+        Step.Compare => "Compare",
+        Step.Details => "New item",
+        Step.Duplicate => "Already in your collection",
+        _ => "Add item",
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Each step starts at the top of the page.
+        if (_step != _shownStep)
+        {
+            _shownStep = _step;
+            await JS.InvokeVoidAsync("scrollTo", new { top = 0, behavior = "instant" });
         }
     }
+
+    private async Task OnPhotoCapturedAsync(CapturedBag bag)
+    {
+        await ReleasePhotoAsync();
+        _bag = bag;
+        _check = null;
+        _step = Step.Name;
+    }
+
+    private async Task SkipPhoto()
+    {
+        // "Skip" also drops a photo chosen before.
+        await ReleasePhotoAsync();
+        _check = null;
+        _step = Step.Name;
+    }
+
+    private void ChangePhoto()
+    {
+        _error = null;
+        _step = Step.Photo;
+    }
+
+    private void BackToName()
+    {
+        // A changed photo or name needs a new check.
+        _check = null;
+        _error = null;
+        _step = Step.Name;
+    }
+
+    private async Task CheckAsync()
+    {
+        _error = null;
+        _step = Step.Checking;
+        try
+        {
+            _check = await Api.CheckAsync(_bag?.ToUpload(), _name);
+            _step = Step.Results;
+        }
+        catch (ApiException e)
+        {
+            _error = e.Errors.Values.FirstOrDefault()?.FirstOrDefault() ?? e.Message;
+            _step = Step.Name;
+        }
+    }
+
+    private void Compare(MatchedItem candidate)
+    {
+        _error = null;
+        _comparing = candidate;
+        _step = Step.Compare;
+    }
+
+    private async Task DuplicateAsync(MatchedItem? item)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.DecideAsync(_check!.CheckId, CheckDecision.Duplicate, item?.ItemId);
+            _duplicateOf = item;
+            _step = Step.Duplicate;
+        }
+        catch (ApiException e)
+        {
+            _error = e.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task NewAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            // Recorded now, in case the details are never saved (FR-30).
+            await Api.DecideAsync(_check!.CheckId, CheckDecision.New);
+            StartDetails();
+        }
+        catch (ApiException e)
+        {
+            _error = e.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void SaveWithoutCheck()
+    {
+        _check = null;
+        StartDetails();
+    }
+
+    private void StartDetails()
+    {
+        _form = new ItemForm { Name = string.IsNullOrWhiteSpace(_name) ? null : _name.Trim() };
+        _editContext = new EditContext(_form);
+        _serverErrors = new ValidationMessageStore(_editContext);
+        _editContext.OnFieldChanged += (_, e) => _serverErrors.Clear(e.FieldIdentifier);
+        _error = null;
+        _step = Step.Details;
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        _serverErrors!.Clear();
+        try
+        {
+            // After a check the server already has the photo; otherwise it comes along now.
+            var item = _check is not null
+                ? await Api.CreateItemAsync(_form.ToInput(), checkId: _check.CheckId)
+                : await Api.CreateItemAsync(_form.ToInput(), _bag?.ToUpload());
+            State.Clear();
+            await ReleasePhotoAsync();
+            Navigation.NavigateTo($"items/{item.Id}");
+        }
+        catch (ApiException e)
+        {
+            _error = e.Errors.ContainsKey("checkId") ? e.Errors["checkId"][0] : e.Message;
+            _form.ShowServerErrors(_editContext, _serverErrors, e);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ResetAsync()
+    {
+        await ReleasePhotoAsync();
+        _name = "";
+        _check = null;
+        _comparing = null;
+        _duplicateOf = null;
+        _error = null;
+        _step = Step.Photo;
+    }
+
+    private async Task ReleasePhotoAsync()
+    {
+        if (_bag is not null)
+        {
+            await Photos.RevokeAsync(_bag.PhotoUrl, _bag.CutOutUrl);
+            _bag = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync() => await ReleasePhotoAsync();
 }

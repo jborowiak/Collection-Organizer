@@ -1,0 +1,120 @@
+.compare-head h2 {
+    font-size: 1.3rem;
+    margin-bottom: 0.25rem;
+    overflow-wrap: anywhere;
+}
+
+.labels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.name-only {
+    font-size: 0.85rem;
+    color: var(--sb-muted);
+}
+
+/* Phone: one above the other, so each bag (long side horizontal) gets the full width. */
+.panes {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.pane {
+    margin: 0;
+}
+
+.pane figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+    font-size: 0.85rem;
+    color: var(--sb-muted);
+}
+
+.frame {
+    height: 28vh;
+    height: 28dvh;
+    min-height: 9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 0.6rem;
+    background: #1d2424;
+    cursor: grab;
+}
+
+.frame img {
+    max-width: 100%;
+    max-height: 100%;
+    user-select: none;
+    transform-origin: center;
+}
+
+.no-photo {
+    height: 10rem;
+    border-radius: 0.6rem;
+    overflow: hidden;
+}
+
+.photo-switch {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.photo-switch button {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    border: 1px solid var(--sb-border);
+    border-radius: 0.4rem;
+    background: #fff;
+}
+
+.photo-switch button.current {
+    border-color: var(--sb-primary);
+    color: var(--sb-primary);
+    font-weight: 600;
+}
+
+.tip {
+    margin: 0.4rem 0 0;
+    font-size: 0.8rem;
+    color: var(--sb-muted);
+}
+
+.details {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+}
+
+.details ::deep dt {
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: var(--sb-muted);
+}
+
+.details ::deep dd {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+    .panes {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .panes.single {
+        grid-template-columns: 1fr;
+    }
+
+    .frame {
+        height: 45vh;
+    }
+}

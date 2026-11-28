@@ -13,6 +13,8 @@ export function attach(frame) {
     const pointers = new Map();
     let pinch = null;
     let lastTap = 0;
+    const listeners = [];
+    let quiet = false;
 
     const apply = () => {
         // Keep the image covering the frame where it can, so it cannot be lost off screen.
@@ -22,6 +24,11 @@ export function attach(frame) {
         x = Math.min(maxX, Math.max(-maxX, x));
         y = Math.min(maxY, Math.max(-maxY, y));
         image.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+        if (!quiet) {
+            // Shares of the frame, so that a linked frame of another size shows the same part.
+            const state = { scale, x: w ? x / w : 0, y: h ? y / h : 0 };
+            listeners.forEach(listener => listener(state));
+        }
     };
 
     /** Zooms by a factor, keeping the point (px, py), relative to the frame's centre, in place. */
@@ -98,6 +105,14 @@ export function attach(frame) {
 
     return {
         reset: () => { scale = 1; x = 0; y = 0; apply(); },
+        onChange: listener => listeners.push(listener),
+        /** Shows the given state without telling the listeners. */
+        set: state => {
+            quiet = true;
+            scale = state.scale; x = state.x * frame.clientWidth; y = state.y * frame.clientHeight;
+            apply();
+            quiet = false;
+        },
         dispose: () => {
             frame.removeEventListener('wheel', onWheel);
             frame.removeEventListener('pointerdown', onDown);
@@ -107,4 +122,10 @@ export function attach(frame) {
             window.removeEventListener('resize', apply);
         },
     };
+}
+
+/** Zooming or moving either photo does the same to the other (FR-25). */
+export function link(a, b) {
+    a.onChange(state => b.set(state));
+    b.onChange(state => a.set(state));
 }

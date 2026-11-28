@@ -62,6 +62,106 @@ public sealed class SugarBagsApiClient(HttpClient http)
     public Task DeletePhotoAsync(Guid id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"api/photos/{id}", null, cancellationToken);
 
+    /// <summary>Suggests the bag's corners for the crop tool.</summary>
+    public Task<DetectedCorners> DetectCornersAsync(PhotoUpload photo, CancellationToken cancellationToken = default)
+    {
+        var form = new MultipartFormDataContent();
+        AddPhoto(form, photo with { Corners = null });
+        return ReadAsync<DetectedCorners>(HttpMethod.Post, "api/images/detect-corners", form, cancellationToken);
+    }
+
+    /// <summary>"Check if I already have it" with a photo, a name or both.</summary>
+    /// <exception cref="ApiException">With <see cref="ApiException.Errors"/> when the photo or name cannot be used.</exception>
+    public Task<CheckResult> CheckAsync(PhotoUpload? photo, string? name, CancellationToken cancellationToken = default)
+    {
+        var form = new MultipartFormDataContent();
+        if (photo is not null)
+        {
+            AddPhoto(form, photo);
+        }
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            form.Add(new StringContent(name.Trim()), "name");
+        }
+
+        return ReadAsync<CheckResult>(HttpMethod.Post, "api/duplicate-checks", form, cancellationToken);
+    }
+
+    /// <param name="itemId">For a duplicate, the existing item, when the user picked one.</param>
+    public Task DecideAsync(Guid checkId, CheckDecision decision, Guid? itemId = null, CancellationToken cancellationToken = default) =>
+        SendAsync(
+            HttpMethod.Post,
+            $"api/duplicate-checks/{checkId}/decision",
+            JsonContent.Create(new { decision = decision.ToString(), itemId }, options: Json),
+            cancellationToken);
+
+    /// <summary>Saves a new item, with the photo of a check, a new photo or none.</summary>
+    /// <param name="checkId">A check whose photo becomes the item's first photo; not together with <paramref name="photo"/>.</param>
+    public Task<ItemDetails> CreateItemAsync(
+        ItemInput input, PhotoUpload? photo = null, Guid? checkId = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var form = new MultipartFormDataContent();
+        void Field(string name, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                form.Add(new StringContent(value), name);
+            }
+        }
+
+        Field("name", input.Name);
+        Field("description", input.Description);
+        Field("brand", input.Brand);
+        Field("country", input.Country);
+        Field("city", input.City);
+        Field("yearAcquired", input.YearAcquired?.ToString(CultureInfo.InvariantCulture));
+        Field("source", input.Source);
+        Field("tags", input.Tags);
+        Field("notes", input.Notes);
+        Field("checkId", checkId?.ToString());
+        if (photo is not null)
+        {
+            AddPhoto(form, photo);
+        }
+
+        return ReadAsync<ItemDetails>(HttpMethod.Post, "api/items", form, cancellationToken);
+    }
+
+    /// <returns>The item with all its photos.</returns>
+    public Task<ItemDetails> AddPhotoAsync(
+        Guid itemId, PhotoUpload photo, PhotoSide? side, CancellationToken cancellationToken = default)
+    {
+        var form = new MultipartFormDataContent();
+        AddPhoto(form, photo);
+        if (side is not null)
+        {
+            form.Add(new StringContent(side.ToString()!), "side");
+        }
+
+        return ReadAsync<ItemDetails>(HttpMethod.Post, $"api/items/{itemId}/photos", form, cancellationToken);
+    }
+
+    private static void AddPhoto(MultipartFormDataContent form, PhotoUpload photo)
+    {
+        var content = new ByteArrayContent(photo.Content);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(photo.ContentType);
+        var extension = photo.ContentType switch
+        {
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            _ => ".jpg",
+        };
+        form.Add(content, "photo", "photo" + extension);
+        if (photo.Corners is { Count: 8 } corners)
+        {
+            form.Add(
+                new StringContent(string.Join(',', corners.Select(c => c.ToString("0.#####", CultureInfo.InvariantCulture)))),
+                "corners");
+        }
+    }
+
     private async Task<T> ReadAsync<T>(HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(method, path, content, cancellationToken);

@@ -51,7 +51,7 @@ Each step is one unit of work. There are two types:
 | **D** | **Frontend** | | |
 | 15 | Blazor PWA shell | CLAUDE CODE | ☑ |
 | 16 | Collection browsing UI | CLAUDE CODE | ☑ |
-| 17 | Add item, photo capture and duplicate check UI | CLAUDE CODE | ☐ |
+| 17 | Add item, photo capture and duplicate check UI | CLAUDE CODE | ☑ |
 | **E** | **Authentication** | | |
 | 18 | Azure account, budget alert and resource group | EXTERNAL | ☐ |
 | 19 | Entra External ID tenant, app registrations, user flow | EXTERNAL | ☐ |
@@ -678,6 +678,12 @@ Known weak points and limits. The first table was accepted with the **go** decis
 |---|---|---|---|
 | **Hidden correct bags** | The user sees the correct bag in the top five in 92.3% of test checks, below the 95% of NFR-01: some correct matches score under the "Weak match" limit. | Lower the limit (more results for unknown bags too); better corner detection. | Before the first release (step 26) |
 | **Name match on a bag with a photo** | An exact name adds at most 0.10 to a photo comparison, so such an item can be hidden while one without a photo is shown (architecture §2.4). | Never score a visual candidate below its name-only result, capped at "Similar". | Before the first release (step 26) |
+
+### Found while building step 17
+
+| Topic | Why | Ideas, not yet tried | Revisit |
+|---|---|---|---|
+| **Photo side when saving from a check** | `POST /api/items` with `checkId` ignores `side`, so the first photo of an item added through the check has no side. | Accept `side` together with `checkId`, and show the side choice in the details form. | When sides start to matter (they are optional) |
 
 ### Many users
 
