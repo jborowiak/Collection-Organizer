@@ -1,11 +1,16 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using SugarBags.Api;
+using SugarBags.Application.Indexing;
 using SugarBags.Infrastructure;
 using SugarBags.Infrastructure.Catalog;
+using SugarBags.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddVision(builder.Configuration, builder.Environment.ContentRootPath);
+builder.Services.AddPhotoIndexing(
+    builder.Configuration.GetSection("Indexing").Get<IndexingOptions>() ?? new IndexingOptions());
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(
@@ -38,6 +43,18 @@ if (args is ["seed", ..])
 
     await SyntheticItems.AddAsync(app.Services, count);
     Console.WriteLine($"Added {count} synthetic items, tagged \"{SyntheticItems.Tag}\".");
+    return 0;
+}
+
+// "dotnet run --project src/SugarBags.Api -- reindex": queue every photo again, for example after
+// the model changed. The running API does the work.
+if (args is ["reindex"])
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var queued = await Reindexing.QueueAllAsync(
+        scope.ServiceProvider.GetRequiredService<IPhotoIndexStore>(),
+        scope.ServiceProvider.GetRequiredService<IIndexQueue>());
+    Console.WriteLine($"Queued {queued} photos for indexing.");
     return 0;
 }
 

@@ -11,6 +11,7 @@ using SugarBags.Application.Storage;
 using SugarBags.Domain;
 using SugarBags.Infrastructure.Catalog;
 using SugarBags.Infrastructure.Identity;
+using SugarBags.Infrastructure.Indexing;
 using SugarBags.Infrastructure.Persistence;
 using SugarBags.Infrastructure.Storage;
 
@@ -18,7 +19,7 @@ namespace SugarBags.Infrastructure;
 
 public static class InfrastructureRegistration
 {
-    /// <summary>Database, photo storage, index queue, catalog and current user.</summary>
+    /// <summary>Database, photo storage, index queue and store, catalog and current user.</summary>
     /// <param name="useDevelopmentUser">Run everything as one fixed local user.</param>
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services, IConfiguration configuration, bool useDevelopmentUser)
@@ -64,6 +65,7 @@ public static class InfrastructureRegistration
         services.AddSingleton<IIndexQueue>(p => p.GetRequiredService<StorageIndexQueue>());
 
         services.AddScoped<ICatalogService, CatalogService>();
+        services.AddScoped<IPhotoIndexStore, PhotoIndexStore>();
 
         return services;
     }

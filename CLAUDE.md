@@ -56,6 +56,9 @@ dotnet run --project src/SugarBags.Api --launch-profile https
 # Add 10,000 synthetic items (development only; API docs while running: /swagger)
 dotnet run --project src/SugarBags.Api --launch-profile https -- seed
 
+# Queue all photos for indexing again (the running API does the work)
+dotnet run --project src/SugarBags.Api --launch-profile https -- reindex
+
 # Run the Web app (https://localhost:7100)
 dotnet run --project src/SugarBags.Web --launch-profile https
 

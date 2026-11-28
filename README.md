@@ -15,7 +15,7 @@ Requires the .NET 10 SDK. Some tests start their own database and storage emulat
 
 ## Run locally
 
-Requires Docker Desktop (running). Local development uses its own database and storage emulator; it never touches the deployed data.
+Requires Docker Desktop (running) and the embedding model (`tools/get-model.ps1` or `tools/get-model.sh`, once). Local development uses its own database and storage emulator; it never touches the deployed data.
 
 ```bash
 # 1. Start PostgreSQL (with pgvector) and Azurite (Azure Storage emulator)
@@ -56,6 +56,12 @@ dotnet run --project src/SugarBags.Api --launch-profile https -- seed
 ```
 
 The seed adds to what is there. To start over with an empty database, run `docker compose down -v`, which deletes all local data.
+
+Uploaded photos are indexed in the background by the running API, usually within seconds; the item shows `Pending`, `Indexed` or `Failed`. To index every photo again (for example after the model changed), run this while or before the API runs:
+
+```bash
+dotnet run --project src/SugarBags.Api --launch-profile https -- reindex
+```
 
 ## Database migrations
 

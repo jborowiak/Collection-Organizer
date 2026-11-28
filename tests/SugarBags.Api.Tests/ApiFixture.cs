@@ -21,7 +21,7 @@ namespace SugarBags.Api.Tests;
 /// The real API on a fresh database and storage emulator in Docker. Only the current user is
 /// replaced: each request names its user in a header.
 /// </summary>
-public sealed class ApiFixture : IAsyncLifetime
+public class ApiFixture : IAsyncLifetime
 {
     // Keep in step with docker-compose.yml.
     private const string PostgresImage = "pgvector/pgvector:0.8.7-pg18";
@@ -44,6 +44,10 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public WebApplicationFactory<Program> Factory => _factory!;
 
+    /// <summary>Extra configuration. Indexing is off, so that photos stay as uploaded.</summary>
+    protected virtual IReadOnlyDictionary<string, string> Settings { get; } =
+        new Dictionary<string, string> { ["Indexing:Enabled"] = "false" };
+
     public async Task InitializeAsync()
     {
         await Task.WhenAll(_postgres.StartAsync(), _azurite.StartAsync());
@@ -51,6 +55,11 @@ public sealed class ApiFixture : IAsyncLifetime
         {
             builder.UseSetting("ConnectionStrings:Database", _postgres.GetConnectionString());
             builder.UseSetting("ConnectionStrings:Storage", _azurite.GetConnectionString());
+            foreach (var (key, value) in Settings)
+            {
+                builder.UseSetting(key, value);
+            }
+
             builder.ConfigureTestServices(services =>
             {
                 services.AddHttpContextAccessor();

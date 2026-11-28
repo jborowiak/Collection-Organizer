@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.13 (draft) |
+| **Version** | 0.14 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -24,6 +24,7 @@
 | 0.11 | **Step 8, 2026-11-28: GO.** The algorithm is good enough to build the app on. Final evaluation (104 bags, 18 unknown bags, automatic corners, no names): Recall@1 92.3% (96/104, target ≥ 85%), Recall@5 95.2% (99/104, target ≥ 95%), false "Very likely the same" 0/18 on unknown bags and 2/44 on tricky pairs (target < 5%), check time P95 2.7 s extrapolated to 10,000 items (target ≤ 3 s; database and file loading not included). The stricter "Very likely the same" limits are kept. To revisit later (plan, "For later"): colour comparison, corner detection, speed. |
 | 0.12 | Data model implemented: added `ITEM.YearAcquired`, `Source`, `Notes` (FR-03) and `ITEM_PHOTO.Corners`, `CreatedAt`; query filters and the name index expression written down (§6). |
 | 0.13 | Catalog API implemented: request formats, limits and error conventions written down, `GET /health` added to the API sketch (§7). |
+| 0.14 | Photo indexing implemented: what the normalized image is, retries, re-indexing and the effect of scale-to-zero written down (§5.2). |
 
 ---
 
@@ -378,6 +379,13 @@ sequenceDiagram
     W->>B: Store thumbnail + keypoints file
     W->>DB: Save vectors, status = Indexed
 ```
+
+Indexing details:
+- The **normalized image** is the flattened bag (corners set by the user, otherwise detected; the whole photo if none are found). The thumbnail (long side 300 px), the keypoint file, the embeddings (all rotations) and the pHash are made from it. The API stores only the original at upload.
+- The worker handles one photo at a time. A failure is retried with doubling delays (10 s, 20 s, …); after 5 attempts the photo is `Failed` and the message goes to the queue `index-photo-poison`. Waiting for a retry does not hold up other photos.
+- Re-indexing (`reindex` command of the API) queues every photo again; results are replaced in place, and embeddings of other model versions are kept.
+- The worker looks at an empty queue every few seconds, without touching the database.
+- **With scale-to-zero** the worker runs only while the container does: a photo still queued when the container stops waits until the next request starts it. If that is noticeable, add a scale rule on the queue length (§8).
 
 An item without a photo is a plain database row: no blob, no queue message, and it takes part in duplicate checks through name matching only (§2.4). Adding a photo later follows exactly the same indexing path, and from then on the item is also found visually. Reusing the photo from a duplicate check (via `checkId`) avoids a second upload and a second processing pass.
 
