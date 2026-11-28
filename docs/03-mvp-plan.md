@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.2 (step 5: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Version** | 1.3 (step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
 | **Related** | `01-requirements.md` (v0.3), `02-architecture.md` (v0.5) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
@@ -237,7 +237,7 @@ These implementation choices are not yet in the architecture document. Step 22 r
    - for tricky pairs: how often the twin outranks the true bag;
    - score distributions of true matches vs. best wrong matches (needed to choose thresholds);
    - timing per query.
-4. Options: `--no-crop` (to measure how much the corner detection helps), `--model <path>`.
+4. Options: `--no-crop` (to measure how much the corner detection helps), `--model <path>`, `--corners <file>` (added in v1.3: hand-marked corners replace detection for the listed photos, to measure matching with correct crops).
 5. Write results to `eval-results/<timestamp>/`: a `summary.md` **and** an `report.html` that shows each failed query next to the expected bag and the wrongly ranked bags (thumbnails), so you can judge failures by eye in step 8.
 
 **Done when:** `dotnet run --project tools/SugarBags.Eval -- --data testdata` produces the summary and the HTML report; the numbers are printed in the console; step ticked; committed (results folder stays git-ignored).

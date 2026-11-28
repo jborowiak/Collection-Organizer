@@ -1,6 +1,6 @@
 namespace SugarBags.Eval;
 
-internal sealed record EvalOptions(string DataFolder, string ModelPath, string OutputFolder, bool Crop)
+internal sealed record EvalOptions(string DataFolder, string ModelPath, string OutputFolder, bool Crop, string? CornersPath = null)
 {
     public const string Usage = """
         Usage: dotnet run --project tools/SugarBags.Eval -- [options]
@@ -9,6 +9,7 @@ internal sealed record EvalOptions(string DataFolder, string ModelPath, string O
           --model <path>    ONNX model (default: models/dinov2-small.onnx)
           --out <folder>    Where results go (default: eval-results)
           --no-crop         Skip corner detection and use the whole photo
+          --corners <file>  Hand-marked corners that replace detection for the listed photos
         """;
 
     public static EvalOptions Parse(string[] args)
@@ -26,8 +27,14 @@ internal sealed record EvalOptions(string DataFolder, string ModelPath, string O
                 "--model" => options with { ModelPath = Value() },
                 "--out" => options with { OutputFolder = Value() },
                 "--no-crop" => options with { Crop = false },
+                "--corners" => options with { CornersPath = Value() },
                 _ => throw new ArgumentException($"Unknown option: {args[i]}"),
             };
+        }
+
+        if (!options.Crop && options.CornersPath is not null)
+        {
+            throw new ArgumentException("--corners cannot be combined with --no-crop.");
         }
 
         return options;

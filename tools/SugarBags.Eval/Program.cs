@@ -15,8 +15,10 @@ try
     using var embedder = new Dinov2Embedder(options.ModelPath);
     ICornerDetector? detector = options.Crop ? new ColorCornerDetector() : null;
 
-    var result = EvaluationResult.Run(testSet, new PhotoProcessor(embedder, detector), Console.WriteLine);
-    var summary = SummaryReport.Create(result, options);
+    var marked = options.CornersPath is null ? MarkedCorners.None : MarkedCorners.Load(options.CornersPath, testSet);
+
+    var result = EvaluationResult.Run(testSet, new PhotoProcessor(embedder, detector, marked), Console.WriteLine);
+    var summary = SummaryReport.Create(result, options, marked.Count);
 
     var folder = Path.Combine(options.OutputFolder, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
     Directory.CreateDirectory(folder);

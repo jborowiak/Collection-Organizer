@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.8 (draft) |
+| **Version** | 0.9 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -19,6 +19,7 @@
 | 0.6 | Repository confirmed **public**: the "to be confirmed" in §8.2 is resolved; the public ghcr.io image is the chosen setup. |
 | 0.7 | Colour-separation corner detection (OpenCV GrabCut) added as an alternative under evaluation (§2.2 Stage 0), after edge-based detection often cropped the background on the test set. No default chosen yet. |
 | 0.8 | Colour separation (GrabCut) **replaces** edge-based corner detection, and flattened crops are turned so that the long side is horizontal (§2.2 Stage 0). |
+| 0.9 | Measured matching accuracy with hand-marked corners: cropping is the main limit on retrieval accuracy (§2.2 Stage 0). |
 
 ---
 
@@ -86,6 +87,7 @@ flowchart LR
 #### Stage 0 — Normalization (biggest single accuracy win)
 - Most error comes from **background and perspective**, not from the matching algorithm. Isolating the bag first matters more than picking the "best" model.
 - Sugar bags are flat and mostly rectangular → **separate the bag from the background by colour** (OpenCV `GrabCut`, assuming the bag stays clear of the photo's margin), fit four corners around it and perspective-warp it to a flat rectangle (`FindContours`, `ApproxPolyDP`, `WarpPerspective`). The flattened crop is turned so that its long side is horizontal. The earlier edge-based document-scanner method often cropped the background: on the first test set (104 pairs, embeddings only) it reached Recall@1 54.8% / Recall@5 65.4%, no cropping 51.0% / 77.9%, colour separation 75.0% / 83.7%. Drawback: speed (median about 1.1 s, P95 about 4 s per photo), which matters for NFR-03.
+- **How much cropping limits accuracy** (104 pairs, embeddings only): with the corners of both photos set by hand for the 26 queries that failed automatically (52 photos, the rest left automatic), Recall@1 rose from 75.0% to 96.2% and Recall@5 from 84.6% to 100%. This is optimistic for automatic use, because only failures were corrected. It shows that the embeddings meet the targets on this set when the crop is right, so better detection and the user's corner adjustment matter more than a larger model.
 - Show the detected corners in the UI and let the user drag them if wrong (FR-21). Store both the original and the normalized image.
 - Normalize: max side 1024 px, fix EXIF rotation, mild contrast normalization (CLAHE).
 - Rotation: a bag may be photographed upside down. At indexing time, store embeddings for the image rotated **0° and 180°** (and 90°/270° for square bags); take the best score. Cheap and effective.

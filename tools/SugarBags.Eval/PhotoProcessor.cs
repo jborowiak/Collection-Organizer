@@ -14,7 +14,7 @@ internal sealed record ProcessedPhoto(
     string CropThumbnail);
 
 /// <summary>Normalize, detect corners, warp and embed: the same steps for every photo.</summary>
-internal sealed class PhotoProcessor(IImageEmbedder embedder, ICornerDetector? detector)
+internal sealed class PhotoProcessor(IImageEmbedder embedder, ICornerDetector? detector, MarkedCorners marked)
 {
     private const int ThumbnailSide = 220;
 
@@ -32,7 +32,9 @@ internal sealed class PhotoProcessor(IImageEmbedder embedder, ICornerDetector? d
     {
         var start = System.Diagnostics.Stopwatch.GetTimestamp();
         using var normalized = _normalizer.Normalize(File.ReadAllBytes(photo.Path));
-        var detection = detector?.Detect(normalized);
+        var detection = marked.Find(photo, normalized.Width, normalized.Height) is { } corners
+            ? new CornerDetection(corners, 1)
+            : detector?.Detect(normalized);
         using var bag = detection is { Found: true }
             ? _warper.Warp(normalized, detection.Corners)
             : normalized.Clone();

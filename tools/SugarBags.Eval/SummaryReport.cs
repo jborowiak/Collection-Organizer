@@ -9,7 +9,7 @@ internal static class SummaryReport
     public const double Recall1Target = 0.85;
     public const double Recall5Target = 0.95;
 
-    public static string Create(EvaluationResult result, EvalOptions options)
+    public static string Create(EvaluationResult result, EvalOptions options, int markedPhotos)
     {
         var text = new StringBuilder();
         void Line(FormattableString line) => text.AppendLine(line.ToString(CultureInfo.InvariantCulture));
@@ -23,6 +23,11 @@ internal static class SummaryReport
         Line($"- Model: {Path.GetFileName(options.ModelPath)}");
         Line($"- Cropping: {(options.Crop ? "automatic corner detection (colour separation)" : "off (--no-crop)")}");
         Line($"- Gallery: {result.Gallery.Count}, queries: {result.Queries.Count}, distractors: {result.Distractors.Count}");
+        if (markedPhotos > 0)
+        {
+            Line($"- **Corners marked by hand for {markedPhotos} photos; these numbers do not measure automatic detection**");
+        }
+
         if (options.Crop)
         {
             Line($"- Corners found in {photos.Count(p => p.CornersFound == true)} of {photos.Count} gallery and query photos (otherwise the whole photo is used; a found outline may still be wrong)");
