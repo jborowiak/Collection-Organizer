@@ -1,6 +1,5 @@
 using System.Text.Json;
-using OpenCvSharp;
-using SugarBags.Vision;
+using SugarBags.Application.Vision;
 
 namespace SugarBags.Eval;
 
@@ -53,11 +52,10 @@ internal sealed class MarkedCorners
         return new MarkedCorners(new Dictionary<string, double[][]>(entries ?? [], StringComparer.OrdinalIgnoreCase));
     }
 
-    /// <summary>The corners in pixels of an image of the given size, or null when not marked.</summary>
-    public Quadrilateral? Find(Photo photo, int width, int height) =>
+    /// <summary>The marked corners of a photo, or null when it is not marked.</summary>
+    public IReadOnlyList<ImagePoint>? Find(Photo photo) =>
         _byPhoto.TryGetValue(Key(photo), out var points)
-            ? Quadrilateral.FromUnordered(
-                points.Select(p => new Point2f((float)(p[0] * (width - 1)), (float)(p[1] * (height - 1)))).ToList())
+            ? points.Select(p => new ImagePoint(p[0], p[1])).ToList()
             : null;
 
     private static string Key(Photo photo) => $"{Path.GetFileName(Path.GetDirectoryName(photo.Path))}/{photo.Id}";

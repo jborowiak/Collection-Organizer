@@ -4,67 +4,48 @@ using SugarBags.Vision;
 
 namespace SugarBags.Eval;
 
-/// <param name="Embeddings">One per rotation variant; a single one for queries.</param>
 /// <param name="CornersFound">Null when cropping is switched off.</param>
-internal sealed record ProcessedPhoto(
-    Photo Photo,
-    IReadOnlyList<float[]> Embeddings,
-    bool? CornersFound,
-    string OriginalThumbnail,
-    string CropThumbnail);
+internal sealed record ProcessedPhoto(Photo Photo, bool? CornersFound, string OriginalThumbnail, string CropThumbnail);
 
-/// <summary>Normalize, detect corners, warp and embed: the same steps for every photo.</summary>
-internal sealed class PhotoProcessor(IImageEmbedder embedder, ICornerDetector? detector, MarkedCorners marked)
+/// <param name="Embeddings">One per rotation variant.</param>
+internal sealed record GalleryBag(Guid ItemId, ProcessedPhoto Picture, IReadOnlyList<float[]> Embeddings, ImageFeatures Features);
+
+/// <summary>Indexes gallery photos and makes the pictures for the report.</summary>
+internal sealed class PhotoProcessor(
+    IBagImagePreparer preparer, IImageEmbedder embedder, IGeometricVerifier verifier, bool cropping)
 {
     private const int ThumbnailSide = 220;
 
-    private readonly ImageNormalizer _normalizer = new();
-    private readonly PerspectiveWarper _warper = new();
-
-    /// <summary>Gallery photos are embedded in all rotation variants.</summary>
-    public ProcessedPhoto Index(Photo photo) => Process(photo, allRotations: true, out _);
-
-    /// <summary>Queries are embedded as photographed.</summary>
-    /// <param name="elapsed">Time from reading the file to having the embedding.</param>
-    public ProcessedPhoto Query(Photo photo, out TimeSpan elapsed) => Process(photo, allRotations: false, out elapsed);
-
-    private ProcessedPhoto Process(Photo photo, bool allRotations, out TimeSpan elapsed)
+    /// <summary>The same work the indexing pipeline will do: all rotation variants and the features.</summary>
+    public GalleryBag Index(Guid itemId, Photo photo, IReadOnlyList<ImagePoint>? corners)
     {
-        var start = System.Diagnostics.Stopwatch.GetTimestamp();
-        using var normalized = _normalizer.Normalize(File.ReadAllBytes(photo.Path));
-        var detection = marked.Find(photo, normalized.Width, normalized.Height) is { } corners
-            ? new CornerDetection(corners, 1)
-            : detector?.Detect(normalized);
-        using var bag = detection is { Found: true }
-            ? _warper.Warp(normalized, detection.Corners)
-            : normalized.Clone();
+        var prepared = preparer.Prepare(File.ReadAllBytes(photo.Path), corners);
+        using var bag = prepared.Bag.ToMat();
 
         var embeddings = new List<float[]>();
-        if (allRotations)
+        foreach (var variant in RotationVariants.Create(bag))
         {
-            foreach (var variant in RotationVariants.Create(bag))
+            using (variant)
             {
-                using (variant)
-                {
-                    embeddings.Add(embedder.Embed(variant.Image.ToImageData()));
-                }
+                embeddings.Add(embedder.Embed(variant.Image.ToImageData()));
             }
         }
-        else
-        {
-            embeddings.Add(embedder.Embed(bag.ToImageData()));
-        }
 
-        elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(start);
+        return new GalleryBag(itemId, Describe(photo, prepared), embeddings, verifier.Extract(prepared.Bag));
+    }
 
-        // Thumbnails are only for the report and are not part of the measured time.
-        if (detection is { Found: true })
+    public ProcessedPhoto Describe(Photo photo, PreparedBag prepared)
+    {
+        using var normalized = prepared.Normalized.ToMat();
+        using var bag = prepared.Bag.ToMat();
+        if (prepared.Corners is { } corners)
         {
-            var outline = detection.Corners.Corners.Select(p => new Point((int)p.X, (int)p.Y));
+            var outline = corners.Select(p => new Point((int)(p.X * (normalized.Width - 1)), (int)(p.Y * (normalized.Height - 1))));
             Cv2.Polylines(normalized, [outline], true, new Scalar(0, 255, 0), 5);
         }
 
-        return new ProcessedPhoto(photo, embeddings, detection?.Found, Thumbnail(normalized), Thumbnail(bag));
+        return new ProcessedPhoto(
+            photo, cropping ? prepared.Corners is not null : null, Thumbnail(normalized), Thumbnail(bag));
     }
 
     /// <summary>A small JPEG as a data URI, so that the report is a single file.</summary>

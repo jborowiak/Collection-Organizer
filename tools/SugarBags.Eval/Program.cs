@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using SugarBags.Application.DuplicateDetection;
 using SugarBags.Eval;
 using SugarBags.Vision;
 
@@ -13,12 +14,19 @@ try
     var options = EvalOptions.Parse(args);
     var testSet = TestSet.Load(options.DataFolder);
     using var embedder = new Dinov2Embedder(options.ModelPath);
-    ICornerDetector? detector = options.Crop ? new ColorCornerDetector() : null;
-
+    var preparer = new BagImagePreparer(options.Crop ? new ColorCornerDetector() : null);
+    var verifier = new SiftVerifier();
+    var detection = new DuplicateDetectionOptions();
     var marked = options.CornersPath is null ? MarkedCorners.None : MarkedCorners.Load(options.CornersPath, testSet);
 
-    var result = EvaluationResult.Run(testSet, new PhotoProcessor(embedder, detector, marked), Console.WriteLine);
-    var summary = SummaryReport.Create(result, options, marked.Count);
+    var result = await EvaluationResult.RunAsync(
+        testSet,
+        new PhotoProcessor(preparer, embedder, verifier, options.Crop),
+        retriever => new DuplicateDetectionPipeline(preparer, embedder, verifier, retriever, detection),
+        marked,
+        detection,
+        Console.WriteLine);
+    var summary = SummaryReport.Create(result, options, detection, Calibration.Propose(result), marked.Count);
 
     var folder = Path.Combine(options.OutputFolder, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
     Directory.CreateDirectory(folder);

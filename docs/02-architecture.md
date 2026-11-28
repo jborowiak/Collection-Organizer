@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.9 (draft) |
+| **Version** | 0.10 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -20,6 +20,7 @@
 | 0.7 | Colour-separation corner detection (OpenCV GrabCut) added as an alternative under evaluation (§2.2 Stage 0), after edge-based detection often cropped the background on the test set. No default chosen yet. |
 | 0.8 | Colour separation (GrabCut) **replaces** edge-based corner detection, and flattened crops are turned so that the long side is horizontal (§2.2 Stage 0). |
 | 0.9 | Measured matching accuracy with hand-marked corners: cropping is the main limit on retrieval accuracy (§2.2 Stage 0). |
+| 0.10 | Verification and score fusion implemented and measured. "Very likely the same" limits raised to inliers ≥ 144 or score ≥ 0.86 (§2.2 Stage 3); details of verification, scoring and name-only levels written down (§2.2 Stages 2–3, §2.4); colour blindness of the verification recorded as a limitation. |
 
 ---
 
@@ -104,14 +105,16 @@ flowchart LR
 - For each shortlisted candidate: **SIFT** keypoints (patent expired 2020, in OpenCV main) → k-NN matching with Lowe's ratio test (0.75) → `FindHomography` with RANSAC → **number of inliers**.
 - Same printed design → typically dozens to hundreds of consistent inliers. Similar-but-different design → few, inconsistent matches. This is what separates "Café Nero #3" from "Café Nero #4".
 - Precompute and store keypoints/descriptors for every collection photo (so only the query image is processed at check time). Limit to ~1,000 keypoints per image.
-- 50 candidates × ~20 ms ≈ 1 s on CPU — within budget (NFR-03).
+- Verification runs on the **flattened crop**, so that the table around the bag cannot produce matches. Each keypoint of the candidate is used for at most one match, and a mirrored or collapsed homography counts as no match. An item with several photos counts with its best one.
+- Cost, measured on a 16-processor computer: about 11 ms per candidate (P95 18 ms), so 50 candidates take about 0.5 s (P95 0.9 s). A keypoint file is about 120 KB per photo.
+- **Limitation: SIFT works on grey values.** Bags that share logo and text and differ mainly in colour or one word get many inliers (up to 171 on the first test set; the correct bag typically gets about 200).
 - Future upgrade path: **SuperPoint + LightGlue** (learned features, better on glossy/crumpled bags), also runnable via ONNX.
 
 #### Stage 3 — Score fusion & confidence tiers
 Starting point (to be calibrated on the test set from requirements §7):
 
 ```
-visual    = cosine similarity (best over rotations/sides), rescaled to 0..1
+visual    = cosine similarity (best over rotations/sides), limited to 0..1
 geometric = min(inliers / 50, 1.0)
 text      = trigram similarity of name/OCR, 0..1 (0 if no name entered)
 
@@ -122,10 +125,27 @@ This formula applies when **both** the query and the candidate have a photo. The
 
 | Tier | Initial rule | UI label |
 |---|---|---|
-| High | inliers ≥ 40 **or** score ≥ 0.80 | 🟢 Very likely the same |
-| Medium | score 0.60–0.80 | 🟡 Similar — please compare |
+| High | inliers ≥ 144 **or** score ≥ 0.86 | 🟢 Very likely the same |
+| Medium | score 0.60–0.86 | 🟡 Similar — please compare |
 | Low | score 0.45–0.60 | ⚪ Weak match |
 | — | below 0.45 | not shown |
+
+All weights and limits are configurable (`DuplicateDetectionOptions`). Without an entered name the text signal is 0, so a score is at most 0.90.
+
+**Measured** (first test set: 104 bags, 18 unknown bags, 22 tricky pairs, automatic corners, no names):
+
+| | Embeddings only | With verification | Target |
+|---|---|---|---|
+| Recall@1 | 75.0% | 92.3% | ≥ 85% |
+| Recall@5 | 84.6% | 95.2% | ≥ 95% |
+| False "Very likely the same", unknown bags | — | 0 of 18 | < 5% |
+| False "Very likely the same", tricky pairs | — | 2 of 44 | < 5% |
+
+With hand-marked corners for the 52 photos mentioned in Stage 0, Recall@1 is 98.1% and Recall@5 100%. The check takes P95 2.7 s extrapolated to 10,000 items, without database, file loading or the slower processors of the server.
+
+- The first limits (inliers ≥ 40 or score ≥ 0.80) labelled the look-alike "Very likely the same" in 17 of 44 tricky queries (38.6%). The raised limits meet the target, but only 59% of the correct bags are now "Very likely the same" (before: 88%); most of the others show as "Similar".
+- The limits were fitted to the same photos they were measured on, with little margin, and **without names**. A matching name adds up to 0.10 and can lift a look-alike over the score limit. Check both again with more data.
+- The other weights and limits keep their starting values: no other score formula ranked clearly better.
 
 > **Principle:** the algorithm optimizes for *recall* (never miss a real duplicate); the side-by-side comparison lets the human handle precision. A false "similar" costs the user two seconds; a missed duplicate defeats the app's purpose.
 
@@ -144,7 +164,7 @@ Photos are optional (requirements FR-01), and many items in the collection will 
 | Neither | — | — | Button disabled (FR-22) | — |
 
 Rules for name-only candidates:
-- Score = trigram similarity of the names (with `unaccent`, lowercase); show if ≥ 0.35 (to be calibrated).
+- Score = trigram similarity of the names (with `unaccent`, lowercase); show if ≥ 0.35 (to be calibrated). From the "Similar" limit (0.60) it is "Similar", below it "Weak match".
 - **Never** shown as "Very likely the same": a name alone cannot prove the design is identical (same café, different designs is common). The highest tier is "Similar".
 - The candidate is labelled **"Matched by name only — no photo"** (FR-32), and the comparison view shows the candidate's placeholder plus its description and metadata instead of a photo.
 - Name-only and visual candidates are merged into one list, sorted by score. Visual matches with geometric confirmation are ranked above name-only matches with the same score.

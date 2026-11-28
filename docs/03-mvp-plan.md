@@ -39,7 +39,7 @@ Each step is one unit of work. There are two types:
 | 4 | Get the DINOv2 model (ONNX) | CLAUDE CODE | ☑ |
 | 5 | Vision core: normalization, corner detection, embeddings | CLAUDE CODE | ☑ |
 | 6 | Evaluation tool v1: retrieval accuracy | CLAUDE CODE | ☑ |
-| 7 | Geometric verification, score fusion, tiers + evaluation v2 | CLAUDE CODE | ☐ |
+| 7 | Geometric verification, score fusion, tiers + evaluation v2 | CLAUDE CODE | ☑ |
 | 8 | Go/no-go review of the algorithm | EXTERNAL | ☐ |
 | **C** | **Backend** | | |
 | 9 | Create the Neon database and verify extensions | EXTERNAL | ☐ |

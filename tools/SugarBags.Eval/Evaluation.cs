@@ -1,20 +1,60 @@
+using System.Diagnostics;
+using SugarBags.Application.DuplicateDetection;
+using SugarBags.Application.Vision;
+
 namespace SugarBags.Eval;
 
-internal sealed record Candidate(ProcessedPhoto Bag, double Score);
+/// <param name="Similarity">Cosine similarity, the stage 1 score.</param>
+internal sealed record Candidate(GalleryBag Bag, double Similarity);
 
-/// <param name="Ranking">All gallery bags, best first.</param>
-internal sealed record QueryResult(ProcessedPhoto Query, IReadOnlyList<Candidate> Ranking, TimeSpan Time)
+/// <param name="Stage1">All gallery bags by image similarity, best first.</param>
+/// <param name="Check">The result of the whole pipeline.</param>
+internal sealed record QueryResult(
+    ProcessedPhoto Query, GalleryBag Expected, IReadOnlyList<Candidate> Stage1, DuplicateCheckResult Check)
 {
-    /// <summary>1-based position of the correct bag.</summary>
-    public int Rank { get; } = 1 + Ranking.TakeWhile(c => !Same(c.Bag.Photo.Id, Query.Photo.Id)).Count();
+    /// <summary>1-based position of the correct bag by image similarity alone.</summary>
+    public int Stage1Rank => RankOf(Expected.ItemId);
 
-    public Candidate Expected => Ranking[Rank - 1];
+    /// <summary>1-based position after verification; null when it did not reach the shortlist.</summary>
+    public int? Stage2Rank => Stage2RankOf(Expected.ItemId);
 
-    public double BestWrongScore => Ranking.First(c => !Same(c.Bag.Photo.Id, Query.Photo.Id)).Score;
+    /// <summary>The correct bag in what the user would see, or null.</summary>
+    public ScoredCandidate? Shown => Check.Candidates.FirstOrDefault(c => c.ItemId == Expected.ItemId);
 
-    public int RankOf(string id) => 1 + Ranking.TakeWhile(c => !Same(c.Bag.Photo.Id, id)).Count();
+    /// <summary>The correct bag in the shortlist, or null.</summary>
+    public ScoredCandidate? Scored => Check.Shortlist.FirstOrDefault(c => c.ItemId == Expected.ItemId);
 
-    private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Wrong bags the user would see as "very likely the same".</summary>
+    public IEnumerable<ScoredCandidate> FalseHigh =>
+        Check.Candidates.Where(c => c.Tier == ConfidenceTier.High && c.ItemId != Expected.ItemId);
+
+    public int RankOf(Guid itemId) => 1 + Stage1.TakeWhile(c => c.Bag.ItemId != itemId).Count();
+
+    public int? Stage2RankOf(Guid itemId)
+    {
+        for (var i = 0; i < Check.Shortlist.Count; i++)
+        {
+            if (Check.Shortlist[i].ItemId == itemId)
+            {
+                return i + 1;
+            }
+        }
+
+        return null;
+    }
+}
+
+internal sealed record DistractorResult(ProcessedPhoto Photo, Candidate Closest, DuplicateCheckResult Check);
+
+/// <summary>A query for one bag of a look-alike pair, seen from the other bag.</summary>
+internal sealed record TrickyResult(QueryResult Query, GalleryBag Twin)
+{
+    public bool TwinFirstStage1 => Query.RankOf(Twin.ItemId) < Query.Stage1Rank;
+
+    public bool TwinFirstStage2 =>
+        (Query.Stage2RankOf(Twin.ItemId) ?? int.MaxValue) < (Query.Stage2Rank ?? int.MaxValue);
+
+    public bool TwinHigh => Query.FalseHigh.Any(c => c.ItemId == Twin.ItemId);
 }
 
 internal sealed record Distribution(int Count, double Min, double P25, double Median, double P75, double P95, double Max, double Mean)
@@ -32,8 +72,8 @@ internal sealed record Distribution(int Count, double Min, double P25, double Me
             Percentile(sorted, 0.75), Percentile(sorted, 0.95), sorted[^1], sorted.Average());
     }
 
-    /// <summary>Linear interpolation between the closest values.</summary>
-    private static double Percentile(double[] sorted, double share)
+    /// <summary>Linear interpolation between the closest values of a sorted array.</summary>
+    public static double Percentile(double[] sorted, double share)
     {
         var position = share * (sorted.Length - 1);
         var low = (int)Math.Floor(position);
@@ -42,85 +82,110 @@ internal sealed record Distribution(int Count, double Min, double P25, double Me
     }
 }
 
-/// <param name="TwinFirst">True when the look-alike is ranked above the correct bag.</param>
-internal sealed record TrickyResult(string QueryId, string TwinId, int Rank, int TwinRank, bool TwinFirst);
-
-internal static class Search
-{
-    /// <summary>Brute-force cosine search; a bag scores as its best rotation variant.</summary>
-    public static IReadOnlyList<Candidate> Rank(float[] query, IReadOnlyList<ProcessedPhoto> gallery) =>
-        gallery
-            .Select(bag => new Candidate(bag, bag.Embeddings.Max(e => Cosine(query, e))))
-            .OrderByDescending(c => c.Score)
-            .ToList();
-
-    /// <summary>The embeddings have length 1, so the dot product is the cosine.</summary>
-    private static double Cosine(float[] a, float[] b)
-    {
-        double sum = 0;
-        for (var i = 0; i < a.Length; i++)
-        {
-            sum += a[i] * b[i];
-        }
-
-        return sum;
-    }
-}
-
 internal sealed record EvaluationResult(
     IReadOnlyList<QueryResult> Queries,
-    IReadOnlyList<(ProcessedPhoto Photo, Candidate Top)> Distractors,
+    IReadOnlyList<DistractorResult> Distractors,
     IReadOnlyList<TrickyResult> Tricky,
-    IReadOnlyList<ProcessedPhoto> Gallery,
-    TimeSpan IndexingTime)
+    IReadOnlyList<GalleryBag> Gallery,
+    TimeSpan IndexingTime,
+    TimeSpan LargeRetrievalTime)
 {
-    public int Hits(int top) => Queries.Count(q => q.Rank <= top);
+    /// <summary>Collection size for the extrapolation of NFR-03.</summary>
+    public const int LargeCollection = 10_000;
 
-    public double Recall(int top) => (double)Hits(top) / Queries.Count;
+    public GalleryBag Bag(Guid itemId) => Gallery.First(g => g.ItemId == itemId);
 
-    public static EvaluationResult Run(TestSet testSet, PhotoProcessor processor, Action<string> progress)
+    public static async Task<EvaluationResult> RunAsync(
+        TestSet testSet,
+        PhotoProcessor processor,
+        Func<ICandidateRetriever, DuplicateDetectionPipeline> createPipeline,
+        MarkedCorners marked,
+        DuplicateDetectionOptions options,
+        Action<string> progress)
     {
-        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var start = Stopwatch.GetTimestamp();
         progress($"Indexing {testSet.Gallery.Count} gallery photos...");
-        var gallery = testSet.Gallery.Select(processor.Index).ToList();
-        var indexing = System.Diagnostics.Stopwatch.GetElapsedTime(start);
+        var gallery = testSet.Gallery
+            .Select((photo, i) => processor.Index(ItemId(i), photo, marked.Find(photo)))
+            .ToList();
+        var indexing = Stopwatch.GetElapsedTime(start);
 
-        // The first query would otherwise also pay for one-time initialization.
-        processor.Query(testSet.Queries[0], out _);
+        var retriever = new InMemoryCandidateRetriever(gallery);
+        var pipeline = createPipeline(retriever);
+        Task<DuplicateCheckResult> Check(Photo photo) => pipeline.CheckAsync(
+            new DuplicateCheckRequest(File.ReadAllBytes(photo.Path), null, marked.Find(photo)));
+
+        // The first check would otherwise also pay for one-time initialization.
+        await Check(testSet.Queries[0]);
 
         progress($"Running {testSet.Queries.Count} queries...");
+        var byPhotoId = gallery.ToDictionary(g => g.Picture.Photo.Id, StringComparer.OrdinalIgnoreCase);
+        var byItemId = gallery.ToDictionary(g => g.ItemId);
         var queries = new List<QueryResult>();
         foreach (var photo in testSet.Queries)
         {
-            var processed = processor.Query(photo, out var preparation);
-            var searchStart = System.Diagnostics.Stopwatch.GetTimestamp();
-            var ranking = Search.Rank(processed.Embeddings[0], gallery);
-            var time = preparation + System.Diagnostics.Stopwatch.GetElapsedTime(searchStart);
-            queries.Add(new QueryResult(processed, ranking, time));
+            var check = await Check(photo);
+            var stage1 = retriever.Rank(check.Query!.Embedding)
+                .Select(c => new Candidate(byItemId[c.ItemId], c.VisualSimilarity!.Value))
+                .ToList();
+            queries.Add(new QueryResult(
+                processor.Describe(photo, check.Query.Prepared), byPhotoId[photo.Id], stage1, check));
         }
 
         progress($"Running {testSet.Distractors.Count} distractors...");
-        var distractors = testSet.Distractors
-            .Select(photo =>
-            {
-                var processed = processor.Query(photo, out _);
-                return (processed, Search.Rank(processed.Embeddings[0], gallery)[0]);
-            })
-            .ToList();
+        var distractors = new List<DistractorResult>();
+        foreach (var photo in testSet.Distractors)
+        {
+            var check = await Check(photo);
+            var closest = retriever.Rank(check.Query!.Embedding).First();
+            distractors.Add(new DistractorResult(
+                processor.Describe(photo, check.Query.Prepared),
+                new Candidate(byItemId[closest.ItemId], closest.VisualSimilarity!.Value),
+                check));
+        }
 
         // Both bags of a pair are checked against each other.
-        var byId = queries.ToDictionary(q => q.Query.Photo.Id, StringComparer.OrdinalIgnoreCase);
+        var queryById = queries.ToDictionary(q => q.Query.Photo.Id, StringComparer.OrdinalIgnoreCase);
         var tricky = testSet.TrickyPairs
             .SelectMany(p => new[] { (Id: p.First, Twin: p.Second), (Id: p.Second, Twin: p.First) })
-            .Where(p => byId.ContainsKey(p.Id))
-            .Select(p =>
-            {
-                var query = byId[p.Id];
-                var twinRank = query.RankOf(p.Twin);
-                return new TrickyResult(p.Id, p.Twin, query.Rank, twinRank, twinRank < query.Rank);
-            })
+            .Where(p => queryById.ContainsKey(p.Id))
+            .Select(p => new TrickyResult(queryById[p.Id], byPhotoId[p.Twin]))
             .ToList();
 
-        return new EvaluationResult(queries, distractors, tricky, gallery, indexing);
+        progress($"Timing retrieval over {LargeCollection:N0} synthetic bags...");
+        var large = await TimeLargeRetrievalAsync(gallery, options);
+
+        return new EvaluationResult(queries, distractors, tricky, gallery, indexing, large);
+    }
+
+    /// <summary>Fixed ids, so that two runs order equal scores in the same way.</summary>
+    private static Guid ItemId(int index) => new(index + 1, 0, 0, new byte[8]);
+
+    /// <summary>
+    /// Brute-force search over a large collection made of copies of the real embeddings, with as
+    /// many embeddings per bag as the gallery has on average. The database will differ.
+    /// </summary>
+    private static async Task<TimeSpan> TimeLargeRetrievalAsync(
+        IReadOnlyList<GalleryBag> gallery, DuplicateDetectionOptions options)
+    {
+        var large = Enumerable.Range(0, LargeCollection)
+            .Select(i =>
+            {
+                var source = gallery[i % gallery.Count];
+                return source with { ItemId = ItemId(i), Embeddings = source.Embeddings.Select(e => e.ToArray()).ToList() };
+            })
+            .ToList();
+        var retriever = new InMemoryCandidateRetriever(large);
+        var query = new CandidateQuery(gallery[0].Embeddings[0], null, options.VisualCandidates, options.TextCandidates);
+
+        var times = new List<TimeSpan>();
+        for (var i = 0; i < 11; i++)
+        {
+            var start = Stopwatch.GetTimestamp();
+            await retriever.RetrieveAsync(query);
+            times.Add(Stopwatch.GetElapsedTime(start));
+        }
+
+        return times.Order().ElementAt(times.Count / 2);
     }
 }
