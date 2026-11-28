@@ -50,7 +50,7 @@ Each step is one unit of work. There are two types:
 | 14 | Duplicate check API | CLAUDE CODE | ☑ |
 | **D** | **Frontend** | | |
 | 15 | Blazor PWA shell | CLAUDE CODE | ☑ |
-| 16 | Collection browsing UI | CLAUDE CODE | ☐ |
+| 16 | Collection browsing UI | CLAUDE CODE | ☑ |
 | 17 | Add item, photo capture and duplicate check UI | CLAUDE CODE | ☐ |
 | **E** | **Authentication** | | |
 | 18 | Azure account, budget alert and resource group | EXTERNAL | ☐ |

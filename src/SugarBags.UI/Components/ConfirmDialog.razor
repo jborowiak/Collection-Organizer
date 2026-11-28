@@ -1,0 +1,65 @@
+@* A question that must be answered before something is deleted. Shown while Visible is true. *@
+@if (Visible)
+{
+    <div class="backdrop" @onclick="CancelAsync">
+        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"
+             @onclick:stopPropagation="true" @onkeydown="OnKeyDown">
+            <h2 id="confirm-title">@Title</h2>
+            <p>@Message</p>
+            <div class="buttons">
+                <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="CancelAsync" disabled="@Busy">Cancel</button>
+                <button type="button" class="btn btn-danger btn-lg" @onclick="OnConfirm" disabled="@Busy" @ref="_confirm">
+                    @if (Busy)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    }
+                    @ConfirmText
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private ElementReference _confirm;
+    private bool _focused;
+
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Message { get; set; } = "";
+
+    [Parameter]
+    public string ConfirmText { get; set; } = "Delete";
+
+    /// <summary>While true, the buttons are disabled (the confirmed action is running).</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Visible && !_focused)
+        {
+            _focused = true;
+            await _confirm.FocusAsync();
+        }
+        else if (!Visible)
+        {
+            _focused = false;
+        }
+    }
+
+    private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CancelAsync() : Task.CompletedTask;
+}

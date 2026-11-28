@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using SugarBags.UI;
-using SugarBags.UI.Api;
 using SugarBags.UI.Camera;
 using SugarBags.Web;
 
@@ -14,7 +13,7 @@ var apiBase = builder.Configuration["Api:BaseUrl"];
 var apiAddress = new Uri(string.IsNullOrWhiteSpace(apiBase)
     ? builder.HostEnvironment.BaseAddress
     : apiBase.TrimEnd('/') + "/");
-builder.Services.AddScoped(_ => new SugarBagsApiClient(new HttpClient { BaseAddress = apiAddress }));
+builder.Services.AddSugarBagsUi(apiAddress);
 builder.Services.AddScoped<ICameraService, BrowserCameraService>();
 
 await builder.Build().RunAsync();

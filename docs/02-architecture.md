@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.16 (draft) |
+| **Version** | 0.17 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -27,6 +27,7 @@
 | 0.14 | Photo indexing implemented: what the normalized image is, retries, re-indexing and the effect of scale-to-zero written down (§5.2). |
 | 0.15 | Duplicate check API implemented (§5.3, §7); `DUPLICATE_CHECK.QueryCorners` added; candidates verified in parallel. **Correction to 0.10 and 0.11:** the recall figures included candidates that are not shown; the user-visible Recall@5 is 92.3%, below NFR-01 (§2.2 Stage 3). Name-match weakness recorded (§2.4). |
 | 0.16 | Blazor PWA shell implemented: what lives in `SugarBags.UI` and `SugarBags.Web`, the settings `Api:BaseUrl` and `Cors:AllowedOrigins`, and the mobile-first layout written down (§4.1). |
+| 0.17 | Collection browsing UI implemented: paging, filter delay, returning to the same place, photo zoom (§4.1). |
 
 ---
 
@@ -246,6 +247,13 @@ flowchart TB
 - The web app finds the API through **`Api:BaseUrl`** in `wwwroot/appsettings.{Environment}.json` (empty: the web app's own origin). The API accepts browser calls only from the origins in **`Cors:AllowedOrigins`** (a list; in Azure the environment variable `Cors__AllowedOrigins__0`). Both must be set for production in plan steps 22–24.
 - Layout is mobile first: app bar on top and the two main destinations ("Collection", "Add item") in a bar at the bottom, within reach of the thumb (NFR-06); from 768 px wide they move into the app bar.
 - `staticwebapp.config.json` rewrites unknown paths to `index.html`, so that links into the app work on Azure Static Web Apps.
+
+**Collection browsing (plan step 16):**
+- The list loads 60 items per page as the user scrolls (`IntersectionObserver`), and the browser skips laying out tiles far off screen (`content-visibility`), so long lists stay smooth (FR-12). Thumbnails load lazily.
+- The name filter asks the API once typing pauses (300 ms); accents and case are ignored by the API (FR-11).
+- `CollectionBrowseState` keeps filter, sort, loaded items and stats for the browser tab, so "back" from an item returns to the same tile. It is reused for 10 minutes only, because photo links expire after 15 (§7). The position is remembered as "which tile is at the top", not in pixels, because off-screen tiles have only estimated heights.
+- The item page shows the cropped photo when there is one (otherwise the original); tapping opens the **original** full screen with zoom: pinch or wheel, drag, double-tap (FR-14). The small scripts `scroll.js` and `zoom.js` live in `SugarBags.UI`, so a native app's web view can use them too.
+- Deleting asks for confirmation. Editing checks the API's limits in the form and shows the API's own field errors.
 
 *Alternative considered:* React/Next.js + React Native — larger ecosystem and more polished mobile UI, but two languages and two UI codebases. Choose this only if UI polish becomes more important than staying in C#.
 

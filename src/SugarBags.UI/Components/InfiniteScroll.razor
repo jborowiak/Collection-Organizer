@@ -1,0 +1,80 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Placed after a list: asks for more whenever it comes near the screen. *@
+<div @ref="_sentinel" class="sentinel" aria-hidden="true"></div>
+
+@code {
+    private ElementReference _sentinel;
+    private DotNetObjectReference<InfiniteScroll>? _self;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _observer;
+    private bool _loading;
+
+    /// <summary>
+    /// Loads and shows the next page; returns false when there was nothing more to load. Not
+    /// called again while a call is running.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Func<Task<bool>> LoadMore { get; set; } = () => Task.FromResult(false);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/SugarBags.UI/scroll.js");
+            _observer = await _module.InvokeAsync<IJSObjectReference>("observe", _sentinel, _self);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnVisible()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            // On a tall screen one page may not reach the bottom; the observer does not report
+            // a sentinel that stays in view, so keep loading while it is near.
+            while (await LoadMore() && _module is not null && await _module.InvokeAsync<bool>("isNear", _sentinel))
+            {
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_observer is not null)
+            {
+                await _observer.InvokeVoidAsync("dispose");
+                await _observer.DisposeAsync();
+            }
+
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+
+        _self?.Dispose();
+    }
+}

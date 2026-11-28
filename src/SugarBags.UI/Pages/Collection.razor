@@ -1,8 +1,283 @@
 @page "/collection"
+@implements IAsyncDisposable
+@inject SugarBagsApiClient Api
+@inject CollectionBrowseState State
+@inject IJSRuntime JS
 
 <PageTitle>Collection · Sugar Bags</PageTitle>
 
-<h1>Collection</h1>
+<div class="heading">
+    <h1>Collection</h1>
+    @if (State.Total is { } total)
+    {
+        <span class="total">@total.ToString("N0") @(total == 1 ? "item" : "items")</span>
+    }
+</div>
 
-@* Browsing, filtering and editing come in plan step 16. *@
-<p class="text-body-secondary">Browsing your collection is coming soon.</p>
+@if (_stats is { ItemCount: > 0 })
+{
+    @* Photo coverage, so that items without a photo can be completed over time (FR-16). *@
+    <div class="coverage">
+        <span>@_stats.ShareWithPhotos.ToString("P0") of your collection has photos</span>
+        <div class="progress" role="progressbar" aria-label="Items with a photo"
+             aria-valuenow="@CoveragePercent" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: @(CoveragePercent)%"></div>
+        </div>
+    </div>
+}
+
+<div class="filters">
+    <input type="search" class="form-control form-control-lg" placeholder="Filter by name" aria-label="Filter by name"
+           value="@State.Name" @oninput="OnNameInput" autocomplete="off" />
+    <div class="filter-row">
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="without-photo"
+                   checked="@State.WithoutPhotoOnly" @onchange="OnWithoutPhotoChanged" />
+            <label class="form-check-label" for="without-photo">Only items without photo</label>
+        </div>
+        <select class="form-select" aria-label="Sort" value="@State.Sort" @onchange="OnSortChanged">
+            <option value="@ItemSort.Newest">Newest first</option>
+            <option value="@ItemSort.Oldest">Oldest first</option>
+            <option value="@ItemSort.Name">Name A–Z</option>
+        </select>
+    </div>
+</div>
+
+@if (State.Total == 0)
+{
+    @if (IsFiltered)
+    {
+        <p class="empty">No items match your filter.</p>
+    }
+    else
+    {
+        <p class="empty">Your collection is empty.</p>
+        <a class="btn btn-primary btn-lg" href="add">Add item</a>
+    }
+}
+
+<div class="grid" @ref="_grid">
+    @foreach (var item in State.Items)
+    {
+        <a class="tile" href="items/@item.Id" data-id="@item.Id" @key="item.Id">
+            <div class="thumb">
+                @if (item.ThumbnailUrl is not null)
+                {
+                    <img src="@item.ThumbnailUrl" alt="" loading="lazy" decoding="async" />
+                }
+                else
+                {
+                    <PhotoPlaceholder Processing="item.PhotoCount > 0" />
+                }
+            </div>
+            <span class="name">@item.Name</span>
+        </a>
+    }
+</div>
+
+@if (_error is not null)
+{
+    <ErrorMessage Message="@_error" OnRetry="RetryAsync" />
+}
+else if (_loading)
+{
+    <LoadingIndicator Text="Loading items…" />
+}
+
+@if (_error is null && State.HasMore)
+{
+    <InfiniteScroll LoadMore="LoadMoreAsync" />
+}
+
+@code {
+    private static readonly TimeSpan FilterDelay = TimeSpan.FromMilliseconds(300);
+
+    private ElementReference _grid;
+    private IJSObjectReference? _scroll;
+    private IJSObjectReference? _tracker;
+    private CollectionStats? _stats;
+    private string? _error;
+    private bool _loading;
+    private bool _restored;
+    private CancellationTokenSource _pending = new();
+    private Task<bool>? _inFlight;
+
+    // Each new filter starts a new list; answers for an older one are dropped.
+    private int _generation;
+
+    private bool IsFiltered => !string.IsNullOrWhiteSpace(State.Name) || State.WithoutPhotoOnly;
+
+    private int CoveragePercent => (int)Math.Round((_stats?.ShareWithPhotos ?? 0) * 100);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _restored = State.IsFresh;
+        if (_restored)
+        {
+            _stats = State.Stats;
+        }
+        else
+        {
+            State.Clear();
+        }
+
+        try
+        {
+            _stats = State.Stats = await Api.GetStatsAsync();
+        }
+        catch (ApiException)
+        {
+            // The list shows the error, if the server is really gone.
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _scroll = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/SugarBags.UI/scroll.js");
+            await _scroll.InvokeVoidAsync(_restored ? "restoreScroll" : "forgetScroll", _grid);
+            _tracker = await _scroll.InvokeAsync<IJSObjectReference>("trackScroll", _grid);
+        }
+    }
+
+    /// <returns>False when there was nothing more to load.</returns>
+    private async Task<bool> LoadMoreAsync()
+    {
+        // One page at a time: two loads at once would both ask for the same page.
+        while (_inFlight is { IsCompleted: false } running)
+        {
+            await running;
+        }
+
+        if (!State.HasMore || _error is not null)
+        {
+            return false;
+        }
+
+        _inFlight = LoadNextPageAsync();
+        return await _inFlight;
+    }
+
+    private async Task<bool> LoadNextPageAsync()
+    {
+        var generation = _generation;
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            var page = await Api.ListItemsAsync(
+                new ItemQuery(State.Name, State.WithoutPhotoOnly, State.Sort, State.LoadedPages + 1), _pending.Token);
+            if (generation != _generation)
+            {
+                return false;
+            }
+
+            // Items added meanwhile shift the pages; skip any already shown.
+            var shown = State.Items.Select(i => i.Id).ToHashSet();
+            State.Items.AddRange(page.Items.Where(i => !shown.Contains(i.Id)));
+            State.Total = page.Items.Count == 0 ? State.Items.Count : page.Total;
+            State.LoadedPages++;
+            State.LoadedAt = DateTimeOffset.UtcNow;
+            return page.Items.Count > 0;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (ApiException e)
+        {
+            if (generation == _generation)
+            {
+                _error = e.Message;
+            }
+
+            return false;
+        }
+        finally
+        {
+            if (generation == _generation)
+            {
+                _loading = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task RetryAsync()
+    {
+        _error = null;
+        await LoadMoreAsync();
+    }
+
+    /// <summary>Starts the list again for a changed filter or sort.</summary>
+    private async Task ReloadAsync()
+    {
+        await _pending.CancelAsync();
+        _pending = new CancellationTokenSource();
+        _generation++;
+        _error = null;
+        _loading = false;
+        State.Clear();
+        if (_scroll is not null)
+        {
+            await _scroll.InvokeVoidAsync("toTop");
+        }
+
+        await LoadMoreAsync();
+    }
+
+    private async Task OnNameInput(ChangeEventArgs e)
+    {
+        State.Name = e.Value?.ToString() ?? "";
+        // Wait until typing pauses, so that not every letter asks the server.
+        await _pending.CancelAsync();
+        _pending = new CancellationTokenSource();
+        var token = _pending.Token;
+        try
+        {
+            await Task.Delay(FilterDelay, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await ReloadAsync();
+    }
+
+    private Task OnWithoutPhotoChanged(ChangeEventArgs e)
+    {
+        State.WithoutPhotoOnly = e.Value is true;
+        return ReloadAsync();
+    }
+
+    private Task OnSortChanged(ChangeEventArgs e)
+    {
+        State.Sort = Enum.TryParse<ItemSort>(e.Value?.ToString(), out var sort) ? sort : ItemSort.Newest;
+        return ReloadAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _pending.CancelAsync();
+        _pending.Dispose();
+        try
+        {
+            if (_tracker is not null)
+            {
+                await _tracker.InvokeVoidAsync("dispose");
+                await _tracker.DisposeAsync();
+            }
+
+            if (_scroll is not null)
+            {
+                await _scroll.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+    }
+}

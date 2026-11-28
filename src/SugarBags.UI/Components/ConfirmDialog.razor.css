@@ -1,0 +1,43 @@
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+/* On a phone the dialog rises from the bottom, where the thumb is. */
+.dialog {
+    width: 100%;
+    max-width: 28rem;
+    padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+    border-radius: 1rem 1rem 0 0;
+    background: #fff;
+}
+
+.dialog h2 {
+    font-size: 1.25rem;
+}
+
+.buttons {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.6rem;
+}
+
+@media (min-width: 576px) {
+    .backdrop {
+        align-items: center;
+    }
+
+    .dialog {
+        border-radius: 1rem;
+    }
+
+    .buttons {
+        flex-direction: row;
+        justify-content: flex-end;
+    }
+}

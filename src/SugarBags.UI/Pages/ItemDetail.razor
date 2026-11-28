@@ -1,0 +1,323 @@
+@page "/items/{Id:guid}"
+@inject SugarBagsApiClient Api
+@inject CollectionBrowseState State
+@inject NavigationManager Navigation
+
+<PageTitle>@(_item?.Name ?? "Item") · Sugar Bags</PageTitle>
+
+<a class="back" href="collection">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5 8.4 12l7 7 1.4-1.4L11.2 12l5.6-5.6z" /></svg>
+    Collection
+</a>
+
+@if (_loadError is not null)
+{
+    <ErrorMessage Message="@_loadError" OnRetry="LoadAsync" />
+}
+else if (_notFound)
+{
+    <h1>Item not found</h1>
+    <p>This item no longer exists. <a href="collection">Back to your collection</a>.</p>
+}
+else if (_item is null)
+{
+    <LoadingIndicator Text="Loading item…" />
+}
+else if (_form is not null)
+{
+    <h1>Edit item</h1>
+    <EditForm EditContext="_editContext" OnValidSubmit="SaveAsync" class="edit">
+        <DataAnnotationsValidator />
+        @if (_saveError is not null)
+        {
+            <ErrorMessage Message="@_saveError" />
+        }
+
+        <div class="field">
+            <label for="name" class="form-label">Name</label>
+            <InputText id="name" class="form-control form-control-lg" @bind-Value="_form.Name" />
+            <ValidationMessage For="() => _form.Name" />
+        </div>
+        <div class="field">
+            <label for="description" class="form-label">Description</label>
+            <InputTextArea id="description" class="form-control" rows="3" @bind-Value="_form.Description" />
+            <ValidationMessage For="() => _form.Description" />
+        </div>
+        <div class="field">
+            <label for="brand" class="form-label">Brand / venue</label>
+            <InputText id="brand" class="form-control" @bind-Value="_form.Brand" />
+            <ValidationMessage For="() => _form.Brand" />
+        </div>
+        <div class="field-row">
+            <div class="field">
+                <label for="country" class="form-label">Country</label>
+                <InputText id="country" class="form-control" @bind-Value="_form.Country" />
+                <ValidationMessage For="() => _form.Country" />
+            </div>
+            <div class="field">
+                <label for="city" class="form-label">City</label>
+                <InputText id="city" class="form-control" @bind-Value="_form.City" />
+                <ValidationMessage For="() => _form.City" />
+            </div>
+        </div>
+        <div class="field-row">
+            <div class="field">
+                <label for="year" class="form-label">Year acquired</label>
+                <InputNumber id="year" class="form-control" inputmode="numeric" @bind-Value="_form.YearAcquired"
+                             ParsingErrorMessage="Please enter a year, e.g. 2024." />
+                <ValidationMessage For="() => _form.YearAcquired" />
+            </div>
+            <div class="field">
+                <label for="source" class="form-label">Where found</label>
+                <InputText id="source" class="form-control" @bind-Value="_form.Source" />
+                <ValidationMessage For="() => _form.Source" />
+            </div>
+        </div>
+        <div class="field">
+            <label for="tags" class="form-label">Tags</label>
+            <InputText id="tags" class="form-control" placeholder="Separated by commas" @bind-Value="_form.Tags" />
+            <ValidationMessage For="() => _form.Tags" />
+        </div>
+        <div class="field">
+            <label for="notes" class="form-label">Notes</label>
+            <InputTextArea id="notes" class="form-control" rows="3" @bind-Value="_form.Notes" />
+            <ValidationMessage For="() => _form.Notes" />
+        </div>
+
+        <div class="form-buttons">
+            <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="CancelEdit" disabled="@_saving">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-lg" disabled="@_saving">
+                @if (_saving)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                }
+                Save
+            </button>
+        </div>
+    </EditForm>
+}
+else
+{
+    <div class="title">
+        <h1>@_item.Name</h1>
+        <button type="button" class="btn btn-outline-primary" @onclick="StartEdit">Edit</button>
+    </div>
+
+    @if (_actionError is not null)
+    {
+        <ErrorMessage Message="@_actionError" />
+    }
+
+    <section class="photos" aria-label="Photos">
+        @if (_item.Photos.Count == 0)
+        {
+            <div class="no-photo"><PhotoPlaceholder /></div>
+        }
+
+        @for (var i = 0; i < _item.Photos.Count; i++)
+        {
+            var index = i;
+            var photo = _item.Photos[i];
+            <figure class="photo" @key="photo.Id">
+                <button type="button" class="open" aria-label="Show photo @(index + 1) full screen" @onclick="() => _viewerIndex = index">
+                    <img src="@(photo.NormalizedUrl ?? photo.OriginalUrl)" alt="@SideText(photo.Side)" loading="lazy" />
+                </button>
+                <figcaption>
+                    <span>
+                        @SideText(photo.Side)
+                        @if (photo.Status == IndexStatus.Pending)
+                        {
+                            <span class="status">· being processed</span>
+                        }
+                        else if (photo.Status == IndexStatus.Failed)
+                        {
+                            <span class="status failed">· could not be processed; not used for duplicate checks</span>
+                        }
+                    </span>
+                    <button type="button" class="btn btn-link text-danger" @onclick="() => _photoToDelete = photo">Delete photo</button>
+                </figcaption>
+            </figure>
+        }
+    </section>
+
+    <dl class="details">
+        @Detail("Description", _item.Description)
+        @Detail("Brand / venue", _item.Brand)
+        @Detail("Country", _item.Country)
+        @Detail("City", _item.City)
+        @Detail("Year acquired", _item.YearAcquired?.ToString())
+        @Detail("Where found", _item.Source)
+        @Detail("Tags", _item.Tags)
+        @Detail("Notes", _item.Notes)
+        @Detail("Added", _item.CreatedAt.ToLocalTime().ToString("d"))
+    </dl>
+
+    <button type="button" class="btn btn-outline-danger btn-lg delete" @onclick="() => _confirmDelete = true">Delete item</button>
+
+    <ConfirmDialog Visible="_confirmDelete" Busy="_deleting" Title="Delete this item?"
+                   Message="@($"\"{_item.Name}\" and its photos will be removed from your collection.")"
+                   OnConfirm="DeleteItemAsync" OnCancel="() => _confirmDelete = false" />
+
+    <ConfirmDialog Visible="_photoToDelete is not null" Busy="_deleting" Title="Delete this photo?"
+                   Message="The photo will be removed from this item." ConfirmText="Delete photo"
+                   OnConfirm="DeletePhotoAsync" OnCancel="() => _photoToDelete = null" />
+
+    @if (_viewerIndex is { } shown)
+    {
+        <PhotoViewer Photos="_item.Photos.Select(p => p.OriginalUrl).ToList()" Index="shown"
+                     IndexChanged="i => _viewerIndex = i" OnClose="() => _viewerIndex = null" />
+    }
+}
+
+@code {
+    private ItemDetails? _item;
+    private bool _notFound;
+    private string? _loadError;
+    private string? _actionError;
+
+    private ItemForm? _form;
+    private EditContext? _editContext;
+    private ValidationMessageStore? _serverErrors;
+    private string? _saveError;
+    private bool _saving;
+
+    private bool _confirmDelete;
+    private PhotoDetails? _photoToDelete;
+    private bool _deleting;
+    private int? _viewerIndex;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+        _notFound = false;
+        try
+        {
+            _item = await Api.GetItemAsync(Id);
+            _notFound = _item is null;
+        }
+        catch (ApiException e)
+        {
+            _loadError = e.Message;
+        }
+    }
+
+    private static RenderFragment? Detail(string label, string? value) => string.IsNullOrWhiteSpace(value)
+        ? null
+        : @<div class="detail"><dt>@label</dt><dd>@value</dd></div>;
+
+    private static string SideText(PhotoSide? side) => side switch
+    {
+        PhotoSide.Front => "Front",
+        PhotoSide.Back => "Back",
+        PhotoSide.Other => "Other side",
+        _ => "Photo",
+    };
+
+    private void StartEdit()
+    {
+        _form = ItemForm.From(_item!);
+        _editContext = new EditContext(_form);
+        _serverErrors = new ValidationMessageStore(_editContext);
+        // A server error on a field goes away as soon as the field is changed.
+        _editContext.OnFieldChanged += (_, e) => _serverErrors.Clear(e.FieldIdentifier);
+        _saveError = null;
+        _actionError = null;
+    }
+
+    private void CancelEdit() => _form = null;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _saveError = null;
+        _serverErrors!.Clear();
+        try
+        {
+            _item = await Api.UpdateItemAsync(Id, _form!.ToInput());
+            ShowInList(_item);
+            _form = null;
+        }
+        catch (ApiException e)
+        {
+            _saveError = e.Message;
+            foreach (var (field, messages) in e.Errors)
+            {
+                var property = typeof(ItemForm).GetProperties()
+                    .FirstOrDefault(p => p.Name.Equals(field, StringComparison.OrdinalIgnoreCase));
+                if (property is not null)
+                {
+                    _serverErrors.Add(new FieldIdentifier(_form!, property.Name), messages);
+                }
+            }
+
+            _editContext!.NotifyValidationStateChanged();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task DeleteItemAsync()
+    {
+        _deleting = true;
+        try
+        {
+            await Api.DeleteItemAsync(Id);
+            var index = State.Items.FindIndex(i => i.Id == Id);
+            if (index >= 0)
+            {
+                State.Items.RemoveAt(index);
+                State.Total--;
+            }
+
+            Navigation.NavigateTo("collection");
+        }
+        catch (ApiException e)
+        {
+            _actionError = e.Message;
+            _confirmDelete = false;
+        }
+        finally
+        {
+            _deleting = false;
+        }
+    }
+
+    private async Task DeletePhotoAsync()
+    {
+        _deleting = true;
+        try
+        {
+            await Api.DeletePhotoAsync(_photoToDelete!.Id);
+            // The item's thumbnail may change, so the list loads again.
+            State.Clear();
+            _photoToDelete = null;
+            await LoadAsync();
+        }
+        catch (ApiException e)
+        {
+            _actionError = e.Message;
+            _photoToDelete = null;
+        }
+        finally
+        {
+            _deleting = false;
+        }
+    }
+
+    /// <summary>Shows the new name in the kept list, so "back" does not show the old one.</summary>
+    private void ShowInList(ItemDetails item)
+    {
+        var index = State.Items.FindIndex(i => i.Id == item.Id);
+        if (index >= 0)
+        {
+            State.Items[index] = State.Items[index] with { Name = item.Name };
+        }
+    }
+}

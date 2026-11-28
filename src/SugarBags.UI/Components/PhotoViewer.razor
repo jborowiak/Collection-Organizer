@@ -1,0 +1,96 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Full-screen photos with zoom (FR-14): pinch or wheel to zoom, drag to move, double-tap to zoom in or out. *@
+<div class="viewer" role="dialog" aria-modal="true" aria-label="Photo" tabindex="-1"
+     @ref="_root" @onkeydown="OnKeyDown">
+    <div class="frame" @ref="_frame">
+        <img src="@Photos[Index]" alt="@($"Photo {Index + 1} of {Photos.Count}")" draggable="false" />
+    </div>
+
+    <div class="bar top">
+        <span class="count">@(Index + 1) / @Photos.Count</span>
+        <button type="button" class="icon-button" aria-label="Close" @onclick="OnClose">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z" /></svg>
+        </button>
+    </div>
+
+    @if (Photos.Count > 1)
+    {
+        <div class="bar bottom">
+            <button type="button" class="icon-button" aria-label="Previous photo" @onclick="() => ShowAsync(-1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5 8.4 12l7 7 1.4-1.4L11.2 12l5.6-5.6z" /></svg>
+            </button>
+            <button type="button" class="icon-button" aria-label="Next photo" @onclick="() => ShowAsync(1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5 7.2 6.4 12.8 12l-5.6 5.6L8.6 19l7-7z" /></svg>
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private ElementReference _root;
+    private ElementReference _frame;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _zoom;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Uri> Photos { get; set; } = [];
+
+    [Parameter]
+    public int Index { get; set; }
+
+    [Parameter]
+    public EventCallback<int> IndexChanged { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/SugarBags.UI/zoom.js");
+            _zoom = await _module.InvokeAsync<IJSObjectReference>("attach", _frame);
+            await _root.FocusAsync();
+        }
+    }
+
+    private async Task ShowAsync(int step)
+    {
+        await IndexChanged.InvokeAsync((Index + step + Photos.Count) % Photos.Count);
+        if (_zoom is not null)
+        {
+            await _zoom.InvokeVoidAsync("reset");
+        }
+    }
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key switch
+    {
+        "Escape" => OnClose.InvokeAsync(),
+        "ArrowLeft" when Photos.Count > 1 => ShowAsync(-1),
+        "ArrowRight" when Photos.Count > 1 => ShowAsync(1),
+        _ => Task.CompletedTask,
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_zoom is not null)
+            {
+                await _zoom.InvokeVoidAsync("dispose");
+                await _zoom.DisposeAsync();
+            }
+
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+    }
+}
