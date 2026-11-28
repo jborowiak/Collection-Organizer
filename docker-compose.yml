@@ -1,0 +1,49 @@
+# Local development only (docs/03-mvp-plan.md, "Decisions"): the deployed app uses Neon and Azure
+# Storage instead. The credentials here are dummies, and the ports are reachable from this computer
+# only.
+name: sugarbags
+
+services:
+  postgres:
+    # The major version must match Neon (see CLAUDE.md).
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_DB: sugarbags
+      POSTGRES_USER: sugarbags
+      POSTGRES_PASSWORD: sugarbags_local
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # From PostgreSQL 18 on, the image expects the volume here, not in .../data.
+      - postgres-data:/var/lib/postgresql
+      # Runs only when the database is created for the first time.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: the temporary server used during initialization does not listen there.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sugarbags", "-d", "sugarbags"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  azurite:
+    # Azure Storage emulator for blobs and queues.
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    # --skipApiVersionCheck: accept Azure SDKs that are newer than the emulator.
+    command: >
+      azurite --location /data
+      --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
+      --skipApiVersionCheck
+    ports:
+      - "127.0.0.1:10000:10000" # blobs
+      - "127.0.0.1:10001:10001" # queues
+    volumes:
+      - azurite-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 10000 && nc -z 127.0.0.1 10001"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:
+  azurite-data:

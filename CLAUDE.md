@@ -40,14 +40,20 @@ dotnet build
 # Run all tests
 dotnet test
 
+# Start local PostgreSQL + Azurite (stop: docker compose down; -v also deletes the data)
+docker compose up -d --wait
+
+# SQL prompt on the local database
+docker compose exec postgres psql -U sugarbags -d sugarbags
+
 # Run the API (https://localhost:7200)
-dotnet run --project src/SugarBags.Api
+dotnet run --project src/SugarBags.Api --launch-profile https
 
 # Run the Web app (https://localhost:7100)
-dotnet run --project src/SugarBags.Web
+dotnet run --project src/SugarBags.Web --launch-profile https
 
 # Run the evaluation tool (once testdata/ exists — see step 3)
 dotnet run --project tools/SugarBags.Eval -- --data testdata
 ```
 
-Local PostgreSQL + Azurite via Docker, and EF Core migration commands, are documented once step 10 adds `docker-compose.yml`.
+Local services are described in `README.md` ("Run locally"). EF Core migration commands are added with step 11.

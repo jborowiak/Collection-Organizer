@@ -11,4 +11,37 @@ dotnet build
 dotnet test
 ```
 
-Requires the .NET 10 SDK. Running the API and Web app locally, and the Docker-based local environment, are documented in `CLAUDE.md` and will be extended as the plan's setup steps (10+) land.
+Requires the .NET 10 SDK.
+
+## Run locally
+
+Requires Docker Desktop (running). Local development uses its own database and storage emulator; it never touches the deployed data.
+
+```bash
+# 1. Start PostgreSQL (with pgvector) and Azurite (Azure Storage emulator)
+docker compose up -d --wait
+
+# 2. Once per computer: trust the local HTTPS certificate
+dotnet dev-certs https --trust
+
+# 3. Run the API (https://localhost:7200) and, in a second terminal, the Web app (https://localhost:7100)
+dotnet run --project src/SugarBags.Api --launch-profile https
+dotnet run --project src/SugarBags.Web --launch-profile https
+```
+
+The API does not use the database or storage yet (plan step 11).
+
+| Service | Address | Credentials (local dummies) |
+|---|---|---|
+| PostgreSQL 18 | `127.0.0.1:5432`, database `sugarbags` | `sugarbags` / `sugarbags_local` |
+| Azurite blobs / queues | `127.0.0.1:10000` / `10001` | `UseDevelopmentStorage=true` |
+
+The API reads these from `src/SugarBags.Api/appsettings.Development.json`.
+
+```bash
+docker compose exec postgres psql -U sugarbags -d sugarbags   # SQL prompt
+docker compose down                                           # stop, keep the data
+docker compose down -v                                        # stop and delete the local data
+```
+
+The scripts in `docker/postgres/init/` run only when the database is first created; after changing them, delete the data with `down -v`.
