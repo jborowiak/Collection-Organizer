@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.4 (step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Version** | 1.5 ("For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
 | **Related** | `01-requirements.md` (v0.3), `02-architecture.md` (v0.5) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
@@ -664,13 +664,23 @@ These implementation choices are not yet in the architecture document. Step 22 r
 
 ## For later
 
-Known weak points, accepted with the **go** decision of step 8. They are not numbered steps and nothing depends on them yet; ask Claude Code to turn one into a step when you want to work on it. Measure every change with the evaluation tool.
+Known weak points and limits. The first table was accepted with the **go** decision of step 8. None of these are numbered steps and nothing depends on them yet; ask Claude Code to turn one into a step when you want to work on it. Measure every change with the evaluation tool.
 
 | Topic | Why | Ideas, not yet tried | Revisit |
 |---|---|---|---|
 | **Colour comparison** | SIFT works on grey values, so bags with the same print in different colours get many inliers. This forced the strict "Very likely the same" limits, which only 59% of correct bags reach. | Compare colours of the two crops after aligning them with the homography; then refit the limits. | When look-alikes are confusing in real use |
 | **Corner detection** | Bad crops are the main cause of missed bags: with hand-marked corners Recall@1 rises from 92.3% to 98.1% and Recall@5 from 95.2% to 100%. Uneven lighting misleads the current method, mostly on thin sticks. | A pre-trained segmentation model (check its licence, NFR-12); `testdata/corners.json` gives corners to compare against. | Before or after step 17, depending on how often corners need dragging |
 | **Speed** | The estimate of P95 2.7 s is close to the 3 s of NFR-03 and leaves out the database, loading keypoint files and the slower server. | Faster corner detection (the largest part), verify candidates in parallel, verify fewer candidates. | At the performance check of step 14, and on the deployed app (step 26) |
+
+### Many users
+
+The MVP is for a single user. The plan gives every item an owner (step 11) and adds sign-in (step 21), but the setup is sized for one person. Revisit these **before inviting others**; they are listed in the likely order of need. Sign-in has its own condition: the Google consent screen must be published (step 20).
+
+| Topic | Why | Ideas, not yet tried | Revisit |
+|---|---|---|---|
+| **Database capacity** | Neon Free's 0.5 GB storage and 100 compute-hours a month are shared by all users (architecture §8.1). | A paid Neon plan or Azure Database for PostgreSQL (the §8.1 fallback); check current prices first. | Before inviting others, then by watching `/api/stats` and Neon's usage page |
+| **More API instances** | The MVP allows one replica, because the API applies migrations at startup. Checks that run at the same time share its processor, so they get slower. | Apply migrations in a separate deployment step, then raise the replica limit; give the container more processor power. | When checks get slow with several people using the app |
+| **Separate indexing worker** | Photo indexing runs inside the API process, so many uploads slow down checks. | Run `SugarBags.Worker` as its own container that reads the same queue. | Together with more API instances |
 
 ---
 
