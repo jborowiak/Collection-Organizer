@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.3 (step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Version** | 1.4 (step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
 | **Related** | `01-requirements.md` (v0.3), `02-architecture.md` (v0.5) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
@@ -40,7 +40,7 @@ Each step is one unit of work. There are two types:
 | 5 | Vision core: normalization, corner detection, embeddings | CLAUDE CODE | ☑ |
 | 6 | Evaluation tool v1: retrieval accuracy | CLAUDE CODE | ☑ |
 | 7 | Geometric verification, score fusion, tiers + evaluation v2 | CLAUDE CODE | ☑ |
-| 8 | Go/no-go review of the algorithm | EXTERNAL | ☐ |
+| 8 | Go/no-go review of the algorithm | EXTERNAL | ☑ |
 | **C** | **Backend** | | |
 | 9 | Create the Neon database and verify extensions | EXTERNAL | ☐ |
 | 10 | Local development environment (Docker) | CLAUDE CODE | ☐ |
@@ -659,6 +659,18 @@ These implementation choices are not yet in the architecture document. Step 22 r
    ```
 
 **Done when:** all smoke tests pass on desktop and Android, a backup file exists and was restored once successfully. **The MVP is live** — start adding your collection.
+
+---
+
+## For later
+
+Known weak points, accepted with the **go** decision of step 8. They are not numbered steps and nothing depends on them yet; ask Claude Code to turn one into a step when you want to work on it. Measure every change with the evaluation tool.
+
+| Topic | Why | Ideas, not yet tried | Revisit |
+|---|---|---|---|
+| **Colour comparison** | SIFT works on grey values, so bags with the same print in different colours get many inliers. This forced the strict "Very likely the same" limits, which only 59% of correct bags reach. | Compare colours of the two crops after aligning them with the homography; then refit the limits. | When look-alikes are confusing in real use |
+| **Corner detection** | Bad crops are the main cause of missed bags: with hand-marked corners Recall@1 rises from 92.3% to 98.1% and Recall@5 from 95.2% to 100%. Uneven lighting misleads the current method, mostly on thin sticks. | A pre-trained segmentation model (check its licence, NFR-12); `testdata/corners.json` gives corners to compare against. | Before or after step 17, depending on how often corners need dragging |
+| **Speed** | The estimate of P95 2.7 s is close to the 3 s of NFR-03 and leaves out the database, loading keypoint files and the slower server. | Faster corner detection (the largest part), verify candidates in parallel, verify fewer candidates. | At the performance check of step 14, and on the deployed app (step 26) |
 
 ---
 

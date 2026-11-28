@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.10 (draft) |
+| **Version** | 0.11 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -21,6 +21,7 @@
 | 0.8 | Colour separation (GrabCut) **replaces** edge-based corner detection, and flattened crops are turned so that the long side is horizontal (§2.2 Stage 0). |
 | 0.9 | Measured matching accuracy with hand-marked corners: cropping is the main limit on retrieval accuracy (§2.2 Stage 0). |
 | 0.10 | Verification and score fusion implemented and measured. "Very likely the same" limits raised to inliers ≥ 144 or score ≥ 0.86 (§2.2 Stage 3); details of verification, scoring and name-only levels written down (§2.2 Stages 2–3, §2.4); colour blindness of the verification recorded as a limitation. |
+| 0.11 | **Step 8, 2026-11-28: GO.** The algorithm is good enough to build the app on. Final evaluation (104 bags, 18 unknown bags, automatic corners, no names): Recall@1 92.3% (96/104, target ≥ 85%), Recall@5 95.2% (99/104, target ≥ 95%), false "Very likely the same" 0/18 on unknown bags and 2/44 on tricky pairs (target < 5%), check time P95 2.7 s extrapolated to 10,000 items (target ≤ 3 s; database and file loading not included). The stricter "Very likely the same" limits are kept. To revisit later (plan, "For later"): colour comparison, corner detection, speed. |
 
 ---
 
