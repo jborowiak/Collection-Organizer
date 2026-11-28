@@ -1,27 +1,59 @@
+:root {
+    --sb-primary: #0e6e6e;
+    --sb-primary-dark: #0a5454;
+    --sb-accent: #f2a541;
+    --sb-muted: #5f6b6b;
+    --sb-border: #dde3e3;
+    --sb-background: #f6f8f8;
+    /* Bootstrap's own colours follow the app's. */
+    --bs-primary: var(--sb-primary);
+    --bs-primary-rgb: 14, 110, 110;
+    --bs-link-color: var(--sb-primary);
+    --bs-link-color-rgb: 14, 110, 110;
+    --bs-link-hover-color: var(--sb-primary-dark);
+    --bs-link-hover-color-rgb: 10, 84, 84;
+}
+
 html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--sb-background);
+}
+
+h1 {
+    font-size: 1.6rem;
+    margin-bottom: 1rem;
 }
 
 h1:focus {
     outline: none;
 }
 
-a, .btn-link {
-    color: #0071c1;
-}
-
 .btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+    --bs-btn-bg: var(--sb-primary);
+    --bs-btn-border-color: var(--sb-primary);
+    --bs-btn-hover-bg: var(--sb-primary-dark);
+    --bs-btn-hover-border-color: var(--sb-primary-dark);
+    --bs-btn-active-bg: var(--sb-primary-dark);
+    --bs-btn-active-border-color: var(--sb-primary-dark);
+    --bs-btn-disabled-bg: var(--sb-primary);
+    --bs-btn-disabled-border-color: var(--sb-primary);
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+.btn-outline-primary {
+    --bs-btn-color: var(--sb-primary);
+    --bs-btn-border-color: var(--sb-primary);
+    --bs-btn-hover-bg: var(--sb-primary);
+    --bs-btn-hover-border-color: var(--sb-primary);
+    --bs-btn-active-bg: var(--sb-primary-dark);
+    --bs-btn-active-border-color: var(--sb-primary-dark);
 }
 
-.content {
-    padding-top: 1.1rem;
+.progress {
+    --bs-progress-bar-bg: var(--sb-accent);
+}
+
+.btn:focus-visible, .form-control:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--sb-primary);
 }
 
 .valid.modified:not([type=checkbox]) {
@@ -85,7 +117,7 @@ a, .btn-link {
     }
 
         .loading-progress circle:last-child {
-            stroke: #1b6ec2;
+            stroke: #0e6e6e;
             stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
             transition: stroke-dasharray 0.05s ease-in-out;
         }

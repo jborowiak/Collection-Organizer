@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.15 (draft) |
+| **Version** | 0.16 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -26,6 +26,7 @@
 | 0.13 | Catalog API implemented: request formats, limits and error conventions written down, `GET /health` added to the API sketch (§7). |
 | 0.14 | Photo indexing implemented: what the normalized image is, retries, re-indexing and the effect of scale-to-zero written down (§5.2). |
 | 0.15 | Duplicate check API implemented (§5.3, §7); `DUPLICATE_CHECK.QueryCorners` added; candidates verified in parallel. **Correction to 0.10 and 0.11:** the recall figures included candidates that are not shown; the user-visible Recall@5 is 92.3%, below NFR-01 (§2.2 Stage 3). Name-match weakness recorded (§2.4). |
+| 0.16 | Blazor PWA shell implemented: what lives in `SugarBags.UI` and `SugarBags.Web`, the settings `Api:BaseUrl` and `Cors:AllowedOrigins`, and the mobile-first layout written down (§4.1). |
 
 ---
 
@@ -239,6 +240,12 @@ flowchart TB
 - **Native Android (Phase 2) / iOS (Phase 3):** **.NET MAUI Blazor Hybrid** hosts the *same* Razor components natively, adding native camera, file system and offline storage. Building the UI as a Razor Class Library from day one makes this a packaging step rather than a rewrite.
 - Keep platform-specific code (camera, file picking) behind small interfaces such as `ICameraService`, with a browser implementation now and a MAUI implementation later.
 - Result: C# everywhere, one UI codebase, no JavaScript framework to learn.
+
+**As built (plan step 15):**
+- `SugarBags.UI` holds the router (`Routes`), layout, pages, the typed `SugarBagsApiClient` and `ICameraService`; it does not reference the server projects and keeps its own copies of the API's data shapes. `SugarBags.Web` holds only the host: `Program.cs`, `index.html`, the PWA files and `BrowserCameraService` (a small script that opens a file input with `capture="environment"`; it is loaded with the page, because browsers open a picker only straight after a tap).
+- The web app finds the API through **`Api:BaseUrl`** in `wwwroot/appsettings.{Environment}.json` (empty: the web app's own origin). The API accepts browser calls only from the origins in **`Cors:AllowedOrigins`** (a list; in Azure the environment variable `Cors__AllowedOrigins__0`). Both must be set for production in plan steps 22–24.
+- Layout is mobile first: app bar on top and the two main destinations ("Collection", "Add item") in a bar at the bottom, within reach of the thumb (NFR-06); from 768 px wide they move into the app bar.
+- `staticwebapp.config.json` rewrites unknown paths to `index.html`, so that links into the app work on Azure Static Web Apps.
 
 *Alternative considered:* React/Next.js + React Native — larger ecosystem and more polished mobile UI, but two languages and two UI codebases. Choose this only if UI polish becomes more important than staying in C#.
 

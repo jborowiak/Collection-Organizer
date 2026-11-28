@@ -1,0 +1,52 @@
+/* Mobile first: app bar on top, navigation at the bottom. From 768 px the navigation moves into the app bar. */
+
+.shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 3.5rem;
+    padding: 0 1rem;
+    padding-top: env(safe-area-inset-top);
+    background: var(--sb-primary);
+    color: #fff;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: inherit;
+    font-weight: 600;
+    font-size: 1.15rem;
+    text-decoration: none;
+}
+
+.brand:hover {
+    color: inherit;
+}
+
+.content {
+    flex: 1;
+    width: 100%;
+    max-width: 60rem;
+    margin: 0 auto;
+    /* Room for the bottom navigation. */
+    padding: 1rem 1rem calc(5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+    .content {
+        padding: 1.5rem 2rem 2rem;
+    }
+}

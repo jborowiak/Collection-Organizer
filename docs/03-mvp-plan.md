@@ -49,7 +49,7 @@ Each step is one unit of work. There are two types:
 | 13 | Photo indexing pipeline | CLAUDE CODE | ☑ |
 | 14 | Duplicate check API | CLAUDE CODE | ☑ |
 | **D** | **Frontend** | | |
-| 15 | Blazor PWA shell | CLAUDE CODE | ☐ |
+| 15 | Blazor PWA shell | CLAUDE CODE | ☑ |
 | 16 | Collection browsing UI | CLAUDE CODE | ☐ |
 | 17 | Add item, photo capture and duplicate check UI | CLAUDE CODE | ☐ |
 | **E** | **Authentication** | | |

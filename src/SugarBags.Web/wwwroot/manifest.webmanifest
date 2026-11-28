@@ -1,22 +1,32 @@
 {
-  "name": "SugarBags.Web",
-  "short_name": "SugarBags.Web",
+  "name": "Sugar Bags",
+  "short_name": "Sugar Bags",
+  "description": "Catalogue your sugar bag collection and check whether you already have a bag.",
   "id": "./",
   "start_url": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#03173d",
+  "theme_color": "#0e6e6e",
   "prefer_related_applications": false,
   "icons": [
     {
       "src": "icon-512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any"
     },
     {
       "src": "icon-192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ]
 }

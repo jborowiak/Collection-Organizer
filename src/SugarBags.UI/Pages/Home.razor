@@ -1,0 +1,66 @@
+@page "/"
+@inject SugarBagsApiClient Api
+
+<PageTitle>Sugar Bags</PageTitle>
+
+<h1>Your collection</h1>
+
+@if (_error is not null)
+{
+    <ErrorMessage Message="@_error" OnRetry="LoadAsync" />
+}
+else if (_stats is null)
+{
+    <LoadingIndicator Text="Loading your collection…" />
+}
+else if (_stats.ItemCount == 0)
+{
+    <p class="lead">Your collection is empty. Add your first sugar bag.</p>
+    <a class="btn btn-primary btn-lg" href="add">Add item</a>
+}
+else
+{
+    <section class="stats" aria-label="Collection summary">
+        <div class="stat">
+            <span class="value">@_stats.ItemCount.ToString("N0")</span>
+            <span class="label">@(_stats.ItemCount == 1 ? "sugar bag" : "sugar bags")</span>
+        </div>
+        <div class="stat">
+            <span class="value">@_stats.ShareWithPhotos.ToString("P0")</span>
+            <span class="label">with a photo (@_stats.ItemsWithPhotos.ToString("N0"))</span>
+        </div>
+    </section>
+
+    <div class="progress coverage" role="progressbar" aria-label="Items with a photo"
+         aria-valuenow="@Percent" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: @(Percent)%"></div>
+    </div>
+
+    <div class="actions">
+        <a class="btn btn-primary btn-lg" href="add">Add item</a>
+        <a class="btn btn-outline-primary btn-lg" href="collection">Browse collection</a>
+    </div>
+}
+
+@code {
+    private CollectionStats? _stats;
+    private string? _error;
+
+    private int Percent => (int)Math.Round((_stats?.ShareWithPhotos ?? 0) * 100);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        _stats = null;
+        try
+        {
+            _stats = await Api.GetStatsAsync();
+        }
+        catch (ApiException e)
+        {
+            _error = e.Message;
+        }
+    }
+}

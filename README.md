@@ -38,6 +38,12 @@ At startup the API applies pending database migrations and creates missing stora
 
 The API reads these from `src/SugarBags.Api/appsettings.Development.json`.
 
+## The web app
+
+Open <https://localhost:7100>. The home page shows how many bags the collection holds, read from the API, so the API must be running too. The app finds the API through `Api:BaseUrl` in `src/SugarBags.Web/wwwroot/appsettings.Development.json`; the API accepts calls only from the origins listed in its `Cors:AllowedOrigins`.
+
+The app is a PWA: in Chrome or Edge, the install icon in the address bar (or the menu's "Install app") adds it like an installed program. To try it on a phone-sized screen, use the browser's device toolbar (F12, then Ctrl+Shift+M). During development the service worker caches nothing, so changes show on reload.
+
 ```bash
 docker compose exec postgres psql -U sugarbags -d sugarbags   # SQL prompt
 docker compose down                                           # stop, keep the data

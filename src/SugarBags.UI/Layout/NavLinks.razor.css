@@ -1,0 +1,71 @@
+.nav-links {
+    display: flex;
+}
+
+.nav-links ::deep .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    text-decoration: none;
+    color: inherit;
+}
+
+.nav-links svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
+}
+
+/* Phone: a bar at the bottom with two large targets. */
+.nav-bottom {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #fff;
+    border-top: 1px solid var(--sb-border);
+    color: var(--sb-muted);
+}
+
+.nav-bottom ::deep .nav-item {
+    flex: 1;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-height: 4rem;
+    font-size: 0.8rem;
+}
+
+.nav-bottom ::deep .nav-item.active {
+    color: var(--sb-primary);
+    font-weight: 600;
+}
+
+.nav-top {
+    display: none;
+    gap: 0.5rem;
+}
+
+.nav-top ::deep .nav-item {
+    padding: 0.4rem 0.8rem;
+    border-radius: 0.4rem;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.nav-top ::deep .nav-item:hover,
+.nav-top ::deep .nav-item.active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.15);
+}
+
+@media (min-width: 768px) {
+    .nav-bottom {
+        display: none;
+    }
+
+    .nav-top {
+        display: flex;
+    }
+}

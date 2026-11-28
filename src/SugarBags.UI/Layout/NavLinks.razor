@@ -1,0 +1,17 @@
+@* The two main destinations; MainLayout shows them in the app bar or at the bottom, depending on the screen width. *@
+<nav class="nav-links @CssClass" aria-label="Main">
+    <NavLink href="collection" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
+        <span>Collection</span>
+    </NavLink>
+    <NavLink href="add" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" /></svg>
+        <span>Add item</span>
+    </NavLink>
+</nav>
+
+@code {
+    /// <summary>"nav-top" or "nav-bottom".</summary>
+    [Parameter, EditorRequired]
+    public string CssClass { get; set; } = "";
+}

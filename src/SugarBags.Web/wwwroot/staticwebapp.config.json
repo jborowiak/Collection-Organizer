@@ -1,0 +1,19 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": [ "/_framework/*", "/_content/*", "/css/*", "/js/*", "/lib/*", "*.{png,svg,ico,json,webmanifest,js,css,wasm,dll,dat,blat,gz,br}" ]
+  },
+  "mimeTypes": {
+    ".webmanifest": "application/manifest+json"
+  },
+  "routes": [
+    {
+      "route": "/service-worker.js",
+      "headers": { "cache-control": "no-cache" }
+    },
+    {
+      "route": "/index.html",
+      "headers": { "cache-control": "no-cache" }
+    }
+  ]
+}

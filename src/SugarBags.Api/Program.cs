@@ -14,6 +14,7 @@ builder.Services.AddSingleton(
     builder.Configuration.GetSection("DuplicateDetection").Get<DuplicateDetectionOptions>()
     ?? new DuplicateDetectionOptions());
 builder.Services.AddScoped<DuplicateDetectionPipeline>();
+builder.Services.AddWebClientCors(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(
@@ -30,6 +31,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         : StatusCodes.Status500InternalServerError,
 });
 app.UseStatusCodePages();
+app.UseCors();
 
 await app.Services.InitializeInfrastructureAsync();
 

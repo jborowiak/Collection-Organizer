@@ -1,0 +1,64 @@
+﻿@page "/add"
+@inject ICameraService Camera
+
+<PageTitle>Add item · Sugar Bags</PageTitle>
+
+<h1>Add item</h1>
+
+@* The full flow (corners, name, duplicate check, saving) comes in plan step 17. For now the page
+   only shows that taking or picking a photo works. *@
+<p class="text-body-secondary">Photograph the front side of the bag.</p>
+
+@* The buttons stay enabled while the picker is open: a browser that does not report "cancel"
+   would otherwise leave them dead. *@
+<div class="actions">
+    <button type="button" class="btn btn-primary btn-lg" @onclick="() => GetPhotoAsync(camera: true)">
+        Take photo
+    </button>
+    <button type="button" class="btn btn-outline-primary btn-lg" @onclick="() => GetPhotoAsync(camera: false)">
+        Choose photo
+    </button>
+</div>
+
+@if (_error is not null)
+{
+    <ErrorMessage Message="@_error" />
+}
+
+@if (_preview is not null)
+{
+    <img class="preview" src="@_preview" alt="The photo you took" />
+    <p class="text-body-secondary small">Checking it against your collection is coming soon.</p>
+}
+
+@code {
+    // The same limits as the API (JPEG, PNG or WebP up to 20 MB).
+    private const int MaxBytes = 20 * 1024 * 1024;
+    private static readonly string[] Types = ["image/jpeg", "image/png", "image/webp"];
+
+    private string? _error;
+    private string? _preview;
+
+    private async Task GetPhotoAsync(bool camera)
+    {
+        _error = null;
+        var photo = camera ? await Camera.TakePhotoAsync() : await Camera.ChoosePhotoAsync();
+        if (photo is null)
+        {
+            return;
+        }
+
+        if (!Types.Contains(photo.ContentType))
+        {
+            _error = "Please use a JPEG, PNG or WebP photo.";
+        }
+        else if (photo.Content.Length > MaxBytes)
+        {
+            _error = "The photo is larger than 20 MB.";
+        }
+        else
+        {
+            _preview = $"data:{photo.ContentType};base64,{Convert.ToBase64String(photo.Content)}";
+        }
+    }
+}
