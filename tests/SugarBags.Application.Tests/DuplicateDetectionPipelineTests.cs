@@ -1,5 +1,6 @@
 using SugarBags.Application.DuplicateDetection;
 using SugarBags.Application.Vision;
+using SugarBags.Domain;
 
 namespace SugarBags.Application.Tests;
 

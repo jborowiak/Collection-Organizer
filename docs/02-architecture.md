@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.11 (draft) |
+| **Version** | 0.12 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -22,6 +22,7 @@
 | 0.9 | Measured matching accuracy with hand-marked corners: cropping is the main limit on retrieval accuracy (§2.2 Stage 0). |
 | 0.10 | Verification and score fusion implemented and measured. "Very likely the same" limits raised to inliers ≥ 144 or score ≥ 0.86 (§2.2 Stage 3); details of verification, scoring and name-only levels written down (§2.2 Stages 2–3, §2.4); colour blindness of the verification recorded as a limitation. |
 | 0.11 | **Step 8, 2026-11-28: GO.** The algorithm is good enough to build the app on. Final evaluation (104 bags, 18 unknown bags, automatic corners, no names): Recall@1 92.3% (96/104, target ≥ 85%), Recall@5 95.2% (99/104, target ≥ 95%), false "Very likely the same" 0/18 on unknown bags and 2/44 on tricky pairs (target < 5%), check time P95 2.7 s extrapolated to 10,000 items (target ≤ 3 s; database and file loading not included). The stricter "Very likely the same" limits are kept. To revisit later (plan, "For later"): colour comparison, corner detection, speed. |
+| 0.12 | Data model implemented: added `ITEM.YearAcquired`, `Source`, `Notes` (FR-03) and `ITEM_PHOTO.Corners`, `CreatedAt`; query filters and the name index expression written down (§6). |
 
 ---
 
@@ -413,6 +414,9 @@ erDiagram
         string Country
         string City
         string Tags
+        int YearAcquired
+        string Source
+        string Notes
         int CopiesOwned "post-MVP, default 1"
         string OcrText
         datetime CreatedAt
@@ -427,7 +431,9 @@ erDiagram
         string ThumbnailBlob
         string KeypointsBlob
         bigint PHash
+        double_array Corners "nullable: set by the user"
         string IndexStatus
+        datetime CreatedAt
     }
     PHOTO_EMBEDDING {
         uuid Id PK
@@ -465,7 +471,10 @@ Design notes:
 - **`CopiesOwned`** is created now with default 1 so no migration is needed later, but it is not exposed in the MVP UI (FR-27, post-MVP).
 - **`PHash`** — cheap exact-duplicate guard (same file uploaded twice); would also help if bulk import is ever added.
 - **`CHECK_CANDIDATE`** gets a `MatchMode` value (`Visual` / `NameOnly`) so name-only suggestions can be labelled and evaluated separately.
-- Indexes: GIN trigram on `ITEM.Name` and `ITEM.OcrText` with `unaccent`. An HNSW index on `PHOTO_EMBEDDING.Embedding` (cosine) is **optional and omitted in the MVP**: a plain scan over ~80k vectors takes milliseconds, and the index would consume scarce storage on the free database tier (§8.1). Add it only if the search gets slow or the database moves to Azure.
+- **`YearAcquired`, `Source`, `Notes`** complete the optional metadata of FR-03.
+- **`Corners`** keeps the four corners a user set (as shares of the upright photo), so that a photo can be indexed again with them. `CreatedAt` orders an item's photos.
+- **Query filters:** every query sees only the current user's data and no soft-deleted items. Background work without a user switches them off explicitly. Writes are not filtered, so the code that writes checks ownership.
+- Indexes: GIN trigram on `ITEM.Name` and `ITEM.OcrText` with `unaccent`, built on `lower(immutable_unaccent(column))` (a wrapper, because `unaccent()` cannot be used in an index); searches must use the same expression. An HNSW index on `PHOTO_EMBEDDING.Embedding` (cosine) is **optional and omitted in the MVP**: a plain scan over ~80k vectors takes milliseconds, and the index would consume scarce storage on the free database tier (§8.1). Add it only if the search gets slow or the database moves to Azure.
 
 ---
 

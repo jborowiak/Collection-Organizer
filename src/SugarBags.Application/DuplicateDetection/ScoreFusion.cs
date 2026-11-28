@@ -1,3 +1,5 @@
+using SugarBags.Domain;
+
 namespace SugarBags.Application.DuplicateDetection;
 
 /// <summary>Stage 3 (architecture §2.2) with the matching modes of §2.4.</summary>

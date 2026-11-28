@@ -6,6 +6,14 @@
     <ProjectReference Include="..\SugarBags.Worker\SugarBags.Worker.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Only for the "dotnet ef" tool. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>

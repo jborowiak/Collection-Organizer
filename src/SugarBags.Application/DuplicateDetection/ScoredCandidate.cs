@@ -1,11 +1,6 @@
-namespace SugarBags.Application.DuplicateDetection;
+using SugarBags.Domain;
 
-/// <summary>How a query and a candidate were compared (architecture §2.4).</summary>
-public enum MatchMode
-{
-    Visual,
-    NameOnly,
-}
+namespace SugarBags.Application.DuplicateDetection;
 
 /// <summary>Ordered from weakest to strongest.</summary>
 public enum ConfidenceTier

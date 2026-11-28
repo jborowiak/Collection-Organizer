@@ -11,7 +11,7 @@ dotnet build
 dotnet test
 ```
 
-Requires the .NET 10 SDK.
+Requires the .NET 10 SDK. Some tests start their own database and storage emulator, so Docker Desktop must be running.
 
 ## Run locally
 
@@ -29,7 +29,7 @@ dotnet run --project src/SugarBags.Api --launch-profile https
 dotnet run --project src/SugarBags.Web --launch-profile https
 ```
 
-The API does not use the database or storage yet (plan step 11).
+At startup the API applies pending database migrations and creates missing storage containers and queues. In development it works as one fixed local user; sign-in comes in plan step 21, and until then the API refuses all data access outside development.
 
 | Service | Address | Credentials (local dummies) |
 |---|---|---|
@@ -45,3 +45,17 @@ docker compose down -v                                        # stop and delete 
 ```
 
 The scripts in `docker/postgres/init/` run only when the database is first created; after changing them, delete the data with `down -v`.
+
+## Database migrations
+
+The `dotnet ef` tool is pinned in `dotnet-tools.json`.
+
+```bash
+dotnet tool restore
+
+# After changing the model
+dotnet ef migrations add <Name> --project src/SugarBags.Infrastructure --startup-project src/SugarBags.Api --output-dir Persistence/Migrations
+
+# Apply to the local database (the API also does this at startup)
+dotnet ef database update --project src/SugarBags.Infrastructure --startup-project src/SugarBags.Api
+```

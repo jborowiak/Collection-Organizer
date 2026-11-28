@@ -46,6 +46,10 @@ docker compose up -d --wait
 # SQL prompt on the local database
 docker compose exec postgres psql -U sugarbags -d sugarbags
 
+# EF Core migrations (once per clone: dotnet tool restore)
+dotnet ef migrations add <Name> --project src/SugarBags.Infrastructure --startup-project src/SugarBags.Api --output-dir Persistence/Migrations
+dotnet ef database update --project src/SugarBags.Infrastructure --startup-project src/SugarBags.Api
+
 # Run the API (https://localhost:7200)
 dotnet run --project src/SugarBags.Api --launch-profile https
 
@@ -56,4 +60,4 @@ dotnet run --project src/SugarBags.Web --launch-profile https
 dotnet run --project tools/SugarBags.Eval -- --data testdata
 ```
 
-Local services are described in `README.md` ("Run locally"). EF Core migration commands are added with step 11.
+Local services are described in `README.md` ("Run locally"). `dotnet test` needs Docker (Testcontainers).
