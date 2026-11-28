@@ -14,7 +14,7 @@
 | 0.1 | Initial draft. |
 | 0.2 | Photo is optional on items (FR-01). Photo side tag is optional (FR-02). "Copies owned" moved to post-MVP (FR-27). Onboarding/import requirements (FR-40..42) moved to *Could*. Open questions resolved and moved to §10 *Decisions*. PWA confirmed as the Android solution for MVP. Bulk import removed from the roadmap for now. New requirements for items without photos (FR-07, FR-16, FR-32). |
 | 0.3 | NFR-08 cost target updated to match the architecture: under ~10 USD/EUR per month for the MVP (free-tier database and container registry), up to ~30 if the database moves to a paid tier. |
-| 0.4 | For Phase 2: new optional field **From** (the person a bag came from, FR-08) and **browsing by country** (FR-17), later by other properties. Country and description were already optional properties (FR-01, FR-03) and are part of the MVP. |
+| 0.4 | For Phase 2: new optional field **From** (the person a bag came from, FR-08) and **browsing by country** (FR-17), later by other properties; the country stays optional, and items without one form their own group. Country and description were already optional properties (FR-01, FR-03) and are part of the MVP. |
 
 ---
 
@@ -95,7 +95,7 @@ Priorities use MoSCoW: **M** = Must, **S** = Should, **C** = Could, **W** = Won'
 | FR-14 | Item detail view shows all photos full-size with zoom. | M |
 | FR-15 | "Search by photo" from the browse screen (same engine as duplicate check, without adding an item). | S |
 | FR-16 | Filter "items without photo", so the user can complete them over time. | S |
-| FR-17 | **Browse by country:** a list of the countries in the collection with the number of items in each; choosing one shows that country's items in the grid (with the other filters still usable). Country names must be consistent, e.g. chosen from a list, so that one country is not split by spelling ("Poland" / "Polska"). Later the same for other properties (e.g. brand, year acquired, from). **Phase 2.** | S |
+| FR-17 | **Browse by country:** a list of the countries in the collection with the number of items in each; choosing one shows that country's items in the grid (with the other filters still usable). Country names must be consistent, e.g. chosen from a list, so that one country is not split by spelling ("Poland" / "Polska"). The country **stays optional**: it can be left unset when unknown, and items without a country appear in the list as their own group ("No country"), so they can be found and completed later. Later the same for other properties (e.g. brand, year acquired, from). **Phase 2.** | S |
 
 ### 4.3 Adding an item & duplicate check (core feature)
 
