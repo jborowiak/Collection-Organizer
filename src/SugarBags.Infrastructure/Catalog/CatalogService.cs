@@ -1,0 +1,294 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using SugarBags.Application.Catalog;
+using SugarBags.Application.Indexing;
+using SugarBags.Application.Storage;
+using SugarBags.Domain;
+using SugarBags.Infrastructure.Persistence;
+
+namespace SugarBags.Infrastructure.Catalog;
+
+/// <summary>
+/// The catalog on the database and blob storage. Every read goes through the query filters, which
+/// is what keeps users apart; writes start from such a read.
+/// </summary>
+public sealed partial class CatalogService(
+    SugarBagsDbContext context, IPhotoStorage storage, IIndexQueue queue, ILogger<CatalogService> logger)
+    : ICatalogService
+{
+    private const string LikeEscape = "\\";
+
+    public async Task<ItemPage> ListAsync(ItemQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentOutOfRangeException.ThrowIfLessThan(query.Page, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(query.PageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(query.PageSize, ItemQuery.MaxPageSize);
+
+        var items = context.Items.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(query.Name))
+        {
+            // The same expression as the trigram index, so that the database can use it.
+            var pattern = $"%{EscapeLike(query.Name.Trim())}%";
+            items = items.Where(i => EF.Functions.Like(
+                SugarBagsDbContext.ImmutableUnaccent(i.Name).ToLower(),
+                SugarBagsDbContext.ImmutableUnaccent(pattern).ToLower(),
+                LikeEscape));
+        }
+
+        if (query.HasPhoto is { } hasPhoto)
+        {
+            items = items.Where(i => i.Photos.Any() == hasPhoto);
+        }
+
+        var total = await items.CountAsync(cancellationToken);
+
+        // The id makes the order, and therefore the pages, stable.
+        var ordered = query.Sort switch
+        {
+            ItemSort.Name => items.OrderBy(i => SugarBagsDbContext.ImmutableUnaccent(i.Name).ToLower()).ThenBy(i => i.Id),
+            ItemSort.Oldest => items.OrderBy(i => i.CreatedAt).ThenBy(i => i.Id),
+            _ => items.OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id),
+        };
+
+        var skip = (long)(query.Page - 1) * query.PageSize;
+        var rows = skip >= total
+            ? []
+            : await ordered
+                .Skip((int)skip)
+                .Take(query.PageSize)
+                .Select(i => new
+                {
+                    i.Id,
+                    i.Name,
+                    i.CreatedAt,
+                    PhotoCount = i.Photos.Count,
+                    Thumbnail = i.Photos
+                        .Where(p => p.ThumbnailBlob != null)
+                        .OrderBy(p => p.Side == PhotoSide.Front ? 0 : 1)
+                        .ThenBy(p => p.CreatedAt)
+                        .Select(p => p.ThumbnailBlob)
+                        .FirstOrDefault(),
+                })
+                .ToListAsync(cancellationToken);
+
+        var summaries = new List<ItemSummary>(rows.Count);
+        foreach (var row in rows)
+        {
+            summaries.Add(new ItemSummary(
+                row.Id, row.Name, row.CreatedAt, row.PhotoCount,
+                await UrlAsync(PhotoContainer.Thumbnails, row.Thumbnail, cancellationToken)));
+        }
+
+        return new ItemPage(summaries, total, query.Page, query.PageSize);
+    }
+
+    public async Task<ItemDetails?> GetAsync(Guid itemId, CancellationToken cancellationToken = default)
+    {
+        var item = await context.Items.AsNoTracking()
+            .Include(i => i.Photos)
+            .SingleOrDefaultAsync(i => i.Id == itemId, cancellationToken);
+        if (item is null)
+        {
+            return null;
+        }
+
+        var photos = new List<PhotoDetails>(item.Photos.Count);
+        foreach (var photo in item.Photos.OrderBy(p => SideOrder(p.Side)).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id))
+        {
+            photos.Add(new PhotoDetails(
+                photo.Id, photo.Side, photo.IndexStatus, photo.CreatedAt,
+                await storage.GetReadUrlAsync(PhotoContainer.Originals, photo.OriginalBlob, cancellationToken),
+                await UrlAsync(PhotoContainer.Normalized, photo.NormalizedBlob, cancellationToken),
+                await UrlAsync(PhotoContainer.Thumbnails, photo.ThumbnailBlob, cancellationToken)));
+        }
+
+        return new ItemDetails(
+            item.Id, item.Name, item.Description, item.Brand, item.Country, item.City, item.YearAcquired,
+            item.Source, item.Tags, item.Notes, item.CreatedAt, photos);
+    }
+
+    public async Task<Guid> CreateAsync(ItemInput input, NewPhoto? photo, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        // The MVP has one collection per user.
+        var collectionId = await context.Collections
+            .OrderBy(c => c.Id)
+            .Select(c => (Guid?)c.Id)
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new InvalidOperationException("The user has no collection.");
+
+        var item = new Item { CollectionId = collectionId, Name = input.Name!.Trim() };
+        Apply(input, item);
+        context.Items.Add(item);
+
+        if (photo is null)
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        else
+        {
+            await SavePhotoAsync(item.Id, photo, cancellationToken);
+        }
+
+        return item.Id;
+    }
+
+    public async Task<bool> UpdateAsync(Guid itemId, ItemInput input, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var item = await context.Items.SingleOrDefaultAsync(i => i.Id == itemId, cancellationToken);
+        if (item is null)
+        {
+            return false;
+        }
+
+        Apply(input, item);
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> DeleteAsync(Guid itemId, CancellationToken cancellationToken = default)
+    {
+        var item = await context.Items.SingleOrDefaultAsync(i => i.Id == itemId, cancellationToken);
+        if (item is null)
+        {
+            return false;
+        }
+
+        item.DeletedAt = DateTimeOffset.UtcNow;
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<Guid?> AddPhotoAsync(Guid itemId, NewPhoto photo, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(photo);
+        return await context.Items.AnyAsync(i => i.Id == itemId, cancellationToken)
+            ? await SavePhotoAsync(itemId, photo, cancellationToken)
+            : null;
+    }
+
+    public async Task<bool> DeletePhotoAsync(Guid photoId, CancellationToken cancellationToken = default)
+    {
+        var photo = await context.ItemPhotos.SingleOrDefaultAsync(p => p.Id == photoId, cancellationToken);
+        if (photo is null)
+        {
+            return false;
+        }
+
+        // The row first: a left-over file is harmless, a row without its file is not.
+        context.ItemPhotos.Remove(photo);
+        await context.SaveChangesAsync(cancellationToken);
+
+        await TryDeleteAsync(PhotoContainer.Originals, photo.OriginalBlob);
+        await TryDeleteAsync(PhotoContainer.Normalized, photo.NormalizedBlob);
+        await TryDeleteAsync(PhotoContainer.Thumbnails, photo.ThumbnailBlob);
+        await TryDeleteAsync(PhotoContainer.Keypoints, photo.KeypointsBlob);
+        return true;
+    }
+
+    public async Task<CollectionStats> GetStatsAsync(CancellationToken cancellationToken = default)
+    {
+        var total = await context.Items.CountAsync(cancellationToken);
+        var withPhotos = await context.Items.CountAsync(i => i.Photos.Any(), cancellationToken);
+        var bytes = await context.Database
+            .SqlQueryRaw<long>("SELECT pg_database_size(current_database()) AS \"Value\"")
+            .SingleAsync(cancellationToken);
+        return new CollectionStats(total, withPhotos, total == 0 ? 0 : (double)withPhotos / total, bytes);
+    }
+
+    /// <summary>
+    /// Stores the file, saves the row (with whatever else is pending in the context) and queues
+    /// the photo for indexing.
+    /// </summary>
+    private async Task<Guid> SavePhotoAsync(Guid itemId, NewPhoto upload, CancellationToken cancellationToken)
+    {
+        var photo = new ItemPhoto { ItemId = itemId, Side = upload.Side, Corners = upload.Corners, OriginalBlob = "" };
+        photo.OriginalBlob = $"{itemId:N}/{photo.Id:N}{upload.Format.Extension}";
+
+        using (var content = new MemoryStream(upload.Content, writable: false))
+        {
+            await storage.UploadAsync(
+                PhotoContainer.Originals, photo.OriginalBlob, content, upload.Format.ContentType, cancellationToken);
+        }
+
+        try
+        {
+            context.ItemPhotos.Add(photo);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            await TryDeleteAsync(PhotoContainer.Originals, photo.OriginalBlob);
+            throw;
+        }
+
+        try
+        {
+            // The row exists now, so the request is no longer cancelled half-way.
+            await queue.EnqueueAsync(photo.Id, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            // Failing the request would make the user add the item twice. The photo stays
+            // "Pending" until it is indexed again.
+            LogNotQueued(exception, photo.Id);
+        }
+
+        return photo.Id;
+    }
+
+    private async Task TryDeleteAsync(PhotoContainer container, string? name)
+    {
+        if (name is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await storage.DeleteAsync(container, name, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            LogFileLeftOver(exception, container, name);
+        }
+    }
+
+    private async Task<Uri?> UrlAsync(PhotoContainer container, string? name, CancellationToken cancellationToken) =>
+        name is null ? null : await storage.GetReadUrlAsync(container, name, cancellationToken);
+
+    private static int SideOrder(PhotoSide? side) => side switch
+    {
+        PhotoSide.Front => 0,
+        PhotoSide.Back => 1,
+        _ => 2,
+    };
+
+    private static void Apply(ItemInput input, Item item)
+    {
+        item.Name = input.Name!.Trim();
+        item.Description = Optional(input.Description);
+        item.Brand = Optional(input.Brand);
+        item.Country = Optional(input.Country);
+        item.City = Optional(input.City);
+        item.YearAcquired = input.YearAcquired;
+        item.Source = Optional(input.Source);
+        item.Tags = Optional(input.Tags);
+        item.Notes = Optional(input.Notes);
+    }
+
+    private static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>The characters with a meaning in LIKE, taken literally.</summary>
+    private static string EscapeLike(string text) =>
+        text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
+    [LoggerMessage(LogLevel.Error, "Photo {PhotoId} was stored but could not be queued for indexing")]
+    private partial void LogNotQueued(Exception exception, Guid photoId);
+
+    [LoggerMessage(LogLevel.Warning, "Could not delete file {Name} from {Container}")]
+    private partial void LogFileLeftOver(Exception exception, PhotoContainer container, string name);
+}

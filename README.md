@@ -46,6 +46,17 @@ docker compose down -v                                        # stop and delete 
 
 The scripts in `docker/postgres/init/` run only when the database is first created; after changing them, delete the data with `down -v`.
 
+## Try the API
+
+With the API running, open <https://localhost:7200/swagger> to browse and call it.
+
+```bash
+# Add 10,000 made-up items (without photos) for performance checks; development only
+dotnet run --project src/SugarBags.Api --launch-profile https -- seed
+```
+
+The seed adds to what is there. To start over with an empty database, run `docker compose down -v`, which deletes all local data.
+
 ## Database migrations
 
 The `dotnet ef` tool is pinned in `dotnet-tools.json`.

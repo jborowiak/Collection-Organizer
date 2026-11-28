@@ -53,6 +53,9 @@ dotnet ef database update --project src/SugarBags.Infrastructure --startup-proje
 # Run the API (https://localhost:7200)
 dotnet run --project src/SugarBags.Api --launch-profile https
 
+# Add 10,000 synthetic items (development only; API docs while running: /swagger)
+dotnet run --project src/SugarBags.Api --launch-profile https -- seed
+
 # Run the Web app (https://localhost:7100)
 dotnet run --project src/SugarBags.Web --launch-profile https
 

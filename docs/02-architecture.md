@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.12 (draft) |
+| **Version** | 0.13 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -23,6 +23,7 @@
 | 0.10 | Verification and score fusion implemented and measured. "Very likely the same" limits raised to inliers ≥ 144 or score ≥ 0.86 (§2.2 Stage 3); details of verification, scoring and name-only levels written down (§2.2 Stages 2–3, §2.4); colour blindness of the verification recorded as a limitation. |
 | 0.11 | **Step 8, 2026-11-28: GO.** The algorithm is good enough to build the app on. Final evaluation (104 bags, 18 unknown bags, automatic corners, no names): Recall@1 92.3% (96/104, target ≥ 85%), Recall@5 95.2% (99/104, target ≥ 95%), false "Very likely the same" 0/18 on unknown bags and 2/44 on tricky pairs (target < 5%), check time P95 2.7 s extrapolated to 10,000 items (target ≤ 3 s; database and file loading not included). The stricter "Very likely the same" limits are kept. To revisit later (plan, "For later"): colour comparison, corner detection, speed. |
 | 0.12 | Data model implemented: added `ITEM.YearAcquired`, `Source`, `Notes` (FR-03) and `ITEM_PHOTO.Corners`, `CreatedAt`; query filters and the name index expression written down (§6). |
+| 0.13 | Catalog API implemented: request formats, limits and error conventions written down, `GET /health` added to the API sketch (§7). |
 
 ---
 
@@ -482,7 +483,7 @@ Design notes:
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/items?name=&hasPhoto=&page=&sort=` | Browse & filter (FR-10..13, FR-16) |
+| GET | `/api/items?name=&hasPhoto=&sort=&page=&pageSize=` | Browse & filter (FR-10..13, FR-16) |
 | GET | `/api/items/{id}` | Item detail |
 | POST | `/api/items` | Create item; photo optional, or reuse via `checkId` |
 | PUT | `/api/items/{id}` | Update |
@@ -494,6 +495,14 @@ Design notes:
 | POST | `/api/duplicate-checks/{id}/decision` | Record decision |
 | POST | `/api/search/by-photo` | Search without adding (FR-15) |
 | GET | `/api/stats` | Item count, share of items with photos, database size (to watch the Neon Free 0.5 GB limit) |
+| GET | `/health` | Says that the process answers; does not touch the database, so that probes don't keep Neon awake |
+
+Conventions of the catalog endpoints:
+- `sort` is `newest` (default), `oldest` or `name`; `pageSize` is at most 100 (default 30). Metadata filters (FR-13) are not implemented yet.
+- Creating an item and adding a photo take a **form** (`multipart/form-data`), so that a photo can come along: the item's fields, `photo`, `side`, `corners` (eight shares 0..1, comma-separated). `PUT` takes JSON and replaces all of the user's fields.
+- Photos are JPEG, PNG or WebP (checked by content) up to 20 MB. HEIC is not accepted.
+- Errors are `ProblemDetails`; validation errors list the fields. Another user's item or photo is answered like a missing one (404).
+- In development the API describes itself at `/openapi/v1.json`, browsable at `/swagger`.
 
 Not in the MVP: `/api/export` and bulk import endpoints (FR-40..42, *Could*).
 

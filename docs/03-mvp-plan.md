@@ -45,7 +45,7 @@ Each step is one unit of work. There are two types:
 | 9 | Create the Neon database and verify extensions | EXTERNAL | ☑ |
 | 10 | Local development environment (Docker) | CLAUDE CODE | ☑ |
 | 11 | Domain, persistence and file storage | CLAUDE CODE | ☑ |
-| 12 | Catalog API | CLAUDE CODE | ☐ |
+| 12 | Catalog API | CLAUDE CODE | ☑ |
 | 13 | Photo indexing pipeline | CLAUDE CODE | ☐ |
 | 14 | Duplicate check API | CLAUDE CODE | ☐ |
 | **D** | **Frontend** | | |

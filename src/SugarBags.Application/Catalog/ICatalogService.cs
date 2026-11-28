@@ -1,0 +1,34 @@
+namespace SugarBags.Application.Catalog;
+
+/// <summary>
+/// Managing and browsing the current user's collection. Items and photos of other users, and
+/// deleted items, do not exist as far as this service is concerned.
+/// </summary>
+public interface ICatalogService
+{
+    Task<ItemPage> ListAsync(ItemQuery query, CancellationToken cancellationToken = default);
+
+    Task<ItemDetails?> GetAsync(Guid itemId, CancellationToken cancellationToken = default);
+
+    /// <param name="input">Must have passed <see cref="CatalogValidation.Check(ItemInput)"/>.</param>
+    /// <returns>The id of the new item.</returns>
+    Task<Guid> CreateAsync(ItemInput input, NewPhoto? photo, CancellationToken cancellationToken = default);
+
+    /// <summary>Replaces everything the user can enter.</summary>
+    /// <returns>False when there is no such item.</returns>
+    Task<bool> UpdateAsync(Guid itemId, ItemInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Soft delete: the item and its photos stay stored.</summary>
+    /// <returns>False when there is no such item.</returns>
+    Task<bool> DeleteAsync(Guid itemId, CancellationToken cancellationToken = default);
+
+    /// <summary>Stores the photo and queues it for indexing.</summary>
+    /// <returns>The id of the new photo, or null when there is no such item.</returns>
+    Task<Guid?> AddPhotoAsync(Guid itemId, NewPhoto photo, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes a photo and its files for good.</summary>
+    /// <returns>False when there is no such photo.</returns>
+    Task<bool> DeletePhotoAsync(Guid photoId, CancellationToken cancellationToken = default);
+
+    Task<CollectionStats> GetStatsAsync(CancellationToken cancellationToken = default);
+}

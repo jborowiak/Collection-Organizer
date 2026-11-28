@@ -4,10 +4,12 @@ using Azure.Storage.Queues;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SugarBags.Application.Catalog;
 using SugarBags.Application.Identity;
 using SugarBags.Application.Indexing;
 using SugarBags.Application.Storage;
 using SugarBags.Domain;
+using SugarBags.Infrastructure.Catalog;
 using SugarBags.Infrastructure.Identity;
 using SugarBags.Infrastructure.Persistence;
 using SugarBags.Infrastructure.Storage;
@@ -16,7 +18,7 @@ namespace SugarBags.Infrastructure;
 
 public static class InfrastructureRegistration
 {
-    /// <summary>Database, photo storage, index queue and current user.</summary>
+    /// <summary>Database, photo storage, index queue, catalog and current user.</summary>
     /// <param name="useDevelopmentUser">Run everything as one fixed local user.</param>
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services, IConfiguration configuration, bool useDevelopmentUser)
@@ -60,6 +62,8 @@ public static class InfrastructureRegistration
         services.AddSingleton<IPhotoStorage>(p => p.GetRequiredService<BlobPhotoStorage>());
         services.AddSingleton<StorageIndexQueue>();
         services.AddSingleton<IIndexQueue>(p => p.GetRequiredService<StorageIndexQueue>());
+
+        services.AddScoped<ICatalogService, CatalogService>();
 
         return services;
     }
