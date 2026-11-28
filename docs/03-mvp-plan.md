@@ -42,7 +42,7 @@ Each step is one unit of work. There are two types:
 | 7 | Geometric verification, score fusion, tiers + evaluation v2 | CLAUDE CODE | ☑ |
 | 8 | Go/no-go review of the algorithm | EXTERNAL | ☑ |
 | **C** | **Backend** | | |
-| 9 | Create the Neon database and verify extensions | EXTERNAL | ☐ |
+| 9 | Create the Neon database and verify extensions | EXTERNAL | ☑ |
 | 10 | Local development environment (Docker) | CLAUDE CODE | ☐ |
 | 11 | Domain, persistence and file storage | CLAUDE CODE | ☐ |
 | 12 | Catalog API | CLAUDE CODE | ☐ |

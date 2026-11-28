@@ -12,6 +12,7 @@ The documents in `docs/` are the source of truth:
 ## Conventions
 
 - C# / .NET 10, ASP.NET Core **Minimal APIs**.
+- **PostgreSQL 18** (Neon, Frankfurt region). Local development uses the same major version.
 - EF Core with **Npgsql** + **pgvector** (`Pgvector.EntityFrameworkCore`) for the `vector(384)` column. No HNSW index (architecture §8.1) — brute-force cosine search via SQL.
 - **Modular monolith**: `Domain ← Application ← Infrastructure/Vision/Worker ← Api`; `UI ← Web`. Don't add new cross-layer references that invert this.
 - ML/vision behind interfaces: `IImageEmbedder`, `IGeometricVerifier`, `ITextExtractor`. Implementations live in `SugarBags.Vision` / `SugarBags.Infrastructure`.
