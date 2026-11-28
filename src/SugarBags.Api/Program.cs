@@ -1,9 +1,7 @@
-using System.Globalization;
 using System.Text.Json.Serialization;
 using SugarBags.Api;
-using SugarBags.Application.Indexing;
+using SugarBags.Application.DuplicateDetection;
 using SugarBags.Infrastructure;
-using SugarBags.Infrastructure.Catalog;
 using SugarBags.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +9,11 @@ builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.Is
 builder.Services.AddVision(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddPhotoIndexing(
     builder.Configuration.GetSection("Indexing").Get<IndexingOptions>() ?? new IndexingOptions());
+// Weights and thresholds can be overridden in the "DuplicateDetection" section.
+builder.Services.AddSingleton(
+    builder.Configuration.GetSection("DuplicateDetection").Get<DuplicateDetectionOptions>()
+    ?? new DuplicateDetectionOptions());
+builder.Services.AddScoped<DuplicateDetectionPipeline>();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(
@@ -30,32 +33,10 @@ app.UseStatusCodePages();
 
 await app.Services.InitializeInfrastructureAsync();
 
-// "dotnet run --project src/SugarBags.Api -- seed [count]": add synthetic items and stop.
-if (args is ["seed", ..])
+// "-- seed", "-- import <folder>" or "-- reindex": do that and stop.
+if (await DevelopmentCommands.RunAsync(args, app) is { } exitCode)
 {
-    var count = 10_000;
-    if (!app.Environment.IsDevelopment()
-        || (args.Length > 1 && (!int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out count) || count < 1)))
-    {
-        Console.Error.WriteLine("Usage (development only): seed [number of items]");
-        return 1;
-    }
-
-    await SyntheticItems.AddAsync(app.Services, count);
-    Console.WriteLine($"Added {count} synthetic items, tagged \"{SyntheticItems.Tag}\".");
-    return 0;
-}
-
-// "dotnet run --project src/SugarBags.Api -- reindex": queue every photo again, for example after
-// the model changed. The running API does the work.
-if (args is ["reindex"])
-{
-    await using var scope = app.Services.CreateAsyncScope();
-    var queued = await Reindexing.QueueAllAsync(
-        scope.ServiceProvider.GetRequiredService<IPhotoIndexStore>(),
-        scope.ServiceProvider.GetRequiredService<IIndexQueue>());
-    Console.WriteLine($"Queued {queued} photos for indexing.");
-    return 0;
+    return exitCode;
 }
 
 if (app.Environment.IsDevelopment())
@@ -73,6 +54,7 @@ if (app.Environment.IsDevelopment())
 // would otherwise keep it awake and use up the free tier's compute hours.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" })).WithTags("Health");
 app.MapCatalog();
+app.MapDuplicateChecks();
 
 app.Run();
 return 0;

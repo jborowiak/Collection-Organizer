@@ -47,7 +47,7 @@ Each step is one unit of work. There are two types:
 | 11 | Domain, persistence and file storage | CLAUDE CODE | ☑ |
 | 12 | Catalog API | CLAUDE CODE | ☑ |
 | 13 | Photo indexing pipeline | CLAUDE CODE | ☑ |
-| 14 | Duplicate check API | CLAUDE CODE | ☐ |
+| 14 | Duplicate check API | CLAUDE CODE | ☑ |
 | **D** | **Frontend** | | |
 | 15 | Blazor PWA shell | CLAUDE CODE | ☐ |
 | 16 | Collection browsing UI | CLAUDE CODE | ☐ |
@@ -671,6 +671,13 @@ Known weak points and limits. The first table was accepted with the **go** decis
 | **Colour comparison** | SIFT works on grey values, so bags with the same print in different colours get many inliers. This forced the strict "Very likely the same" limits, which only 59% of correct bags reach. | Compare colours of the two crops after aligning them with the homography; then refit the limits. | When look-alikes are confusing in real use |
 | **Corner detection** | Bad crops are the main cause of missed bags: with hand-marked corners Recall@1 rises from 92.3% to 98.1% and Recall@5 from 95.2% to 100%. Uneven lighting misleads the current method, mostly on thin sticks. | A pre-trained segmentation model (check its licence, NFR-12); `testdata/corners.json` gives corners to compare against. | Before or after step 17, depending on how often corners need dragging |
 | **Speed** | The estimate of P95 2.7 s is close to the 3 s of NFR-03 and leaves out the database, loading keypoint files and the slower server. | Faster corner detection (the largest part), verify candidates in parallel, verify fewer candidates. | At the performance check of step 14, and on the deployed app (step 26) |
+
+### Found while building step 14
+
+| Topic | Why | Ideas, not yet tried | Revisit |
+|---|---|---|---|
+| **Hidden correct bags** | The user sees the correct bag in the top five in 92.3% of test checks, below the 95% of NFR-01: some correct matches score under the "Weak match" limit. | Lower the limit (more results for unknown bags too); better corner detection. | Before the first release (step 26) |
+| **Name match on a bag with a photo** | An exact name adds at most 0.10 to a photo comparison, so such an item can be hidden while one without a photo is shown (architecture §2.4). | Never score a visual candidate below its name-only result, capped at "Similar". | Before the first release (step 26) |
 
 ### Many users
 

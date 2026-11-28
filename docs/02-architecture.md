@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.14 (draft) |
+| **Version** | 0.15 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -25,6 +25,7 @@
 | 0.12 | Data model implemented: added `ITEM.YearAcquired`, `Source`, `Notes` (FR-03) and `ITEM_PHOTO.Corners`, `CreatedAt`; query filters and the name index expression written down (§6). |
 | 0.13 | Catalog API implemented: request formats, limits and error conventions written down, `GET /health` added to the API sketch (§7). |
 | 0.14 | Photo indexing implemented: what the normalized image is, retries, re-indexing and the effect of scale-to-zero written down (§5.2). |
+| 0.15 | Duplicate check API implemented (§5.3, §7); `DUPLICATE_CHECK.QueryCorners` added; candidates verified in parallel. **Correction to 0.10 and 0.11:** the recall figures included candidates that are not shown; the user-visible Recall@5 is 92.3%, below NFR-01 (§2.2 Stage 3). Name-match weakness recorded (§2.4). |
 
 ---
 
@@ -150,6 +151,7 @@ With hand-marked corners for the 52 photos mentioned in Stage 0, Recall@1 is 98.
 - The first limits (inliers ≥ 40 or score ≥ 0.80) labelled the look-alike "Very likely the same" in 17 of 44 tricky queries (38.6%). The raised limits meet the target, but only 59% of the correct bags are now "Very likely the same" (before: 88%); most of the others show as "Similar".
 - The limits were fitted to the same photos they were measured on, with little margin, and **without names**. A matching name adds up to 0.10 and can lift a look-alike over the score limit. Check both again with more data.
 - The other weights and limits keep their starting values: no other score formula ranked clearly better.
+- **Correction (v0.15): the Recall@1 and Recall@5 above count the ranking, including candidates below the "Weak match" limit, which the user never sees.** Counting only what is shown, the same run gives 91.3% first (95 of 104) and **92.3% in the top five (96 of 104), below the 95% of NFR-01**. The duplicate-check API gives exactly these figures on this test set. Unknown bags show no result at all (0 of 18). A lower limit would show more correct bags and also more results for unknown bags.
 
 > **Principle:** the algorithm optimizes for *recall* (never miss a real duplicate); the side-by-side comparison lets the human handle precision. A false "similar" costs the user two seconds; a missed duplicate defeats the app's purpose.
 
@@ -172,6 +174,7 @@ Rules for name-only candidates:
 - **Never** shown as "Very likely the same": a name alone cannot prove the design is identical (same café, different designs is common). The highest tier is "Similar".
 - The candidate is labelled **"Matched by name only — no photo"** (FR-32), and the comparison view shows the candidate's placeholder plus its description and metadata instead of a photo.
 - Name-only and visual candidates are merged into one list, sorted by score. Visual matches with geometric confirmation are ranked above name-only matches with the same score.
+- **Known weakness:** with a query photo, an item that has a photo is judged by the formula, where its name adds at most 0.10. If its picture matches poorly (for example the other side of the bag), it can be hidden even though the name matches exactly, while an item **without** a photo and the same name is shown as "Similar".
 
 ```mermaid
 flowchart TD
@@ -391,6 +394,16 @@ An item without a photo is a plain database row: no blob, no queue message, and 
 
 ---
 
+### 5.3 Details of the duplicate check
+
+- **Shortlist (SQL):** the 50 items closest by cosine distance over all photos and rotations of the current model version, plus the 20 most similar names (trigram operator `%`, similarity at least 0.3). Every candidate gets both values. This SQL bypasses the query filters, so it restricts itself to the user's undeleted items.
+- **Verification:** the candidates' keypoint files are loaded several at a time and cached in memory (up to 256 MB); candidates are then matched in parallel. Indexing a photo again removes its file from the cache (one replica).
+- **Records:** every check is stored with the up to 10 candidates shown. The query photo goes to `queries` (removed after 7 days by a storage rule, plan step 22). `POST /api/search/by-photo` stores nothing.
+- **Decision:** "Duplicate" (optionally with the existing item) or "New"; it can be changed. Creating an item with `checkId` reuses the query photo and its corners, records "New", and works once per check.
+- **Time**, measured locally with 10,104 items (104 real photos, the rest synthetic), 50 candidates verified, Release build, 16 logical processors: median 1.1 s, **P95 2.5 s**, maximum 3.2 s on the server. Finding the bag's corners is the largest part (P95 2.1 s). Verifying candidates one after the other gave P95 3.0 s. A server with fewer processors will be slower.
+
+---
+
 ## 6. Data Model
 
 ```mermaid
@@ -456,6 +469,7 @@ erDiagram
         uuid CollectionId FK
         string QueryBlob
         string QueryName
+        double_array QueryCorners "nullable"
         string Decision
         uuid ResultItemId
         datetime CreatedAt
@@ -498,9 +512,9 @@ Design notes:
 | DELETE | `/api/items/{id}` | Soft delete |
 | POST | `/api/items/{id}/photos` | Add photo at any time (`side` optional) |
 | DELETE | `/api/photos/{id}` | Remove photo |
-| POST | `/api/images/detect-corners` | Suggest crop corners for the UI |
-| POST | `/api/duplicate-checks` | Run the check → candidates; requires photo and/or name |
-| POST | `/api/duplicate-checks/{id}/decision` | Record decision |
+| POST | `/api/images/detect-corners` | Suggest crop corners for the UI (form: `photo`; returns `found` and eight shares) |
+| POST | `/api/duplicate-checks` | Run the check → `checkId` and candidates; form: `photo` and/or `name`, optional `corners` |
+| POST | `/api/duplicate-checks/{id}/decision` | Record decision: JSON `decision` ("Duplicate" or "New"), optional `itemId` |
 | POST | `/api/search/by-photo` | Search without adding (FR-15) |
 | GET | `/api/stats` | Item count, share of items with photos, database size (to watch the Neon Free 0.5 GB limit) |
 | GET | `/health` | Says that the process answers; does not touch the database, so that probes don't keep Neon awake |

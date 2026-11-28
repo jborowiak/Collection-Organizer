@@ -13,6 +13,9 @@ public sealed class DuplicateCheck
 
     public string? QueryName { get; set; }
 
+    /// <summary>Corners the user set on the query photo, used again if it becomes an item's photo.</summary>
+    public double[]? QueryCorners { get; set; }
+
     public CheckDecision? Decision { get; set; }
 
     /// <summary>The existing item (duplicate) or the item created from this check (new).</summary>

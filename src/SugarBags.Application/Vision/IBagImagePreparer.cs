@@ -16,6 +16,6 @@ public interface IBagImagePreparer
 {
     /// <param name="file">The photo file (JPEG, PNG, ...).</param>
     /// <param name="corners">Four corners set by the user, in any order; null to detect them.</param>
-    /// <exception cref="ArgumentException">The file is not an image, or the corners are unusable.</exception>
+    /// <exception cref="UnusablePhotoException">The file is not an image, or the corners are unusable.</exception>
     PreparedBag Prepare(byte[] file, IReadOnlyList<ImagePoint>? corners = null);
 }

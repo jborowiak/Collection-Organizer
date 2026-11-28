@@ -5,11 +5,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SugarBags.Application.Catalog;
+using SugarBags.Application.DuplicateDetection;
 using SugarBags.Application.Identity;
 using SugarBags.Application.Indexing;
 using SugarBags.Application.Storage;
 using SugarBags.Domain;
 using SugarBags.Infrastructure.Catalog;
+using SugarBags.Infrastructure.DuplicateDetection;
 using SugarBags.Infrastructure.Identity;
 using SugarBags.Infrastructure.Indexing;
 using SugarBags.Infrastructure.Persistence;
@@ -66,6 +68,11 @@ public static class InfrastructureRegistration
 
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddScoped<IPhotoIndexStore, PhotoIndexStore>();
+
+        // The pipeline itself, its options and the image processing are registered by the host.
+        services.AddSingleton<KeypointCache>();
+        services.AddScoped<ICandidateRetriever, SqlCandidateRetriever>();
+        services.AddScoped<IDuplicateCheckService, DuplicateCheckService>();
 
         return services;
     }

@@ -36,6 +36,6 @@ public class BagImagePreparerTests
 
     [Fact]
     public void RejectsCornersOutsideThePhoto() =>
-        Assert.Throws<ArgumentException>(() => new BagImagePreparer(detector: null)
+        Assert.Throws<UnusablePhotoException>(() => new BagImagePreparer(detector: null)
             .Prepare(Photo(), [new(0, 0), new(1.2, 0), new(1, 1), new(0, 1)]));
 }

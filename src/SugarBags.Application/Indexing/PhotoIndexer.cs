@@ -22,7 +22,7 @@ public sealed class PhotoIndexer(
     private const string Jpeg = "image/jpeg";
 
     /// <returns>False when the photo no longer exists.</returns>
-    /// <exception cref="ArgumentException">The file is not a readable image, or the corners are unusable.</exception>
+    /// <exception cref="UnusablePhotoException">The file is not a readable image, or the corners are unusable.</exception>
     public async Task<bool> IndexAsync(Guid photoId, CancellationToken cancellationToken = default)
     {
         if (await store.FindAsync(photoId, cancellationToken) is not { } photo)

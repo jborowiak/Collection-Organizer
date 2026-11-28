@@ -63,6 +63,16 @@ Uploaded photos are indexed in the background by the running API, usually within
 dotnet run --project src/SugarBags.Api --launch-profile https -- reindex
 ```
 
+## Check for duplicates
+
+`POST /api/duplicate-checks` takes a photo, a name or both (try it in `/swagger`). To have something to compare with, import a folder of photos as items while the API runs, or before starting it. `dotnet run` starts in the API's folder, so give the path from there:
+
+```bash
+dotnet run --project src/SugarBags.Api --launch-profile https -- import ../../testdata/gallery
+```
+
+For a performance check, `-- seed 10000 --photos` adds items with random search data (no image files, so do not re-index them).
+
 ## Database migrations
 
 The `dotnet ef` tool is pinned in `dotnet-tools.json`.

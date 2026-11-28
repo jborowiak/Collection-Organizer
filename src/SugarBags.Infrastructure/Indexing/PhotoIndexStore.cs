@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SugarBags.Application.Indexing;
 using SugarBags.Domain;
+using SugarBags.Infrastructure.DuplicateDetection;
 using SugarBags.Infrastructure.Persistence;
 
 namespace SugarBags.Infrastructure.Indexing;
@@ -9,7 +10,7 @@ namespace SugarBags.Infrastructure.Indexing;
 /// Indexing runs for all users, including photos of soft-deleted items (which can be restored),
 /// so every query here switches the query filters off.
 /// </summary>
-public sealed class PhotoIndexStore(SugarBagsDbContext context) : IPhotoIndexStore
+public sealed class PhotoIndexStore(SugarBagsDbContext context, KeypointCache keypoints) : IPhotoIndexStore
 {
     public async Task<PhotoToIndex?> FindAsync(Guid photoId, CancellationToken cancellationToken = default) =>
         await context.ItemPhotos.IgnoreQueryFilters()
@@ -72,6 +73,8 @@ public sealed class PhotoIndexStore(SugarBagsDbContext context) : IPhotoIndexSto
             throw;
         }
 
+        // The file may have been replaced under the same name.
+        keypoints.Remove(result.KeypointsBlob);
         return true;
     }
 

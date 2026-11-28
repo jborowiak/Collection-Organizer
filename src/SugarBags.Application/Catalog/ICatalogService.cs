@@ -11,8 +11,12 @@ public interface ICatalogService
     Task<ItemDetails?> GetAsync(Guid itemId, CancellationToken cancellationToken = default);
 
     /// <param name="input">Must have passed <see cref="CatalogValidation.Check(ItemInput)"/>.</param>
-    /// <returns>The id of the new item.</returns>
-    Task<Guid> CreateAsync(ItemInput input, NewPhoto? photo, CancellationToken cancellationToken = default);
+    /// <param name="checkId">
+    /// A duplicate check that showed the item to be new: its photo, if any, becomes the item's
+    /// first photo. Not together with <paramref name="photo"/>.
+    /// </param>
+    Task<CreateItemResult> CreateAsync(
+        ItemInput input, NewPhoto? photo, Guid? checkId, CancellationToken cancellationToken = default);
 
     /// <summary>Replaces everything the user can enter.</summary>
     /// <returns>False when there is no such item.</returns>

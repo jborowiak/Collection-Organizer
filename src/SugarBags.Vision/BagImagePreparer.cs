@@ -12,6 +12,20 @@ public sealed class BagImagePreparer(ICornerDetector? detector) : IBagImagePrepa
 
     public PreparedBag Prepare(byte[] file, IReadOnlyList<ImagePoint>? corners = null)
     {
+        try
+        {
+            return PrepareCore(file, corners);
+        }
+        catch (Exception exception) when (exception is ArgumentException or OpenCVException)
+        {
+            throw new UnusablePhotoException(
+                corners is null ? "The photo could not be read." : "The photo or its corners could not be used.",
+                exception);
+        }
+    }
+
+    private PreparedBag PrepareCore(byte[] file, IReadOnlyList<ImagePoint>? corners)
+    {
         using var normalized = _normalizer.Normalize(file);
         var (width, height) = (normalized.Width, normalized.Height);
 

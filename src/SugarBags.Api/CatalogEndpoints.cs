@@ -31,6 +31,9 @@ public sealed class CreateItemForm
 
     public string? Corners { get; set; }
 
+    /// <summary>A duplicate check whose photo becomes the item's first photo; instead of a photo.</summary>
+    public Guid? CheckId { get; set; }
+
     public ItemInput ToInput() => new(Name, Description, Brand, Country, City, YearAcquired, Source, Tags, Notes);
 }
 
@@ -46,9 +49,6 @@ public sealed class AddPhotoForm
 /// <summary>The catalog part of architecture §7.</summary>
 public static class CatalogEndpoints
 {
-    /// <summary>A photo plus the other fields.</summary>
-    private const long MaxUploadBytes = PhotoFile.MaxBytes + (1024 * 1024);
-
     public static IEndpointRouteBuilder MapCatalog(this IEndpointRouteBuilder routes)
     {
         var api = routes.MapGroup("/api").WithTags("Catalog");
@@ -56,15 +56,10 @@ public static class CatalogEndpoints
         api.MapGet("/items", ListAsync);
         api.MapGet("/items/{id:guid}", GetAsync).WithName("GetItem");
 
-        // No antiforgery tokens: they protect cookie sign-in, which this API will not use.
-        api.MapPost("/items", CreateAsync)
-            .DisableAntiforgery()
-            .WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes));
+        api.MapPost("/items", CreateAsync).AcceptsPhoto();
         api.MapPut("/items/{id:guid}", UpdateAsync);
         api.MapDelete("/items/{id:guid}", DeleteAsync);
-        api.MapPost("/items/{id:guid}/photos", AddPhotoAsync)
-            .DisableAntiforgery()
-            .WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes));
+        api.MapPost("/items/{id:guid}/photos", AddPhotoAsync).AcceptsPhoto();
         api.MapDelete("/photos/{id:guid}", DeletePhotoAsync);
         api.MapGet("/stats", async (ICatalogService catalog, CancellationToken cancellationToken) =>
             TypedResults.Ok(await catalog.GetStatsAsync(cancellationToken)));
@@ -131,10 +126,14 @@ public static class CatalogEndpoints
         var input = form.ToInput();
         var errors = CatalogValidation.Check(input);
         NewPhoto? photo = null;
-        if (form.Photo is not null)
+        if (form.Photo is not null && form.CheckId is not null)
+        {
+            errors["checkId"] = ["Send a photo or a check, not both."];
+        }
+        else if (form.Photo is not null)
         {
             var photoErrors = CatalogValidation.CheckPhoto(
-                await ReadAsync(form.Photo, cancellationToken), form.Side, form.Corners, out photo);
+                await Uploads.ReadAsync(form.Photo, cancellationToken), form.Side, form.Corners, out photo);
             foreach (var (field, messages) in photoErrors)
             {
                 errors[field] = messages;
@@ -146,7 +145,13 @@ public static class CatalogEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var id = await catalog.CreateAsync(input, photo, cancellationToken);
+        var result = await catalog.CreateAsync(input, photo, form.CheckId, cancellationToken);
+        if (result.ItemId is not { } id)
+        {
+            return TypedResults.ValidationProblem(
+                new Dictionary<string, string[]> { ["checkId"] = [result.CheckError!] });
+        }
+
         var created = await catalog.GetAsync(id, cancellationToken);
         return TypedResults.CreatedAtRoute(created!, "GetItem", new { id });
     }
@@ -179,7 +184,7 @@ public static class CatalogEndpoints
         }
 
         var errors = CatalogValidation.CheckPhoto(
-            await ReadAsync(form.Photo, cancellationToken), form.Side, form.Corners, out var photo);
+            await Uploads.ReadAsync(form.Photo, cancellationToken), form.Side, form.Corners, out var photo);
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
@@ -197,11 +202,4 @@ public static class CatalogEndpoints
     private static async Task<Results<NoContent, NotFound>> DeletePhotoAsync(
         Guid id, ICatalogService catalog, CancellationToken cancellationToken) =>
         await catalog.DeletePhotoAsync(id, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
-
-    private static async Task<byte[]> ReadAsync(IFormFile file, CancellationToken cancellationToken)
-    {
-        using var content = new MemoryStream();
-        await file.CopyToAsync(content, cancellationToken);
-        return content.ToArray();
-    }
 }

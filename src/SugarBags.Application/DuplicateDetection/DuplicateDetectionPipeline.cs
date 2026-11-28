@@ -90,22 +90,35 @@ public sealed class DuplicateDetectionPipeline
         var extraction = Stopwatch.GetElapsedTime(start);
 
         start = Stopwatch.GetTimestamp();
-        var signals = new List<CandidateSignals>(retrieved.Count);
-        var verified = 0;
+        // Load everything first, because the retriever need not be thread-safe; then match the
+        // candidates in parallel, which the verifier allows.
+        var toVerify = new List<(Guid ItemId, IReadOnlyList<ImageFeatures> Stored)>();
         foreach (var candidate in retrieved)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var similarity = features is null ? null : candidate.VisualSimilarity;
-            int? inliers = null;
-            if (features is not null && similarity is not null)
+            if (features is not null && candidate.VisualSimilarity is not null)
             {
-                var stored = await _retriever.GetFeaturesAsync(candidate.ItemId, cancellationToken);
-                inliers = stored.Select(s => _verifier.CountInliers(features, s)).DefaultIfEmpty(0).Max();
-                verified++;
+                toVerify.Add((candidate.ItemId, await _retriever.GetFeaturesAsync(candidate.ItemId, cancellationToken)));
             }
-
-            signals.Add(new CandidateSignals(candidate.ItemId, similarity, inliers, candidate.TextSimilarity));
         }
+
+        var counts = new int[toVerify.Count];
+        Parallel.For(
+            0,
+            toVerify.Count,
+            new ParallelOptions { CancellationToken = cancellationToken },
+            i => counts[i] = toVerify[i].Stored
+                .Select(s => _verifier.CountInliers(features!, s))
+                .DefaultIfEmpty(0)
+                .Max());
+        var inliers = toVerify.Select((c, i) => (c.ItemId, counts[i])).ToDictionary(c => c.ItemId, c => c.Item2);
+
+        var signals = retrieved
+            .Select(c => new CandidateSignals(
+                c.ItemId,
+                features is null ? null : c.VisualSimilarity,
+                inliers.TryGetValue(c.ItemId, out var count) ? count : null,
+                c.TextSimilarity))
+            .ToList();
 
         var shortlist = _fusion.Rank(signals);
         var verification = Stopwatch.GetElapsedTime(start);
@@ -114,6 +127,6 @@ public sealed class DuplicateDetectionPipeline
             shortlist.Where(c => c.Tier != ConfidenceTier.Hidden).Take(_options.MaxResults).ToList(),
             shortlist,
             photo,
-            new DuplicateCheckTimings(preparation, retrieval, extraction, verification, verified));
+            new DuplicateCheckTimings(preparation, retrieval, extraction, verification, toVerify.Count));
     }
 }

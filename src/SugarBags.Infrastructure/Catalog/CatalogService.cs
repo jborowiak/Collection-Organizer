@@ -108,9 +108,39 @@ public sealed partial class CatalogService(
             item.Source, item.Tags, item.Notes, item.CreatedAt, photos);
     }
 
-    public async Task<Guid> CreateAsync(ItemInput input, NewPhoto? photo, CancellationToken cancellationToken = default)
+    public async Task<CreateItemResult> CreateAsync(
+        ItemInput input, NewPhoto? photo, Guid? checkId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
+        if (photo is not null && checkId is not null)
+        {
+            throw new ArgumentException("Give a photo or a check, not both.", nameof(photo));
+        }
+
+        DuplicateCheck? check = null;
+        if (checkId is not null)
+        {
+            check = await context.DuplicateChecks.SingleOrDefaultAsync(c => c.Id == checkId, cancellationToken);
+            if (check is null)
+            {
+                return new CreateItemResult(null, "There is no such check.");
+            }
+
+            // Otherwise a repeated request would add the same bag twice.
+            if (check.Decision == CheckDecision.New && check.ResultItemId is not null)
+            {
+                return new CreateItemResult(null, "An item was already created from this check.");
+            }
+
+            if (check.QueryBlob is not null)
+            {
+                photo = await QueryPhotoAsync(check, cancellationToken);
+                if (photo is null)
+                {
+                    return new CreateItemResult(null, "The photo of this check is no longer stored; send it again.");
+                }
+            }
+        }
 
         // The MVP has one collection per user.
         var collectionId = await context.Collections
@@ -122,6 +152,11 @@ public sealed partial class CatalogService(
         var item = new Item { CollectionId = collectionId, Name = input.Name!.Trim() };
         Apply(input, item);
         context.Items.Add(item);
+        if (check is not null)
+        {
+            check.Decision = CheckDecision.New;
+            check.ResultItemId = item.Id;
+        }
 
         if (photo is null)
         {
@@ -132,7 +167,7 @@ public sealed partial class CatalogService(
             await SavePhotoAsync(item.Id, photo, cancellationToken);
         }
 
-        return item.Id;
+        return new CreateItemResult(item.Id);
     }
 
     public async Task<bool> UpdateAsync(Guid itemId, ItemInput input, CancellationToken cancellationToken = default)
@@ -197,6 +232,24 @@ public sealed partial class CatalogService(
             .SqlQueryRaw<long>("SELECT pg_database_size(current_database()) AS \"Value\"")
             .SingleAsync(cancellationToken);
         return new CollectionStats(total, withPhotos, total == 0 ? 0 : (double)withPhotos / total, bytes);
+    }
+
+    /// <summary>The stored photo of a check, or null when it has been removed.</summary>
+    private async Task<NewPhoto?> QueryPhotoAsync(DuplicateCheck check, CancellationToken cancellationToken)
+    {
+        byte[] content;
+        try
+        {
+            content = await storage.DownloadAsync(PhotoContainer.Queries, check.QueryBlob!, cancellationToken);
+        }
+        catch (FileNotFoundException)
+        {
+            return null;
+        }
+
+        return PhotoFile.Check(content) is { } format
+            ? new NewPhoto(content, format, Side: null, check.QueryCorners)
+            : null;
     }
 
     /// <summary>

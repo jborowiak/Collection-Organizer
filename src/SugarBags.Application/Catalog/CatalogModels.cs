@@ -18,6 +18,10 @@ public sealed record ItemInput(
 /// <param name="Corners">Eight shares (0..1): x and y of four points; null to detect them.</param>
 public sealed record NewPhoto(byte[] Content, PhotoFormat Format, PhotoSide? Side = null, double[]? Corners = null);
 
+/// <param name="ItemId">The new item, or null when it was not created.</param>
+/// <param name="CheckError">Why the duplicate check could not be used.</param>
+public sealed record CreateItemResult(Guid? ItemId, string? CheckError = null);
+
 public enum ItemSort
 {
     /// <summary>Most recently added first.</summary>

@@ -104,6 +104,9 @@ namespace SugarBags.Infrastructure.Persistence.Migrations
                     b.Property<string>("QueryBlob")
                         .HasColumnType("text");
 
+                    b.PrimitiveCollection<double[]>("QueryCorners")
+                        .HasColumnType("double precision[]");
+
                     b.Property<string>("QueryName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
