@@ -2,11 +2,15 @@ using OpenCvSharp;
 
 namespace SugarBags.Vision;
 
-/// <summary>Warps the area inside four corners into a flat rectangle.</summary>
+/// <summary>
+/// Warps the area inside four corners into a flat rectangle whose long side is horizontal, so
+/// that the same bag looks alike however the photo was taken. Which end is left or right stays
+/// open; <see cref="RotationVariants"/> covers that with the 180° variant.
+/// </summary>
 public sealed class PerspectiveWarper
 {
     /// <summary>
-    /// The corners may come from <see cref="CornerDetector"/> or from the user.
+    /// The corners may come from <see cref="ICornerDetector"/> or from the user.
     /// The caller owns the result.
     /// </summary>
     public Mat Warp(Mat image, Quadrilateral corners)
@@ -31,6 +35,11 @@ public sealed class PerspectiveWarper
             Quadrilateral.FullImage(width, height).Corners);
         var result = new Mat();
         Cv2.WarpPerspective(image, result, transform, new Size(width, height), InterpolationFlags.Linear, BorderTypes.Replicate);
+        if (result.Height > result.Width)
+        {
+            Cv2.Rotate(result, result, RotateFlags.Rotate90Clockwise);
+        }
+
         return result;
     }
 }

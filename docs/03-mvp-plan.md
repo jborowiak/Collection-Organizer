@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.1 (repository confirmed public) |
+| **Version** | 1.2 (step 5: corner detection by colour separation instead of edges, see architecture §2.2) |
 | **Related** | `01-requirements.md` (v0.3), `02-architecture.md` (v0.5) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
@@ -212,7 +212,7 @@ These implementation choices are not yet in the architecture document. Step 22 r
 **Tasks**
 1. Packages: `OpenCvSharp4` with the runtime package for your OS (for local development) **and** `OpenCvSharp4.official.runtime.linux-x64` (for the container); `Microsoft.ML.OnnxRuntime`.
 2. `ImageNormalizer`: apply EXIF orientation, limit the long side to 1024 px, mild contrast normalization (CLAHE).
-3. `CornerDetector`: document-scanner approach — edges → contours → largest 4-point polygon. Returns 4 corners plus a confidence; if no quadrilateral is found, returns the full image rectangle with low confidence.
+3. `ColorCornerDetector`: colour separation (GrabCut) → largest object → 4 corners (changed in v1.2; originally edges → contours). Returns 4 corners plus a confidence; if no bag is found, returns the full image rectangle with zero confidence.
 4. `PerspectiveWarper`: warp the bag to a flat rectangle from 4 corners (from the detector **or** from the user, later).
 5. `Dinov2Embedder : IImageEmbedder`: resize/center to 224×224, ImageNet mean/std, run ONNX, take the CLS token (or the model's pooled output, per step 4 notes), **L2-normalize** → 384 floats. Loads the model once (singleton, thread-safe).
 6. `RotationVariants`: produce 0° and 180° variants; also 90° and 270° when the bag is roughly square (aspect ratio below ~1.2).
