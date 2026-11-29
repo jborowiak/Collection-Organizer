@@ -8,6 +8,7 @@ The documents in `docs/` are the source of truth:
 - `docs/01-requirements.md` — functional/non-functional requirements
 - `docs/02-architecture.md` — architecture, algorithm design, data model, deployment, ADRs
 - `docs/03-mvp-plan.md` — the step-by-step implementation plan (this is the plan you are executing)
+- `docs/04-v2-plan.md` — Version 2 features, requirements not built yet and known weak points (record new "for later" topics here)
 
 ## Conventions
 

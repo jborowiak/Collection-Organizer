@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.10 (step 25: the federated credential uses the subject with owner and repository IDs; 1.9, step 24: `ci.yml` runs on pull requests and other branches and is called by the deploy workflows on `main`; headless OpenCV package; health probes added in step 26; 1.8, step 22: step 23 uses `infra/README.md` as written there, separate database strings for API and backup; photo backup and telemetry added to "For later"; 1.7, step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
-| **Related** | `01-requirements.md` (v0.5), `02-architecture.md` (v0.22) |
+| **Version** | 1.11 ("For later", "After the MVP" and "Version 2" moved to `04-v2-plan.md`; 1.10, step 25: the federated credential uses the subject with owner and repository IDs; 1.9, step 24: `ci.yml` runs on pull requests and other branches and is called by the deploy workflows on `main`; headless OpenCV package; health probes added in step 26; 1.8, step 22: step 23 uses `infra/README.md` as written there, separate database strings for API and backup; photo backup and telemetry added to "For later"; 1.7, step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Related** | `01-requirements.md` (v0.5), `02-architecture.md` (v0.23), `04-v2-plan.md` (v0.1) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
 ---
@@ -664,62 +664,6 @@ Follow [`infra/README.md`](../infra/README.md) from top to bottom, in one **Powe
 
 ---
 
-## For later
-
-Known weak points and limits. The first table was accepted with the **go** decision of step 8. None of these are numbered steps and nothing depends on them yet; ask Claude Code to turn one into a step when you want to work on it. Measure every change with the evaluation tool.
-
-| Topic | Why | Ideas, not yet tried | Revisit |
-|---|---|---|---|
-| **Colour comparison** | SIFT works on grey values, so bags with the same print in different colours get many inliers. This forced the strict "Very likely the same" limits, which only 59% of correct bags reach. | Compare colours of the two crops after aligning them with the homography; then refit the limits. | When look-alikes are confusing in real use |
-| **Corner detection** | Bad crops are the main cause of missed bags: with hand-marked corners Recall@1 rises from 92.3% to 98.1% and Recall@5 from 95.2% to 100%. Uneven lighting misleads the current method, mostly on thin sticks. | A pre-trained segmentation model (check its licence, NFR-12); `testdata/corners.json` gives corners to compare against. | Before or after step 17, depending on how often corners need dragging |
-| **Speed** | The estimate of P95 2.7 s is close to the 3 s of NFR-03 and leaves out the database, loading keypoint files and the slower server. | Faster corner detection (the largest part), verify candidates in parallel, verify fewer candidates. | At the performance check of step 14, and on the deployed app (step 26) |
-| **Speed in the container** | With 2 processors on the development computer, checks sent with corners took up to 3.1 s with only 104 items (step 24); Azure is likely slower. NFR-03 asks for 3 s. | Limit the threads of ONNX Runtime and OpenCV to the container's processors; more processors; verify fewer candidates. | At the acceptance test (step 26) |
-
-### Found while building step 14
-
-| Topic | Why | Ideas, not yet tried | Revisit |
-|---|---|---|---|
-| **Hidden correct bags** | The user sees the correct bag in the top five in 92.3% of test checks, below the 95% of NFR-01: some correct matches score under the "Weak match" limit. | Lower the limit (more results for unknown bags too); better corner detection. | Before the first release (step 26) |
-| **Name match on a bag with a photo** | An exact name adds at most 0.10 to a photo comparison, so such an item can be hidden while one without a photo is shown (architecture §2.4). | Never score a visual candidate below its name-only result, capped at "Similar". | Before the first release (step 26) |
-
-### Found while building step 17
-
-| Topic | Why | Ideas, not yet tried | Revisit |
-|---|---|---|---|
-| **Photo side when saving from a check** | `POST /api/items` with `checkId` ignores `side`, so the first photo of an item added through the check has no side. | Accept `side` together with `checkId`, and show the side choice in the details form. | When sides start to matter (they are optional) |
-
-### Found while building step 22
-
-| Topic | Why | Ideas, not yet tried | Revisit |
-|---|---|---|---|
-| **Photo backup** | NFR-09 asks for daily backups of database **and photos**; only the database is backed up. Photos are stored three times in one data centre, which does not help against deleting or overwriting them. | Blob soft delete (cheap, a few lines in `infra/main.bicep`), or a scheduled copy to a second storage account. | **Before adding the real collection (step 26)** |
-| **Telemetry** | Application Insights exists but receives nothing from the app; only container logs are kept. | Add the OpenTelemetry package for Azure Monitor (check its licence, NFR-12). | When something on the deployed app is hard to diagnose |
-
-### Many users
-
-The MVP is for a single user. The plan gives every item an owner (step 11) and adds sign-in (step 21), but the setup is sized for one person. Revisit these **before inviting others**; they are listed in the likely order of need. Sign-in has its own condition: the Google consent screen must be published (step 20).
-
-| Topic | Why | Ideas, not yet tried | Revisit |
-|---|---|---|---|
-| **Database capacity** | Neon Free's 0.5 GB storage and 100 compute-hours a month are shared by all users (architecture §8.1). | A paid Neon plan or Azure Database for PostgreSQL (the §8.1 fallback); check current prices first. | Before inviting others, then by watching `/api/stats` and Neon's usage page |
-| **More API instances** | The MVP allows one replica, because the API applies migrations at startup. Checks that run at the same time share its processor, so they get slower. | Apply migrations in a separate deployment step, then raise the replica limit; give the container more processor power. | When checks get slow with several people using the app |
-| **Separate indexing worker** | Photo indexing runs inside the API process, so many uploads slow down checks. | Run `SugarBags.Worker` as its own container that reads the same queue. | Together with more API instances |
-
----
-
 ## After the MVP
 
-Not part of this plan (see requirements §8 and architecture §11): Phase 1.1 (threshold tuning from logged decisions, OCR, front/back matching improvements), Phase 2 (see "Version 2" below), Phase 3 (iOS). Before starting any of them, ask Claude Code to extend this plan with new numbered steps in the same format.
-
-## Version 2
-
-Requirements phase 2. Not yet broken into numbered steps; do that before starting.
-
-| Requirement | What | State |
-|---|---|---|
-| Native Android app | MAUI Blazor Hybrid app replacing the PWA, reusing `SugarBags.UI` (architecture §4.1). | To do |
-| FR-27 | "Copies owned" counter (spares for trading). | To do |
-| FR-03 | Optional **country** of an item. | Already in the MVP: stored, editable on the item page and in the add flow. FR-17 needs it entered consistently (see below). |
-| FR-01 | Optional **description** of an item. | Already in the MVP: stored, editable, and shown in the comparison of the duplicate check. |
-| FR-08 | Optional **From** field: the person the bag came from (different from *source*, where it was found). | To do: new column `ITEM.GivenBy` (migration), API fields, edit form, item page. |
-| FR-17 | **Browse by country**: list of countries with item counts; choosing one shows its items, with the other filters still usable. Later by other properties (brand, year acquired, from). | To do: country filter in `GET /api/items` and a list of countries with counts in the API; a "Countries" view in the UI. Choose countries from a list (with the ones already used suggested), and tidy up existing spellings once, so one country is not split. The country stays optional ("Not set" in the list); items without one are a group of their own ("No country") in the country view. |
+Version 2, requirements the MVP does not cover, known weak points and the limits for many users are in [`04-v2-plan.md`](04-v2-plan.md). **Read its section 1 before adding the real collection (step 26).**
