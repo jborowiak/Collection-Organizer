@@ -68,7 +68,7 @@ if (app.Environment.IsDevelopment())
 
 // Says only that the process answers. It deliberately leaves the database alone: a health probe
 // would otherwise keep it awake and use up the free tier's compute hours.
-app.MapGet("/health", () => Results.Ok(new { status = "healthy" })).WithTags("Health");
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", deploymentTest = 1 })).WithTags("Health");
 // Everything with data needs a signed-in user; only the health check above is open.
 var api = app.MapGroup("");
 if (!developmentUser)
