@@ -8,7 +8,7 @@ The documents in `docs/` are the source of truth:
 - `docs/01-requirements.md` — functional/non-functional requirements
 - `docs/02-architecture.md` — architecture, algorithm design, data model, deployment, ADRs
 - `docs/03-mvp-plan.md` — the step-by-step implementation plan (this is the plan you are executing)
-- `docs/ideas.md` — the user's list of ideas for the future; keep it a short bullet list (one line per idea)
+- `docs/ideas.md` — the user's list of ideas for the future; keep it a short checklist (one line per idea, `- [ ]` open, `- [x]` done)
 
 ## Conventions
 
