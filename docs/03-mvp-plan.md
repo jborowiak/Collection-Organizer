@@ -55,7 +55,7 @@ Each step is one unit of work. There are two types:
 | **E** | **Authentication** | | |
 | 18 | Azure account, budget alert and resource group | EXTERNAL | ☑ |
 | 19 | Entra External ID tenant, app registrations, user flow | EXTERNAL | ☑ |
-| 20 | Google sign-in: OAuth client and federation | EXTERNAL | ☐ |
+| 20 | Google sign-in: OAuth client and federation | EXTERNAL | ☑ |
 | 21 | Integrate authentication in API and UI | CLAUDE CODE | ☐ |
 | **F** | **Deployment** | | |
 | 22 | Infrastructure as code (Bicep) and backup job | CLAUDE CODE | ☐ |
