@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.9 (step 24: `ci.yml` runs on pull requests and other branches and is called by the deploy workflows on `main`; headless OpenCV package; health probes added in step 26; 1.8, step 22: step 23 uses `infra/README.md` as written there, separate database strings for API and backup; photo backup and telemetry added to "For later"; 1.7, step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Version** | 1.10 (step 25: the federated credential uses the subject with owner and repository IDs; 1.9, step 24: `ci.yml` runs on pull requests and other branches and is called by the deploy workflows on `main`; headless OpenCV package; health probes added in step 26; 1.8, step 22: step 23 uses `infra/README.md` as written there, separate database strings for API and backup; photo backup and telemetry added to "For later"; 1.7, step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
 | **Related** | `01-requirements.md` (v0.5), `02-architecture.md` (v0.22) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
@@ -61,7 +61,7 @@ Each step is one unit of work. There are two types:
 | 22 | Infrastructure as code (Bicep) and backup job | CLAUDE CODE | ☑ |
 | 23 | Deploy the Azure infrastructure | EXTERNAL | ☑ |
 | 24 | Dockerfile and GitHub Actions (CI/CD) | CLAUDE CODE | ☑ |
-| 25 | Connect GitHub to Azure | EXTERNAL | ☐ |
+| 25 | Connect GitHub to Azure | EXTERNAL | ☑ |
 | 26 | First release and acceptance test | EXTERNAL | ☐ |
 
 ---
@@ -629,7 +629,7 @@ Follow [`infra/README.md`](../infra/README.md) from top to bottom, in one **Powe
 > This identity lives in your **default Azure directory** (where the subscription is) — **not** in the External ID tenant.
 
 1. In `portal.azure.com` (default directory) → **Microsoft Entra ID → App registrations → New registration** → name `github-sugarbags-deploy` → Register. Write down its **Application (client) ID** and the **Directory (tenant) ID**.
-2. In that app → **Certificates & secrets → Federated credentials → Add credential** → scenario **GitHub Actions deploying Azure resources** → Organization `jborowiak`, Repository `Collection-Organizer`, Entity type **Branch**, Branch `main`, name `main` → Add.
+2. In that app → **Certificates & secrets → Federated credentials → Add credential** → scenario **Other issuer** → Issuer `https://token.actions.githubusercontent.com` → Subject identifier `repo:jborowiak@<owner ID>/Collection-Organizer@<repository ID>:ref:refs/heads/main` → Name `main`, audience `api://AzureADTokenExchange` (default) → Add. The two numbers are on `https://api.github.com/repos/jborowiak/Collection-Organizer` (`id`, and `owner.id`): repositories created after 15 July 2026 identify themselves with them.
 3. **Give it access to the resource group:** **Resource groups → rg-sugarbags → Access control (IAM) → Add → Add role assignment** → role **Contributor** → Members: *User, group, or service principal* → select `github-sugarbags-deploy` → Review + assign.
 4. **Static Web Apps token:** open the Static Web App → **Overview → Manage deployment token** → copy it.
 5. **GitHub repository → Settings → Secrets and variables → Actions:**
