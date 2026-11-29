@@ -9,6 +9,7 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Fix login
 - [ ] Different forms of display: gallery, list, details
 - [ ] Add dark mode
+- [ ] Add Polish lanugage version
 
 ## Before adding the real collection
 
@@ -21,12 +22,12 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 ## Features
 
 - [ ] Native Android app
-- [ ] "Copies owned" counter
+- [ ] "Copies owned" counter (spares for trading)
 - [ ] Browse by country (chosen from a list, can be not set)
 - [ ] Filter by country, tags, from
 - [ ] Search by photo on the collection page
 - [ ] Attach the new photo to an existing bag after "duplicate"
-- [ ] Restore deleted bags
+- [ ] Soft delete: restore deleted bags
 - [ ] Choose the photo side when saving after a check
 - [ ] Read the text on the bag (OCR)
 - [ ] Bulk upload, import and export
