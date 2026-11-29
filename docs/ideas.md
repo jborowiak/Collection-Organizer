@@ -7,6 +7,8 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Add a map
 - [ ] Use exact location
 - [ ] Fix login
+- [ ] Different forms of display: gallery, list, details
+- [ ] Add dark mode
 
 ## Before adding the real collection
 
@@ -14,8 +16,7 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Check the speed on the deployed app (limit: 3 s)
 - [ ] Correct bag sometimes hidden under "Weak match"
 - [ ] Bag with a photo can be hidden despite an exact name match
-- [ ] Different forms of display: gallery, list, details
-- [ ] Add dark mode
+
 
 ## Features
 
