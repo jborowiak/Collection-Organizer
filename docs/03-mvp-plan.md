@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.7 (step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
-| **Related** | `01-requirements.md` (v0.4), `02-architecture.md` (v0.19) |
+| **Version** | 1.8 (step 22: step 23 uses `infra/README.md` as written there, separate database strings for API and backup; photo backup and telemetry added to "For later"; 1.7, step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Related** | `01-requirements.md` (v0.5), `02-architecture.md` (v0.21) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
 ---
@@ -58,7 +58,7 @@ Each step is one unit of work. There are two types:
 | 20 | Google sign-in: OAuth client and federation | EXTERNAL | ☑ |
 | 21 | Integrate authentication in API and UI | CLAUDE CODE | ☑ |
 | **F** | **Deployment** | | |
-| 22 | Infrastructure as code (Bicep) and backup job | CLAUDE CODE | ☐ |
+| 22 | Infrastructure as code (Bicep) and backup job | CLAUDE CODE | ☑ |
 | 23 | Deploy the Azure infrastructure | EXTERNAL | ☐ |
 | 24 | Dockerfile and GitHub Actions (CI/CD) | CLAUDE CODE | ☐ |
 | 25 | Connect GitHub to Azure | EXTERNAL | ☐ |
@@ -72,7 +72,7 @@ Keep a private note (a password manager is ideal). **Non-secret** values may be 
 
 | Value | From step | Secret? | Where it ends up |
 |---|---|---|---|
-| Neon pooled connection string | 9 | **Yes** | Container Apps secret (step 23); backup job secret |
+| Neon connection strings: pooled in .NET format (API), direct as `postgresql://` URL (backup) | 9 | **Yes** | Container Apps secrets (step 23) |
 | Azure subscription ID, region, resource group name | 18 | No | Bicep parameters, GitHub secrets (step 25) |
 | External ID tenant ID and tenant subdomain | 19 | No | `appsettings*.json` (API and Web) |
 | SPA (web) app client ID | 19 | No | Web `appsettings*.json` |
@@ -87,7 +87,7 @@ Keep a private note (a password manager is ideal). **Non-secret** values may be 
 
 ## Decisions made in this plan
 
-These implementation choices are not yet in the architecture document. Step 22 records them there.
+Step 22 recorded these implementation choices in the architecture document (§8.3, ADR-11, ADR-12).
 
 | Decision | Reason |
 |---|---|
@@ -590,19 +590,17 @@ These implementation choices are not yet in the architecture document. Step 22 r
 
 **Type:** EXTERNAL · **Depends on:** 22, 9 · **Time:** ~30 minutes
 
-1. In a terminal in the repository root:
-   ```bash
-   az login
-   az account set --subscription "<subscription ID>"
-   ```
-2. Run the **what-if** command from `infra/README.md` and read the list of resources it will create.
-3. Run the **create** command from `infra/README.md`. When it finishes, copy the outputs: **API URL**, **Static Web App URL**, names.
-4. **Set the secrets** using the commands from `infra/README.md` — paste the **Neon pooled connection string** (step 9) into your terminal yourself, for both the Container App and the backup job. (Tip: to keep it out of your shell history, follow the README's suggestion for reading it from a prompt.)
+Follow [`infra/README.md`](../infra/README.md) from top to bottom, in one **PowerShell** session in the repository root:
+
+1. **Sign in** (`az login`, choose the subscription).
+2. **Enter the values** at the prompts: both Neon strings (step 9), pooled in .NET format for the API and direct as a URL for the backup. Type or paste them into your terminal yourself. Your account ID is read from user-secrets.
+3. **Preview** (what-if) and read the list of resources it will create.
+4. **Create**, which also sets the secrets. Copy the outputs: **API URL**, **Static Web App URL**, names. Then run the backup job once, as the README shows.
 5. **Add the production redirect URI** in Entra (external tenant) → *App registrations* → `SugarBags Web` → *Authentication* → SPA redirect URIs → add `https://<static-web-app-hostname>/authentication/login-callback` and `https://<static-web-app-hostname>/authentication/logout-callback` → Save. Your account ID (step 21) is the value for `Auth__AllowedAccountIds__0`.
 6. In the Azure portal, open `rg-sugarbags` and check the resources exist. The Container App still runs the placeholder image — that is expected.
 7. Give Claude Code the non-secret outputs (API URL, Static Web App URL, resource names) so it can use them in step 24.
 
-**Done when:** all resources exist; both secrets are set; the production redirect URI is registered.
+**Done when:** all resources exist; both secrets are set (a manual backup run succeeds); the production redirect URI is registered.
 
 ---
 
@@ -687,6 +685,13 @@ Known weak points and limits. The first table was accepted with the **go** decis
 | Topic | Why | Ideas, not yet tried | Revisit |
 |---|---|---|---|
 | **Photo side when saving from a check** | `POST /api/items` with `checkId` ignores `side`, so the first photo of an item added through the check has no side. | Accept `side` together with `checkId`, and show the side choice in the details form. | When sides start to matter (they are optional) |
+
+### Found while building step 22
+
+| Topic | Why | Ideas, not yet tried | Revisit |
+|---|---|---|---|
+| **Photo backup** | NFR-09 asks for daily backups of database **and photos**; only the database is backed up. Photos are stored three times in one data centre, which does not help against deleting or overwriting them. | Blob soft delete (cheap, a few lines in `infra/main.bicep`), or a scheduled copy to a second storage account. | **Before adding the real collection (step 26)** |
+| **Telemetry** | Application Insights exists but receives nothing from the app; only container logs are kept. | Add the OpenTelemetry package for Azure Monitor (check its licence, NFR-12). | When something on the deployed app is hard to diagnose |
 
 ### Many users
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.20 (draft) |
+| **Version** | 0.21 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -31,6 +31,7 @@
 | 0.18 | Add-item flow and duplicate check UI implemented: corners found on a small copy, check sent with corners, cut-out made in the browser, decisions recorded at once; the photo side cannot yet be set when saving from a check (§4.1). |
 | 0.19 | Phase 2 in the build order (§11) extended by the "From" field and browsing by country (requirements v0.4, FR-08, FR-17). |
 | 0.20 | Sign-in implemented and written down (§3.1): OpenID Connect with PKCE, token checks, **only listed accounts may use the app** (`Auth:AllowedAccountIds`), user creation on first sign-in, development switch. |
+| 0.21 | Infrastructure as code written (plan step 22). Deployment decisions recorded (new §8.3, ADR-11, ADR-12): backups go to an **Azure Files share**, not Blob Storage; **Container Apps secrets** instead of Key Vault; one replica with startup migrations; managed identity for storage; local Docker development; Static Web App in East US 2. Photos have no backup yet; no telemetry is sent yet. |
 
 ---
 
@@ -571,14 +572,13 @@ Photos are served through short-lived **SAS URLs** (NFR-10), with thumbnails cac
 flowchart LR
     DEV[GitHub repo] -->|GitHub Actions| GHCR[GitHub Container Registry<br/>ghcr.io, public image]
     DEV -->|GitHub Actions| SWA[Azure Static Web Apps<br/>Blazor WASM PWA]
-    GHCR --> ACA[Azure Container Apps<br/>API + worker<br/>scale 0..N]
+    GHCR --> ACA[Azure Container Apps<br/>API + worker<br/>0..1 replicas]
     JOB[Container Apps Job<br/>nightly pg_dump<br/>standard PostgreSQL image]
     SWA -->|HTTPS /api| ACA
     ACA -->|TLS| PG[(PostgreSQL<br/>Neon Free - MVP<br/>Azure PostgreSQL B1ms - fallback)]
     ACA --> ST[(Storage Account<br/>Blob + Queue)]
     JOB --> PG
     JOB --> ST
-    ACA --> KV[Key Vault]
     ACA --> AI[Application Insights]
     ENTRA[Entra External ID] -.tokens.-> SWA
     ENTRA -.validation.-> ACA
@@ -590,16 +590,16 @@ flowchart LR
 | API + worker | **Azure Container Apps** (consumption) | Scale-to-zero keeps idle cost near zero; enough CPU/RAM for ONNX + OpenCV; container image bundles native OpenCV libs cleanly |
 | Container registry | **GitHub Container Registry** (ghcr.io) (MVP); **Azure Container Registry Basic** (paid fallback) | Free for public images; built into the GitHub Actions workflow already in use. Azure Container Registry costs ~5 USD/month. See §8.2 |
 | Database | **Neon Free** (MVP); **Azure Database for PostgreSQL – Flexible Server** (paid fallback) | Same PostgreSQL engine, so no code differs between them. Provides `pgvector` and `pg_trgm`; one database for relational data, vectors and fuzzy text. Neon Free costs nothing; see §8.1 |
-| Database backup | **Azure Container Apps Job** (scheduled) | Nightly `pg_dump` to Blob Storage, because Neon Free keeps only 6 hours of restore history. Covers NFR-09 for the database |
+| Database backup | **Azure Container Apps Job** (scheduled) | Nightly `pg_dump` to an Azure Files share, because Neon Free keeps only 6 hours of restore history. Covers NFR-09 for the database |
 | Files | **Blob Storage** (Hot for thumbnails, Cool for originals) | Cheap; lifecycle rule deletes temporary query images |
 | Auth | **Microsoft Entra External ID** | Successor to Azure AD B2C (B2C is no longer offered to new customers) |
-| Secrets / monitoring | Key Vault, Application Insights | Standard |
+| Secrets / monitoring | Container Apps secrets, Log Analytics, Application Insights | No extra secret service for two values (§8.3) |
 
 **Rough monthly cost (hobby scale; main prices checked in October 2026 — confirm with the Azure Pricing Calculator):**
 
 | Scenario | Estimate | Breakdown |
 |---|---|---|
-| **MVP with Neon Free** | **~1–3 USD/month** | Blob Storage well under 1 USD; Key Vault / Application Insights ~0–2 USD (est.); container registry 0 USD (ghcr.io, public image); Container Apps within its monthly free grant at single-user traffic; Static Web Apps Free; Entra External ID free (first 50,000 monthly active users); database 0 USD. |
+| **MVP with Neon Free** | **~1–3 USD/month** | Blob Storage well under 1 USD; Log Analytics and Application Insights ~0–2 USD (est.); the backup file share well under 1 USD; container registry 0 USD (ghcr.io, public image); Container Apps within its monthly free grant at single-user traffic; Static Web Apps Free; Entra External ID free (first 50,000 monthly active users); database 0 USD. |
 | **Fallback with Azure PostgreSQL B1ms** | **~18–22 USD/month** | The above plus ~17–19 USD for the database (compute ~13–15 USD depending on region, plus ~4 USD for provisioned storage, est.). Burstable servers have no reserved-pricing discount. |
 
 Cold start after scale-to-zero adds a few seconds to the first request — set min replicas = 1 (adds an idle charge, roughly 5–15 USD, est.) if that becomes annoying. Using Azure Container Registry Basic instead of ghcr.io would add ~5 USD/month (about 0.167 USD/day). Versions before 0.4 of this document left the container registry out of the estimate altogether.
@@ -620,7 +620,7 @@ The design needs real PostgreSQL (`pgvector`, `pg_trgm`, `unaccent`), but not Az
 **Rules for the MVP**
 - **Storage budget.** ~120 MB of vectors at 10,000 items (§2.2) plus item data fits within 0.5 GB **only without the HNSW index**. `/api/stats` reports the database size; treat ~0.4 GB as the signal to act.
 - **Connections.** Use Neon's pooled connection string and enable EF Core's retry-on-failure policy, so the first request after an idle period (database waking up) does not fail.
-- **Backups.** A scheduled Container Apps Job runs `pg_dump` nightly and writes the file to Blob Storage (Cool tier), keeping the last 14–30 dumps. **Test a restore once** into a scratch database before relying on it.
+- **Backups.** A scheduled Container Apps Job runs `pg_dump` nightly and writes the file to an Azure Files share in the same storage account, keeping 30 days of dumps (§8.3). **Test a restore once** into a scratch database before relying on it.
 - **Extensions check.** The first task in build step 2 is to enable `vector`, `pg_trgm` and `unaccent` on a Neon project. If one is missing, go straight to the fallback.
 
 **When to switch to Azure PostgreSQL**
@@ -652,6 +652,21 @@ The backend image is built by GitHub Actions and pulled by Azure Container Apps.
 
 **When to switch to Azure Container Registry:** the repository or image must be private and exceeds the free quota; GitHub starts charging for the container registry; or you want managed-identity authentication. **How:** change the login step in the workflow and the registry address in Container Apps. No application code changes.
 
+### 8.3 How the MVP is deployed
+
+All resources are described in `infra/main.bicep`; the commands are in `infra/README.md`.
+
+- **One replica at most** (0–1), because the API applies database migrations when it starts. A new release may overlap the old replica for a moment; EF Core's migration lock covers that.
+- **Size:** 2 processors and 4 GiB, since a duplicate check uses all processors it gets (§5.3). Still within the free monthly grant when the app is used now and then (estimate: about 25 hours of running time a month).
+- **No stored secrets except the database:** the API reaches Blob Storage and queues with its **managed identity** (roles *Storage Blob Data Contributor*, which includes signing read addresses, and *Storage Queue Data Contributor*). The two database strings are **Container Apps secrets**, typed in by the owner; there is no Key Vault.
+- **Two database strings:** the API uses Neon's **pooled** address in the .NET format; `pg_dump` needs the **direct** address as a URL.
+- **Backup:** the job `sugarbags-backup` runs `pg_dump --format=custom` every night at 02:00 UTC, writes to the **Azure Files share** `backups` (the standard PostgreSQL image cannot upload to Blob Storage, but can write to a mounted share), checks the file, and then deletes dumps older than 30 days. Mounting the share needs the storage account key, which only the Container Apps environment holds. **Photos are not in the backup** (see the plan, "For later").
+- **Storage rules:** query photos are deleted after 7 days; originals move to the Cool tier after 30.
+- **Probes:** HTTP `/health` once the real image runs; the placeholder image of the first deployment is only checked on its port.
+- **Monitoring:** container logs go to Log Analytics (capped at 1 GB a day). Application Insights exists and its connection string is given to the app, but the app **sends no telemetry to it yet**.
+- **Regions:** everything in Germany West Central, near the database, except the Static Web App (East US 2: it is offered in few regions and West Europe took no new customers; its files are served worldwide).
+- **Local development** uses Docker (PostgreSQL with pgvector, Azurite); Neon is only used by the deployed app. Fixed local ports: web `https://localhost:7100`, API `https://localhost:7200`, as registered for sign-in.
+
 ---
 
 ## 9. Architecture Decision Records (summary)
@@ -666,8 +681,10 @@ The backend image is built by GitHub Actions and pulled by Azure Container Apps.
 | ADR-06 | Human-in-the-loop final decision; optimize for recall | Similar designs make fully automatic decisions unreliable | Never, for this domain |
 | ADR-07 | Crop/perspective normalization before matching | Background & perspective are the dominant error sources | — |
 | ADR-08 | Photos optional; per-pair matching mode with name-only fallback, capped at "Similar" | Many items will lack photos (no bulk import); a name alone cannot prove identical design | Bulk import is added or photo coverage is near 100% |
-| ADR-09 | MVP database on **Neon Free**; Azure Database for PostgreSQL B1ms as the paid fallback; nightly `pg_dump` to Blob Storage | Saves ~17–19 USD/month, most of the bill; identical engine and code; low lock-in (dump/restore); free tier fits the expected data size without an HNSW index | Database nears ~0.4 GB, Neon free terms change, latency/wake-up annoys, or multi-user product |
+| ADR-09 | MVP database on **Neon Free**; Azure Database for PostgreSQL B1ms as the paid fallback; nightly `pg_dump` to an Azure Files share | Saves ~17–19 USD/month, most of the bill; identical engine and code; low lock-in (dump/restore); free tier fits the expected data size without an HNSW index | Database nears ~0.4 GB, Neon free terms change, latency/wake-up annoys, or multi-user product |
 | ADR-10 | Container images in **GitHub Container Registry** (public image); Azure Container Registry Basic as fallback | Saves ~5 USD/month; the image is built in GitHub Actions anyway; Container Apps can pull from any registry | Repository/image must be private and exceeds the free quota, GitHub changes pricing, or managed-identity auth is wanted |
+| ADR-11 | Database strings as **Container Apps secrets**, storage through a **managed identity**; no Key Vault | One service less to pay for and look after; only two secrets | More secrets, several apps sharing them, or rotation rules |
+| ADR-12 | **At most one API replica**, which applies migrations at startup | Simplest safe option for one user | More users (checks share the processors): then migrate in a separate deployment step |
 
 ---
 
@@ -683,7 +700,7 @@ The backend image is built by GitHub Actions and pulled by Azure Container Apps.
 | ONNX/OpenCV native deps on Linux containers | Deployment friction | Use `OpenCvSharp4.official.runtime.linux-x64` and a tested Dockerfile early |
 | Model/algorithm changes break accuracy silently | Regressions | `SugarBags.Eval` tool + test set run in CI |
 | Neon Free 0.5 GB cap is reached | Writes fail or forced upgrade | No HNSW index; database size shown in `/api/stats`; switch to Azure PostgreSQL (§8.1) |
-| Neon Free keeps only 6 hours of restore history | A bad deletion or migration could not be undone later | Nightly `pg_dump` to Blob Storage; test one restore |
+| Neon Free keeps only 6 hours of restore history | A bad deletion or migration could not be undone later | Nightly `pg_dump` to an Azure Files share; test one restore |
 | Database wakes from idle on the first request | Slow or failed first call | Pooled connection string; EF Core retry policy; the UI shows a loading state |
 | Free-tier terms change or a required extension is unavailable | Forced move or blocked design | Verify `pg_trgm`/`unaccent` early; documented switch path to Azure PostgreSQL (§8.1) |
 | Database hosted by a second vendor, cross-cloud | Extra latency; one more account to secure | Choose a nearby EU region; TLS only; store the connection string as a secret |
