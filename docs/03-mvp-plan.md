@@ -59,7 +59,7 @@ Each step is one unit of work. There are two types:
 | 21 | Integrate authentication in API and UI | CLAUDE CODE | ☑ |
 | **F** | **Deployment** | | |
 | 22 | Infrastructure as code (Bicep) and backup job | CLAUDE CODE | ☑ |
-| 23 | Deploy the Azure infrastructure | EXTERNAL | ☐ |
+| 23 | Deploy the Azure infrastructure | EXTERNAL | ☑ |
 | 24 | Dockerfile and GitHub Actions (CI/CD) | CLAUDE CODE | ☐ |
 | 25 | Connect GitHub to Azure | EXTERNAL | ☐ |
 | 26 | First release and acceptance test | EXTERNAL | ☐ |
