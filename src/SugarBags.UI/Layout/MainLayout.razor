@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject IAccountActions Account
 
 <div class="shell">
     <header class="app-bar">
@@ -6,7 +7,13 @@
             <img src="_content/SugarBags.UI/logo.svg" alt="" width="32" height="32" />
             <span>Sugar Bags</span>
         </a>
-        <NavLinks CssClass="nav-top" />
+        <AuthorizeView>
+            <div class="app-bar-end">
+                <NavLinks CssClass="nav-top" />
+                <button type="button" class="sign-out" @onclick="Account.SignOut"
+                        title="Signed in as @context.User.Identity?.Name">Sign out</button>
+            </div>
+        </AuthorizeView>
     </header>
 
     <main class="content">
@@ -21,7 +28,9 @@
     </main>
 
     @* On a phone the navigation sits at the bottom, within reach of the thumb (NFR-06). *@
-    <NavLinks CssClass="nav-bottom" />
+    <AuthorizeView>
+        <NavLinks CssClass="nav-bottom" />
+    </AuthorizeView>
 </div>
 
 @code {

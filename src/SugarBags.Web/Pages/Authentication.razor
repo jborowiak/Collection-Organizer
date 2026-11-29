@@ -1,0 +1,26 @@
+@page "/authentication/{action}"
+@attribute [AllowAnonymous]
+
+@* MSAL's steps of signing in and out: the addresses Entra sends the browser back to. *@
+<RemoteAuthenticatorView Action="@Action">
+    <LoggingIn>
+        <p role="status">Signing in…</p>
+    </LoggingIn>
+    <CompletingLoggingIn>
+        <p role="status">Signing in…</p>
+    </CompletingLoggingIn>
+    <LogInFailed Context="error">
+        <h1>Sign-in did not work</h1>
+        <p>@error</p>
+        <a class="btn btn-primary btn-lg" href="">Try again</a>
+    </LogInFailed>
+    <LogOutSucceeded>
+        <h1>Signed out</h1>
+        <a class="btn btn-primary btn-lg" href="">Back to the app</a>
+    </LogOutSucceeded>
+</RemoteAuthenticatorView>
+
+@code {
+    [Parameter]
+    public string? Action { get; set; }
+}

@@ -36,6 +36,27 @@
     color: inherit;
 }
 
+.app-bar-end {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.sign-out {
+    min-height: 2.5rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 0.4rem;
+    background: transparent;
+    color: #fff;
+    font-size: 0.9rem;
+}
+
+.sign-out:hover,
+.sign-out:focus-visible {
+    background: rgba(255, 255, 255, 0.15);
+}
+
 .content {
     flex: 1;
     width: 100%;

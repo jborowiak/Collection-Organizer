@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Product & Technical Requirements |
-| **Version** | 0.4 (draft) |
+| **Version** | 0.5 (draft) |
 | **Status** | For review |
 | **Related** | `02-architecture.md` |
 
@@ -15,6 +15,7 @@
 | 0.2 | Photo is optional on items (FR-01). Photo side tag is optional (FR-02). "Copies owned" moved to post-MVP (FR-27). Onboarding/import requirements (FR-40..42) moved to *Could*. Open questions resolved and moved to §10 *Decisions*. PWA confirmed as the Android solution for MVP. Bulk import removed from the roadmap for now. New requirements for items without photos (FR-07, FR-16, FR-32). |
 | 0.3 | NFR-08 cost target updated to match the architecture: under ~10 USD/EUR per month for the MVP (free-tier database and container registry), up to ~30 if the database moves to a paid tier. |
 | 0.4 | For Phase 2: new optional field **From** (the person a bag came from, FR-08) and **browsing by country** (FR-17), later by other properties; the country stays optional, and items without one form their own group. Country and description were already optional properties (FR-01, FR-03) and are part of the MVP. |
+| 0.5 | FR-50: in the MVP only the owner's account may use the app (owner's decision before plan step 21). |
 
 ---
 
@@ -130,7 +131,7 @@ Not part of the MVP; the existing collection is entered via the normal "Add item
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-50 | The collection is private and requires sign-in. | M |
+| FR-50 | The collection is private and requires sign-in. In the MVP only the owner's account may use the app; other accounts are refused even if they can sign in. | M |
 | FR-51 | The data model supports multiple users/collections from day one (even if only one user exists). | M |
 
 ---

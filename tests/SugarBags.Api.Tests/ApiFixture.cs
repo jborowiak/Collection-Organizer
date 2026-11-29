@@ -2,14 +2,13 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SugarBags.Application.Catalog;
-using SugarBags.Application.Identity;
 using SugarBags.Domain;
 using SugarBags.Infrastructure.Persistence;
 using Testcontainers.Azurite;
@@ -18,16 +17,14 @@ using Testcontainers.PostgreSql;
 namespace SugarBags.Api.Tests;
 
 /// <summary>
-/// The real API on a fresh database and storage emulator in Docker. Only the current user is
-/// replaced: each request names its user in a header.
+/// The real API on a fresh database and storage emulator in Docker. Each test user signs in with
+/// its own token (<see cref="TestTokens"/>); every account is allowed unless a fixture says otherwise.
 /// </summary>
 public class ApiFixture : IAsyncLifetime
 {
     // Keep in step with docker-compose.yml.
     private const string PostgresImage = "pgvector/pgvector:0.8.7-pg18";
     private const string AzuriteImage = "mcr.microsoft.com/azure-storage/azurite:3.38.0";
-
-    private const string UserHeader = "X-Test-User";
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -48,6 +45,9 @@ public class ApiFixture : IAsyncLifetime
     protected virtual IReadOnlyDictionary<string, string> Settings { get; } =
         new Dictionary<string, string> { ["Indexing:Enabled"] = "false" };
 
+    /// <summary>False to test the configured list of allowed accounts.</summary>
+    protected virtual bool AllowsEveryAccount => true;
+
     public async Task InitializeAsync()
     {
         await Task.WhenAll(_postgres.StartAsync(), _azurite.StartAsync());
@@ -55,16 +55,19 @@ public class ApiFixture : IAsyncLifetime
         {
             builder.UseSetting("ConnectionStrings:Database", _postgres.GetConnectionString());
             builder.UseSetting("ConnectionStrings:Storage", _azurite.GetConnectionString());
-            foreach (var (key, value) in Settings)
+            foreach (var (key, value) in TestTokens.Settings.Concat(Settings))
             {
                 builder.UseSetting(key, value);
             }
 
             builder.ConfigureTestServices(services =>
             {
-                services.AddHttpContextAccessor();
-                services.RemoveAll<ICurrentUser>();
-                services.AddScoped<ICurrentUser, HeaderUser>();
+                services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, TestTokens.Trust);
+                if (AllowsEveryAccount)
+                {
+                    services.RemoveAll<IAllowedAccounts>();
+                    services.AddSingleton<IAllowedAccounts, EveryAccount>();
+                }
             });
         });
         _ = _factory.Server; // Starts the app, which applies the migrations.
@@ -92,9 +95,15 @@ public class ApiFixture : IAsyncLifetime
             await context.SaveChangesAsync();
         });
 
+        return new TestUser(user.Id, ClientFor(TestTokens.Create(user.ExternalId)));
+    }
+
+    /// <summary>A client that sends this access token.</summary>
+    public HttpClient ClientFor(string token)
+    {
         var client = Factory.CreateClient();
-        client.DefaultRequestHeaders.Add(UserHeader, user.Id.ToString());
-        return new TestUser(user.Id, client);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
     }
 
     /// <summary>Direct access to the database, past the API.</summary>
@@ -104,9 +113,9 @@ public class ApiFixture : IAsyncLifetime
         await action(scope.ServiceProvider.GetRequiredService<SugarBagsDbContext>());
     }
 
-    private sealed class HeaderUser(IHttpContextAccessor accessor) : ICurrentUser
+    private sealed class EveryAccount : IAllowedAccounts
     {
-        public Guid UserId => Guid.Parse(accessor.HttpContext!.Request.Headers[UserHeader].ToString());
+        public bool Contains(string accountId) => true;
     }
 }
 

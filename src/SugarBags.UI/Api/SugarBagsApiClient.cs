@@ -216,6 +216,10 @@ public sealed class SugarBagsApiClient(HttpClient http)
 
         var message = response.StatusCode switch
         {
+            HttpStatusCode.Unauthorized => "Your sign-in was not accepted. Sign out and sign in again.",
+            // The id lets the owner add the account to the API's list.
+            HttpStatusCode.Forbidden when !string.IsNullOrWhiteSpace(problem?.AccountId) =>
+                $"This account is not allowed to use this app. Account ID: {problem.AccountId}",
             HttpStatusCode.NotFound => "This item no longer exists.",
             _ when problem?.Errors is { Count: > 0 } => "Please correct the marked fields.",
             _ when !string.IsNullOrWhiteSpace(problem?.Detail) => problem.Detail,
@@ -224,5 +228,5 @@ public sealed class SugarBagsApiClient(HttpClient http)
         return new ApiException(message, response.StatusCode, problem?.Errors);
     }
 
-    private sealed record Problem(string? Title, string? Detail, Dictionary<string, string[]>? Errors);
+    private sealed record Problem(string? Title, string? Detail, Dictionary<string, string[]>? Errors, string? AccountId);
 }

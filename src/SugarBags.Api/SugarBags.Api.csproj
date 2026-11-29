@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
     <ProjectReference Include="..\SugarBags.Infrastructure\SugarBags.Infrastructure.csproj" />
@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Identity.Web" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
     <!-- Only for the "dotnet ef" tool. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
@@ -20,6 +21,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>bb15cc00-f594-4bf2-aed6-93ab46c02462</UserSecretsId>
   </PropertyGroup>
 
 </Project>

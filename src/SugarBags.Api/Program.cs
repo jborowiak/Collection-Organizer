@@ -5,7 +5,15 @@ using SugarBags.Infrastructure;
 using SugarBags.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
+// Development commands have nobody to sign in; they work on the local development user.
+var developmentUser = Authentication.UsesDevelopmentUser(builder.Configuration, builder.Environment)
+    || (builder.Environment.IsDevelopment() && DevelopmentCommands.IsCommand(args));
+builder.Services.AddInfrastructure(builder.Configuration, developmentUser);
+if (!developmentUser)
+{
+    builder.Services.AddSignIn(builder.Configuration);
+}
+
 builder.Services.AddVision(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddPhotoIndexing(
     builder.Configuration.GetSection("Indexing").Get<IndexingOptions>() ?? new IndexingOptions());
@@ -32,6 +40,12 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 });
 app.UseStatusCodePages();
 app.UseCors();
+if (!developmentUser)
+{
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.UseSignedInUser();
+}
 
 await app.Services.InitializeInfrastructureAsync();
 
@@ -55,8 +69,15 @@ if (app.Environment.IsDevelopment())
 // Says only that the process answers. It deliberately leaves the database alone: a health probe
 // would otherwise keep it awake and use up the free tier's compute hours.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" })).WithTags("Health");
-app.MapCatalog();
-app.MapDuplicateChecks();
+// Everything with data needs a signed-in user; only the health check above is open.
+var api = app.MapGroup("");
+if (!developmentUser)
+{
+    api.RequireAuthorization(Authentication.Scope);
+}
+
+api.MapCatalog();
+api.MapDuplicateChecks();
 
 app.Run();
 return 0;

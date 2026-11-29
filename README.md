@@ -29,7 +29,7 @@ dotnet run --project src/SugarBags.Api --launch-profile https
 dotnet run --project src/SugarBags.Web --launch-profile https
 ```
 
-At startup the API applies pending database migrations and creates missing storage containers and queues. In development it works as one fixed local user; sign-in comes in plan step 21, and until then the API refuses all data access outside development.
+At startup the API applies pending database migrations and creates missing storage containers and queues.
 
 | Service | Address | Credentials (local dummies) |
 |---|---|---|
@@ -37,6 +37,21 @@ At startup the API applies pending database migrations and creates missing stora
 | Azurite blobs / queues | `127.0.0.1:10000` / `10001` | `UseDevelopmentStorage=true` |
 
 The API reads these from `src/SugarBags.Api/appsettings.Development.json`.
+
+## Sign-in
+
+You sign in with Google (through the Entra external tenant), and the API serves **only the accounts you list**.
+
+1. Start both apps, open <https://localhost:7100> and sign in.
+2. The first time, the page says the account is not allowed and shows its **account ID**.
+3. Add the ID to the API's list (kept in .NET user-secrets, outside the repository), then restart the API:
+   ```bash
+   dotnet user-secrets set "Auth:AllowedAccountIds:0" "<account ID>" --project src/SugarBags.Api
+   ```
+
+Your user and an empty collection are created on the first allowed sign-in.
+
+**To work without sign-in** (development only), set `Auth:UseDevelopmentUser` to `true` in both `src/SugarBags.Api/appsettings.Development.json` and `src/SugarBags.Web/wwwroot/appsettings.Development.json`. Everything then runs as one fixed local user. The commands `seed` and `import` always add to that user's collection, so you see their items only this way.
 
 ## The web app
 
@@ -54,7 +69,7 @@ The scripts in `docker/postgres/init/` run only when the database is first creat
 
 ## Try the API
 
-With the API running, open <https://localhost:7200/swagger> to browse and call it.
+With the API running, open <https://localhost:7200/swagger> to browse it. To call it from there, switch on the development user (see "Sign-in"); otherwise requests need an access token.
 
 ```bash
 # Add 10,000 made-up items (without photos) for performance checks; development only

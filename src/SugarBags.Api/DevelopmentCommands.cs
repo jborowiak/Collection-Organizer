@@ -18,10 +18,12 @@ public static class DevelopmentCommands
 
     private static readonly string[] Names = ["seed", "import", "reindex"];
 
+    public static bool IsCommand(string[] args) => args.Length > 0 && Names.Contains(args[0]);
+
     /// <returns>The exit code, or null when the arguments are not a command.</returns>
     public static async Task<int?> RunAsync(string[] args, WebApplication app)
     {
-        if (args.Length == 0 || !Names.Contains(args[0]))
+        if (!IsCommand(args))
         {
             return null;
         }

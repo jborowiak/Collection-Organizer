@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.19 (draft) |
+| **Version** | 0.20 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -30,6 +30,7 @@
 | 0.17 | Collection browsing UI implemented: paging, filter delay, returning to the same place, photo zoom (§4.1). |
 | 0.18 | Add-item flow and duplicate check UI implemented: corners found on a small copy, check sent with corners, cut-out made in the browser, decisions recorded at once; the photo side cannot yet be set when saving from a check (§4.1). |
 | 0.19 | Phase 2 in the build order (§11) extended by the "From" field and browsing by country (requirements v0.4, FR-08, FR-17). |
+| 0.20 | Sign-in implemented and written down (§3.1): OpenID Connect with PKCE, token checks, **only listed accounts may use the app** (`Auth:AllowedAccountIds`), user creation on first sign-in, development switch. |
 
 ---
 
@@ -230,6 +231,14 @@ flowchart TB
     M -.auth.-> IDP
     API -.-> OCR
 ```
+
+### 3.1 Sign-in (plan step 21)
+
+- **Protocol:** OpenID Connect, authorization code flow with PKCE. The web app signs the user in with MSAL against the Entra **external** tenant (redirect, not popup) and sends `domain_hint=Google`, which goes straight to Google (`AzureAd:DomainHint`; empty lets the tenant ask). Tokens stay in the browser's session storage (MSAL's default).
+- **API:** `Microsoft.Identity.Web` validates the access token (signature, issuer, audience = API app, expiry) and requires the scope `access_as_user`. Every `/api/*` endpoint needs it; `/health` is open.
+- **Allowed accounts:** the API serves only the accounts listed in `Auth:AllowedAccountIds` (the token's `oid`). With none listed, nobody gets in. Anyone else gets 403 with their own account ID, so that the owner can add it. This holds even if the tenant lets others sign up.
+- **Current user:** after the check, the API finds the `User` by `oid` (never the e-mail address) and creates it with a "Sugar bags" collection on the first sign-in; the query filters (§6) then limit all data to that user.
+- **Development switch:** `Auth:UseDevelopmentUser` (API and web app) skips sign-in and uses one fixed local user. It is off by default and refused outside development. The development commands (`seed`, `import`, `reindex`) always work on that local user.
 
 ---
 

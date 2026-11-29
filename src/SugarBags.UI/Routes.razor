@@ -1,7 +1,23 @@
-@* The app's root component: every page lives in this library, so that a native app can host the same UI. *@
-<Router AppAssembly="typeof(Routes).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+@using System.Reflection
+
+@* The app's root component: every page lives in this library, so that a native app can host the same UI.
+   The host adds only the pages its platform needs (the web app's sign-in callbacks). *@
+<Router AppAssembly="typeof(Routes).Assembly" AdditionalAssemblies="AdditionalAssemblies"
+        NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
+            <Authorizing>
+                <LoadingIndicator Text="Signing in…" />
+            </Authorizing>
+            <NotAuthorized>
+                <SignInPrompt />
+            </NotAuthorized>
+        </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
 </Router>
+
+@code {
+    [Parameter]
+    public IEnumerable<Assembly> AdditionalAssemblies { get; set; } = [];
+}

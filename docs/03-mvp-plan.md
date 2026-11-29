@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.6 ("Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Version** | 1.7 (step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
 | **Related** | `01-requirements.md` (v0.4), `02-architecture.md` (v0.19) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
@@ -56,7 +56,7 @@ Each step is one unit of work. There are two types:
 | 18 | Azure account, budget alert and resource group | EXTERNAL | ☑ |
 | 19 | Entra External ID tenant, app registrations, user flow | EXTERNAL | ☑ |
 | 20 | Google sign-in: OAuth client and federation | EXTERNAL | ☑ |
-| 21 | Integrate authentication in API and UI | CLAUDE CODE | ☐ |
+| 21 | Integrate authentication in API and UI | CLAUDE CODE | ☑ |
 | **F** | **Deployment** | | |
 | 22 | Infrastructure as code (Bicep) and backup job | CLAUDE CODE | ☐ |
 | 23 | Deploy the Azure infrastructure | EXTERNAL | ☐ |
@@ -553,6 +553,9 @@ These implementation choices are not yet in the architecture document. Step 22 r
 3. **Web:** MSAL for Blazor WebAssembly (`Microsoft.Authentication.WebAssembly.Msal`) with the external-tenant authority, web client ID and default scope; sign-in/sign-out buttons; protected pages; access token attached to API calls. Send `domain_hint` for Google so users go straight to Google while it is the only provider.
 4. Configuration in `appsettings.json` / `appsettings.Production.json` for both apps (non-secret values only).
 5. Integration tests with test tokens: unauthenticated → 401; user A cannot read, change or check against user B's items (ownership filter).
+6. **Only allowed accounts** (added in v1.7): the API serves only the account IDs (`oid`) in `Auth:AllowedAccountIds`; others get 403 showing their ID. Locally the ID goes into .NET user-secrets.
+
+**To test it yourself:** also add `https://localhost:7100/authentication/logout-callback` as a second SPA redirect URI of `SugarBags Web`, and set the API app's manifest value `api.requestedAccessTokenVersion` to `2`.
 
 **Done when:** locally you can sign in with your Google account at `https://localhost:7100`, your user and default collection are created, existing functionality works signed-in; tests pass; step ticked; committed.
 
@@ -571,7 +574,7 @@ These implementation choices are not yet in the architecture document. Step 22 r
    - **Storage account**: blob containers (`originals`, `normalized`, `thumbnails`, `keypoints`, `queries`), queue for indexing, **lifecycle rules** (delete `queries` blobs after 7 days; move `originals` to Cool), **Azure Files share** `backups`;
    - **Log Analytics workspace** and **Application Insights**;
    - **Container Apps environment** (Consumption) with the `backups` share registered as storage;
-   - **Container App** `sugarbags-api`: external HTTPS ingress, **min replicas 0, max replicas 1**, system-assigned **managed identity** with the role assignments needed for blobs, queues and user-delegation SAS; environment variables for storage endpoints, External ID settings and **CORS origin = the Static Web App hostname**; a secret slot for the database connection string (value set by you in step 23); a public placeholder image until CI deploys the real one;
+   - **Container App** `sugarbags-api`: external HTTPS ingress, **min replicas 0, max replicas 1**, system-assigned **managed identity** with the role assignments needed for blobs, queues and user-delegation SAS; environment variables for storage endpoints, External ID settings, **`Auth__AllowedAccountIds__0`** (the owner's account ID, a parameter) and **CORS origin = the Static Web App hostname**; a secret slot for the database connection string (value set by you in step 23); a public placeholder image until CI deploys the real one;
    - **Container Apps Job** `sugarbags-backup`: scheduled nightly (e.g. 02:00), image `postgres:<Neon major version>`, mounts the `backups` share, runs `pg_dump -Fc` to a dated file and deletes dumps older than 30 days; connection string from a secret;
    - **Static Web App** (Free plan).
    - Outputs: API URL, Static Web App URL and name, Container App name.
@@ -595,7 +598,7 @@ These implementation choices are not yet in the architecture document. Step 22 r
 2. Run the **what-if** command from `infra/README.md` and read the list of resources it will create.
 3. Run the **create** command from `infra/README.md`. When it finishes, copy the outputs: **API URL**, **Static Web App URL**, names.
 4. **Set the secrets** using the commands from `infra/README.md` — paste the **Neon pooled connection string** (step 9) into your terminal yourself, for both the Container App and the backup job. (Tip: to keep it out of your shell history, follow the README's suggestion for reading it from a prompt.)
-5. **Add the production redirect URI** in Entra (external tenant) → *App registrations* → `SugarBags Web` → *Authentication* → SPA redirect URIs → add `https://<static-web-app-hostname>/authentication/login-callback` → Save.
+5. **Add the production redirect URI** in Entra (external tenant) → *App registrations* → `SugarBags Web` → *Authentication* → SPA redirect URIs → add `https://<static-web-app-hostname>/authentication/login-callback` and `https://<static-web-app-hostname>/authentication/logout-callback` → Save. Your account ID (step 21) is the value for `Auth__AllowedAccountIds__0`.
 6. In the Azure portal, open `rg-sugarbags` and check the resources exist. The Container App still runs the placeholder image — that is expected.
 7. Give Claude Code the non-secret outputs (API URL, Static Web App URL, resource names) so it can use them in step 24.
 

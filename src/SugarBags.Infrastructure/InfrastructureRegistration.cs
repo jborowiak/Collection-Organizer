@@ -22,7 +22,10 @@ namespace SugarBags.Infrastructure;
 public static class InfrastructureRegistration
 {
     /// <summary>Database, photo storage, index queue and store, catalog and current user.</summary>
-    /// <param name="useDevelopmentUser">Run everything as one fixed local user.</param>
+    /// <param name="useDevelopmentUser">
+    /// Run everything as one fixed local user. Otherwise the host signs in each request's user
+    /// (<see cref="SignedInUser"/>).
+    /// </param>
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services, IConfiguration configuration, bool useDevelopmentUser)
     {
@@ -44,7 +47,8 @@ public static class InfrastructureRegistration
         }
         else
         {
-            services.AddScoped<ICurrentUser, NoCurrentUser>();
+            services.AddScoped<SignedInUser>();
+            services.AddScoped<ICurrentUser>(p => p.GetRequiredService<SignedInUser>());
         }
 
         var storage = StorageOptions.Read(configuration);
@@ -66,6 +70,7 @@ public static class InfrastructureRegistration
         services.AddSingleton<StorageIndexQueue>();
         services.AddSingleton<IIndexQueue>(p => p.GetRequiredService<StorageIndexQueue>());
 
+        services.AddScoped<IUserAccounts, UserAccounts>();
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddScoped<IPhotoIndexStore, PhotoIndexStore>();
 
