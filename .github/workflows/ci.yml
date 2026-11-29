@@ -1,0 +1,42 @@
+# Build and test. Runs for pull requests and other branches; on main the deploy workflows call it
+# before they publish anything.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest # has Docker, which the tests use for PostgreSQL and the storage emulator
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Keep the embedding model between runs
+        uses: actions/cache@v6
+        with:
+          path: models/dinov2-small.onnx
+          key: model-${{ hashFiles('models/model.lock') }}
+
+      - name: Get the embedding model (checksum-verified)
+        run: bash tools/get-model.sh
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test --no-build --configuration Release

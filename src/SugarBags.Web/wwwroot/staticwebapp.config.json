@@ -1,7 +1,7 @@
 {
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": [ "/_framework/*", "/_content/*", "/css/*", "/js/*", "/lib/*", "*.{png,svg,ico,json,webmanifest,js,css,wasm,dll,dat,blat,gz,br}" ]
+    "exclude": [ "/_framework/*", "/_content/*", "/css/*", "/js/*", "/lib/*", "/*.{png,svg,ico,json,webmanifest,js,css}" ]
   },
   "mimeTypes": {
     ".webmanifest": "application/manifest+json"

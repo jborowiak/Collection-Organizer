@@ -9,7 +9,7 @@
     <PackageReference Include="OpenCvSharp4" />
     <!-- Native OpenCV: Windows for local development, Linux for the container. -->
     <PackageReference Include="OpenCvSharp4.runtime.win" />
-    <PackageReference Include="OpenCvSharp4.official.runtime.linux-x64" />
+    <PackageReference Include="OpenCvSharp4.official.runtime.linux-x64.slim" />
   </ItemGroup>
 
   <PropertyGroup>

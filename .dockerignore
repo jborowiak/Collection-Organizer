@@ -1,0 +1,20 @@
+# The image is public. Everything is left out unless listed here, so that photos, database dumps,
+# .env files and other local files cannot get into it by accident.
+**
+
+!Directory.Build.props
+!Directory.Packages.props
+!.editorconfig
+!src/
+!tools/get-model.sh
+!models/model.lock
+
+# Within the listed folders: build output and local settings.
+**/bin/
+**/obj/
+**/.env
+**/*.user
+**/*.dump
+**/secrets.json
+# Local database and storage addresses; the container gets its settings from the environment.
+**/appsettings.Development.json

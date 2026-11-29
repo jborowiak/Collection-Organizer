@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.21 (draft) |
+| **Version** | 0.22 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -32,6 +32,7 @@
 | 0.19 | Phase 2 in the build order (§11) extended by the "From" field and browsing by country (requirements v0.4, FR-08, FR-17). |
 | 0.20 | Sign-in implemented and written down (§3.1): OpenID Connect with PKCE, token checks, **only listed accounts may use the app** (`Auth:AllowedAccountIds`), user creation on first sign-in, development switch. |
 | 0.21 | Infrastructure as code written (plan step 22). Deployment decisions recorded (new §8.3, ADR-11, ADR-12): backups go to an **Azure Files share**, not Blob Storage; **Container Apps secrets** instead of Key Vault; one replica with startup migrations; managed identity for storage; local Docker development; Static Web App in East US 2. Photos have no backup yet; no telemetry is sent yet. |
+| 0.22 | Container image and CI/CD implemented (plan step 24): headless OpenCV package for Linux, image details and measurements in the container written down (§8.2). |
 
 ---
 
@@ -648,6 +649,8 @@ The backend image is built by GitHub Actions and pulled by Azure Container Apps.
 - **Public image** (the repository is public — confirmed). The image will likely be a few hundred MB (.NET runtime, native OpenCV, DINOv2 model), which could exceed the private quota, and every pull from a cold start would count against the transfer allowance.
 - **No secrets in the image.** Connection strings, keys and tokens come from Container Apps secrets at runtime. DINOv2 is Apache-2.0, so including its weights in a public image is allowed.
 - **Image size.** If the image grows too large, download the model from Blob Storage at startup instead of baking it in, accepting a slightly longer cold start.
+- **As built (plan step 24):** multi-stage `Dockerfile` on the .NET 10 Ubuntu images, linux-x64, running without root rights on port 8080; the model is downloaded and checksum-verified during the build. About 670 MB. OpenCV comes from the **headless** package `OpenCvSharp4.official.runtime.linux-x64.slim` (Apache-2.0): the full package needs the GTK desktop libraries. `.dockerignore` lets in only listed files. GitHub Actions tests every push, and on `main` builds the image, pushes it and updates the Container App, signing in to Azure with OpenID Connect.
+- **Measured in the container** (limited to 2 processors, 4 GiB, on the development computer, 104 items): same matches as the Windows build on the 26 queries tried; about 950 MB of memory used; indexing about 1.9 s per photo; a check sent with corners median 2.1 s, slowest 3.1 s (server finding the corners: median 2.8 s, slowest 5.0 s). **Azure's processors are likely slower, so NFR-03 (3 s) must be measured on the deployed app.**
 - **The backup job** (§8.1) uses a standard PostgreSQL image from a public registry and does not use this registry.
 
 **When to switch to Azure Container Registry:** the repository or image must be private and exceeds the free quota; GitHub starts charging for the container registry; or you want managed-identity authentication. **How:** change the login step in the workflow and the registry address in Container Apps. No application code changes.
@@ -697,7 +700,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 | Auto-crop fails on odd shapes (sticks, torn bags) | Poor matching | Manual corner adjustment; allow "no crop" |
 | Many existing items have no photo (no bulk import) | Real duplicates missed by the visual matcher | Name-only matching (§2.4); "items without photo" filter; photo-coverage indicator; FR-28 lets a duplicate check add the first photo to an existing item |
 | Name-only matches are noisy (same café, many designs) | Many "Similar" suggestions | Cap at "Similar", clear "name only" label, threshold tuned on logged decisions |
-| ONNX/OpenCV native deps on Linux containers | Deployment friction | Use `OpenCvSharp4.official.runtime.linux-x64` and a tested Dockerfile early |
+| ONNX/OpenCV native deps on Linux containers | Deployment friction | Use `OpenCvSharp4.official.runtime.linux-x64.slim` and a tested Dockerfile early |
 | Model/algorithm changes break accuracy silently | Regressions | `SugarBags.Eval` tool + test set run in CI |
 | Neon Free 0.5 GB cap is reached | Writes fail or forced upgrade | No HNSW index; database size shown in `/api/stats`; switch to Azure PostgreSQL (§8.1) |
 | Neon Free keeps only 6 hours of restore history | A bad deletion or migration could not be undone later | Nightly `pg_dump` to an Azure Files share; test one restore |

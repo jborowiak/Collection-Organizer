@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.8 (step 22: step 23 uses `infra/README.md` as written there, separate database strings for API and backup; photo backup and telemetry added to "For later"; 1.7, step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
-| **Related** | `01-requirements.md` (v0.5), `02-architecture.md` (v0.21) |
+| **Version** | 1.9 (step 24: `ci.yml` runs on pull requests and other branches and is called by the deploy workflows on `main`; headless OpenCV package; health probes added in step 26; 1.8, step 22: step 23 uses `infra/README.md` as written there, separate database strings for API and backup; photo backup and telemetry added to "For later"; 1.7, step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Related** | `01-requirements.md` (v0.5), `02-architecture.md` (v0.22) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
 ---
@@ -60,7 +60,7 @@ Each step is one unit of work. There are two types:
 | **F** | **Deployment** | | |
 | 22 | Infrastructure as code (Bicep) and backup job | CLAUDE CODE | ☑ |
 | 23 | Deploy the Azure infrastructure | EXTERNAL | ☑ |
-| 24 | Dockerfile and GitHub Actions (CI/CD) | CLAUDE CODE | ☐ |
+| 24 | Dockerfile and GitHub Actions (CI/CD) | CLAUDE CODE | ☑ |
 | 25 | Connect GitHub to Azure | EXTERNAL | ☐ |
 | 26 | First release and acceptance test | EXTERNAL | ☐ |
 
@@ -612,7 +612,7 @@ Follow [`infra/README.md`](../infra/README.md) from top to bottom, in one **Powe
 
 **Tasks**
 1. **Dockerfile** for `SugarBags.Api` (multi-stage, .NET 10, Linux x64): includes the OpenCV native runtime and its system dependencies, and the ONNX model (downloaded with `tools/get-model.sh` and checksum-verified during the build). Non-root user. `/health` endpoint used as the health probe. Because the image will be **public**: add a `.dockerignore` (no `.env`, `testdata/`, `eval-results/`, `*.dump`, user-secrets) and make sure no secret is baked in; secrets reach the app only as Container Apps secrets at runtime.
-2. **`ci.yml`** (pull requests and pushes): restore, build, run all tests (Testcontainers works on GitHub's Ubuntu runners).
+2. **`ci.yml`** (pull requests and pushes): restore, build, run all tests (Testcontainers works on GitHub's Ubuntu runners). On `main` the two deploy workflows call it first, so nothing untested is deployed.
 3. **`deploy-api.yml`** (push to `main`): build the image, push to `ghcr.io/<owner>/sugarbags-api` tagged with the commit SHA (login with the built-in `GITHUB_TOKEN`, `packages: write` permission), then log in to Azure with **OpenID Connect** (`azure/login`, no stored password) and update the Container App to the new image.
 4. **`deploy-web.yml`** (push to `main`): publish the Blazor app and deploy it to the Static Web App with the deployment token secret; production configuration (API URL, External ID values) from `appsettings.Production.json`.
 5. Document in `README.md` the required GitHub **secrets** (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_STATIC_WEB_APPS_API_TOKEN`) and **variables** (resource group, Container App name).
@@ -647,7 +647,8 @@ Follow [`infra/README.md`](../infra/README.md) from top to bottom, in one **Powe
 1. **Push to `main`** (`git push`) and watch **GitHub → Actions**. Both deploy workflows should run.
 2. **Make the image public** (the repository is public, so a public image is free and needs no credentials). After the first run, the package is created **private** by default: GitHub → your profile → **Packages** → `sugarbags-api` → **Package settings** → *Danger Zone* → **Change visibility** → **Public** → confirm. Then re-run the failed `deploy-api` workflow (Actions → the run → *Re-run jobs*). You only do this once.
    - *If you ever make the repository private:* tell Claude Code *"The repository is now private — apply the private-image option from architecture §8.2"*.
-3. **Open the Static Web App URL** in a desktop browser → **Sign in with Google** → your collection is empty.
+3. **Add the health probes** (once, after the API deployed): follow "Deploy again" in `infra/README.md`.
+   **Open the Static Web App URL** in a desktop browser → **Sign in with Google** → your collection is empty.
 4. **Smoke test** (each must work):
    - add an item **without** a photo; add an item **with** a photo; filter by name with and without accents; open details and zoom; delete an item;
    - run **"Check if I already have it"** with a photo of a bag you just added → it is found; with an unknown bag → "No similar item found"; with only a name → name-only candidates are labelled.
@@ -672,6 +673,7 @@ Known weak points and limits. The first table was accepted with the **go** decis
 | **Colour comparison** | SIFT works on grey values, so bags with the same print in different colours get many inliers. This forced the strict "Very likely the same" limits, which only 59% of correct bags reach. | Compare colours of the two crops after aligning them with the homography; then refit the limits. | When look-alikes are confusing in real use |
 | **Corner detection** | Bad crops are the main cause of missed bags: with hand-marked corners Recall@1 rises from 92.3% to 98.1% and Recall@5 from 95.2% to 100%. Uneven lighting misleads the current method, mostly on thin sticks. | A pre-trained segmentation model (check its licence, NFR-12); `testdata/corners.json` gives corners to compare against. | Before or after step 17, depending on how often corners need dragging |
 | **Speed** | The estimate of P95 2.7 s is close to the 3 s of NFR-03 and leaves out the database, loading keypoint files and the slower server. | Faster corner detection (the largest part), verify candidates in parallel, verify fewer candidates. | At the performance check of step 14, and on the deployed app (step 26) |
+| **Speed in the container** | With 2 processors on the development computer, checks sent with corners took up to 3.1 s with only 104 items (step 24); Azure is likely slower. NFR-03 asks for 3 s. | Limit the threads of ONNX Runtime and OpenCV to the container's processors; more processors; verify fewer candidates. | At the acceptance test (step 26) |
 
 ### Found while building step 14
 

@@ -94,6 +94,46 @@ dotnet run --project src/SugarBags.Api --launch-profile https -- import ../../te
 
 For a performance check, `-- seed 10000 --photos` adds items with random search data (no image files, so do not re-index them).
 
+## Deployment
+
+Azure resources are described in [`infra/`](infra/README.md). GitHub Actions does the rest:
+
+| Workflow | When | What it does |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | Pull requests and branches other than `main`; called by the two below | Build and all tests |
+| [`deploy-api.yml`](.github/workflows/deploy-api.yml) | Push to `main` | Tests, builds the container image, pushes it to `ghcr.io/<owner>/sugarbags-api` (tagged with the commit ID), puts it into the Container App and waits for `/health` |
+| [`deploy-web.yml`](.github/workflows/deploy-web.yml) | Push to `main` | Tests, publishes the web app and uploads it to the Static Web App |
+
+Both can also be started by hand (**Actions → the workflow → Run workflow**).
+
+### GitHub secrets and variables
+
+Set under **Settings → Secrets and variables → Actions** (plan step 25).
+
+| Secret | Value |
+|---|---|
+| `AZURE_CLIENT_ID` | Application (client) ID of the deploy identity `github-sugarbags-deploy` |
+| `AZURE_TENANT_ID` | Tenant ID of the **default** Azure directory (not the sign-in tenant) |
+| `AZURE_SUBSCRIPTION_ID` | Azure subscription ID |
+| `AZURE_STATIC_WEB_APPS_API_TOKEN` | Deployment token of the Static Web App |
+
+| Variable | Value |
+|---|---|
+| `AZURE_RESOURCE_GROUP` | `rg-sugarbags` |
+| `AZURE_CONTAINER_APP` | `sugarbags-api` |
+
+The database strings are **not** needed in GitHub: they are secrets of the Container App.
+
+The web app's production settings are in `src/SugarBags.Web/wwwroot/appsettings.Production.json` (the API's address) and `appsettings.json` (sign-in).
+
+### The container image
+
+```bash
+docker build -t sugarbags-api .
+```
+
+The image contains the app, the embedding model and the native libraries, runs without root rights and listens on port 8080 (`GET /health`). It is public, so [`.dockerignore`](.dockerignore) lets in only what is listed there.
+
 ## Database migrations
 
 The `dotnet ef` tool is pinned in `dotnet-tools.json`.
