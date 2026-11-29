@@ -52,13 +52,11 @@ public sealed record ItemDetails(
     Guid Id,
     string Name,
     string? Description,
-    string? Brand,
     string? Country,
     string? City,
     int? YearAcquired,
-    string? Source,
     string? Tags,
-    string? Notes,
+    string? From,
     DateTimeOffset CreatedAt,
     IReadOnlyList<PhotoDetails> Photos);
 
@@ -112,10 +110,12 @@ public sealed record CheckResult(Guid CheckId, IReadOnlyList<MatchedItem> Candid
 public sealed record ItemInput(
     string Name,
     string? Description,
-    string? Brand,
     string? Country,
     string? City,
     int? YearAcquired,
-    string? Source,
     string? Tags,
-    string? Notes);
+    string? From);
+
+/// <summary>A choice of the "From" field.</summary>
+/// <param name="ItemCount">Items that came from this person; the person can be removed when 0.</param>
+public sealed record PersonSummary(Guid Id, string Name, int ItemCount);

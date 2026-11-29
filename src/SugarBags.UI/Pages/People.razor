@@ -1,0 +1,161 @@
+@page "/people"
+@inject SugarBagsApiClient Api
+
+<PageTitle>People · Sugar Bags</PageTitle>
+
+@* The choices of the "From" field: rename them, or remove those no item is connected to (FR-09). *@
+<h1>People</h1>
+<p class="intro">The people your bags came from. New ones are added when you fill in “From” on a bag.</p>
+
+@if (_actionError is not null)
+{
+    <ErrorMessage Message="@_actionError" />
+}
+
+@if (_loadError is not null)
+{
+    <ErrorMessage Message="@_loadError" OnRetry="LoadAsync" />
+}
+else if (_people is null)
+{
+    <LoadingIndicator Text="Loading people…" />
+}
+else if (_people.Count == 0)
+{
+    <p class="empty">No people yet.</p>
+}
+else
+{
+    <ul class="people">
+        @foreach (var person in _people)
+        {
+            <li @key="person.Id">
+                @if (_editing == person.Id)
+                {
+                    <form class="edit" @onsubmit="SaveAsync">
+                        <label class="visually-hidden" for="person-name">Name</label>
+                        <input id="person-name" class="form-control" maxlength="200" autocomplete="off"
+                               @bind="_name" @bind:event="oninput" />
+                        <div class="buttons">
+                            <button type="button" class="btn btn-outline-secondary" disabled="@_busy" @onclick="CancelEdit">Cancel</button>
+                            <button type="submit" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_name))">Save</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="who">
+                        <span class="name">@person.Name</span>
+                        <span class="count">@Used(person.ItemCount)</span>
+                    </div>
+                    <div class="buttons">
+                        <button type="button" class="btn btn-outline-primary" aria-label="Edit @person.Name"
+                                @onclick="() => StartEdit(person)">Edit</button>
+                        <button type="button" class="btn btn-outline-danger" aria-label="Remove @person.Name"
+                                disabled="@(person.ItemCount > 0)" @onclick="() => _toDelete = person">Remove</button>
+                    </div>
+                }
+            </li>
+        }
+    </ul>
+    @if (_people.Any(p => p.ItemCount > 0))
+    {
+        <p class="hint">A person can be removed only when no bag is connected to them.</p>
+    }
+}
+
+<ConfirmDialog Visible="_toDelete is not null" Busy="_busy" Title="Remove this person?"
+               Message="@($"\"{_toDelete?.Name}\" will be removed from the list.")" ConfirmText="Remove"
+               OnConfirm="DeleteAsync" OnCancel="() => _toDelete = null" />
+
+@code {
+    private IReadOnlyList<PersonSummary>? _people;
+    private string? _loadError;
+    private string? _actionError;
+    private Guid? _editing;
+    private string _name = "";
+    private PersonSummary? _toDelete;
+    private bool _busy;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private static string Used(int count) => count switch
+    {
+        0 => "No bags",
+        1 => "1 bag",
+        _ => $"{count:N0} bags",
+    };
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+        try
+        {
+            _people = await Api.ListPeopleAsync();
+        }
+        catch (ApiException e)
+        {
+            _loadError = e.Message;
+        }
+    }
+
+    private void StartEdit(PersonSummary person)
+    {
+        _editing = person.Id;
+        _name = person.Name;
+        _actionError = null;
+    }
+
+    private void CancelEdit()
+    {
+        _editing = null;
+        _actionError = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            return;
+        }
+
+        _busy = true;
+        _actionError = null;
+        try
+        {
+            await Api.RenamePersonAsync(_editing!.Value, _name.Trim());
+            _editing = null;
+            await LoadAsync();
+        }
+        catch (ApiException e)
+        {
+            _actionError = e.Errors.Values.FirstOrDefault()?.FirstOrDefault() ?? e.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        _busy = true;
+        _actionError = null;
+        try
+        {
+            await Api.DeletePersonAsync(_toDelete!.Id);
+        }
+        catch (ApiException e)
+        {
+            _actionError = e.Message;
+        }
+        finally
+        {
+            _busy = false;
+            _toDelete = null;
+        }
+
+        // Also after a refusal: the list may be out of date.
+        await LoadAsync();
+    }
+}

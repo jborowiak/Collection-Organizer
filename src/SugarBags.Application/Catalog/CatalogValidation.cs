@@ -30,19 +30,16 @@ public static class CatalogValidation
 
         Length("name", input.Name, Item.NameMaxLength);
         Length("description", input.Description, LongTextMaxLength);
-        Length("brand", input.Brand, ShortTextMaxLength);
         Length("country", input.Country, ShortTextMaxLength);
         Length("city", input.City, ShortTextMaxLength);
-        Length("source", input.Source, ShortTextMaxLength);
         Length("tags", input.Tags, LongTextMaxLength);
-        Length("notes", input.Notes, LongTextMaxLength);
+        Length("from", input.From, Person.NameMaxLength);
 
         // The database cannot store the character with code 0.
         foreach (var (field, value) in new[]
         {
-            ("name", input.Name), ("description", input.Description), ("brand", input.Brand),
-            ("country", input.Country), ("city", input.City), ("source", input.Source),
-            ("tags", input.Tags), ("notes", input.Notes),
+            ("name", input.Name), ("description", input.Description), ("country", input.Country),
+            ("city", input.City), ("tags", input.Tags), ("from", input.From),
         })
         {
             if (value?.Contains('\0') == true)
@@ -56,6 +53,26 @@ public static class CatalogValidation
         if (input.YearAcquired is { } year && (year < EarliestYear || year > latest))
         {
             errors["yearAcquired"] = [$"A year from {EarliestYear} to {latest}."];
+        }
+
+        return errors;
+    }
+
+    /// <summary>A person's new name.</summary>
+    public static Dictionary<string, string[]> CheckPersonName(string? name)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            errors["name"] = ["A name is required."];
+        }
+        else if (name.Trim().Length > Person.NameMaxLength)
+        {
+            errors["name"] = [$"At most {Person.NameMaxLength} characters."];
+        }
+        else if (name.Contains('\0'))
+        {
+            errors["name"] = ["Contains a character that is not allowed."];
         }
 
         return errors;

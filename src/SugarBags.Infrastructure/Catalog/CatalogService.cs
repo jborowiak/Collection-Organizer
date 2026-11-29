@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using SugarBags.Application.Catalog;
 using SugarBags.Application.Indexing;
 using SugarBags.Application.Storage;
@@ -87,6 +88,7 @@ public sealed partial class CatalogService(
     {
         var item = await context.Items.AsNoTracking()
             .Include(i => i.Photos)
+            .Include(i => i.From)
             .SingleOrDefaultAsync(i => i.Id == itemId, cancellationToken);
         if (item is null)
         {
@@ -104,8 +106,8 @@ public sealed partial class CatalogService(
         }
 
         return new ItemDetails(
-            item.Id, item.Name, item.Description, item.Brand, item.Country, item.City, item.YearAcquired,
-            item.Source, item.Tags, item.Notes, item.CreatedAt, photos);
+            item.Id, item.Name, item.Description, item.Country, item.City, item.YearAcquired,
+            item.Tags, item.From?.Name, item.CreatedAt, photos);
     }
 
     public async Task<CreateItemResult> CreateAsync(
@@ -149,8 +151,11 @@ public sealed partial class CatalogService(
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new InvalidOperationException("The user has no collection.");
 
+        // First, because a new person is saved on its own.
+        var from = await PersonIdAsync(input.From, cancellationToken);
         var item = new Item { CollectionId = collectionId, Name = input.Name!.Trim() };
         Apply(input, item);
+        item.FromPersonId = from;
         context.Items.Add(item);
         if (check is not null)
         {
@@ -173,6 +178,13 @@ public sealed partial class CatalogService(
     public async Task<bool> UpdateAsync(Guid itemId, ItemInput input, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
+        // Before the item is tracked: a new person is saved on its own.
+        if (!await context.Items.AnyAsync(i => i.Id == itemId, cancellationToken))
+        {
+            return false;
+        }
+
+        var from = await PersonIdAsync(input.From, cancellationToken);
         var item = await context.Items.SingleOrDefaultAsync(i => i.Id == itemId, cancellationToken);
         if (item is null)
         {
@@ -180,6 +192,7 @@ public sealed partial class CatalogService(
         }
 
         Apply(input, item);
+        item.FromPersonId = from;
         await context.SaveChangesAsync(cancellationToken);
         return true;
     }
@@ -232,6 +245,43 @@ public sealed partial class CatalogService(
             .SqlQueryRaw<long>("SELECT pg_database_size(current_database()) AS \"Value\"")
             .SingleAsync(cancellationToken);
         return new CollectionStats(total, withPhotos, total == 0 ? 0 : (double)withPhotos / total, bytes);
+    }
+
+    /// <summary>
+    /// The person with this name, ignoring upper and lower case, added when there is none; null
+    /// for no name. Call it while nothing else waits to be saved.
+    /// </summary>
+    private async Task<Guid?> PersonIdAsync(string? name, CancellationToken cancellationToken)
+    {
+        if (Optional(name) is not { } wanted)
+        {
+            return null;
+        }
+
+        Task<Guid?> FindAsync() => context.People
+            .Where(p => p.Name.ToLower() == wanted.ToLower())
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (await FindAsync() is { } existing)
+        {
+            return existing;
+        }
+
+        var person = new Person { Name = wanted };
+        context.People.Add(person);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return person.Id;
+        }
+        catch (DbUpdateException exception)
+            when (PeopleService.IsViolation(exception, PostgresErrorCodes.UniqueViolation))
+        {
+            // Another request added the same name just now.
+            context.Entry(person).State = EntityState.Detached;
+            return await FindAsync() ?? throw new InvalidOperationException("The person could not be added.", exception);
+        }
     }
 
     /// <summary>The stored photo of a check, or null when it has been removed.</summary>
@@ -324,13 +374,10 @@ public sealed partial class CatalogService(
     {
         item.Name = input.Name!.Trim();
         item.Description = Optional(input.Description);
-        item.Brand = Optional(input.Brand);
         item.Country = Optional(input.Country);
         item.City = Optional(input.City);
         item.YearAcquired = input.YearAcquired;
-        item.Source = Optional(input.Source);
         item.Tags = Optional(input.Tags);
-        item.Notes = Optional(input.Notes);
     }
 
     private static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -10,9 +10,9 @@
     <ValidationMessage For="() => Form.Description" />
 </div>
 <div class="field">
-    <label for="brand" class="form-label">Brand / venue</label>
-    <InputText id="brand" class="form-control" @bind-Value="Form.Brand" />
-    <ValidationMessage For="() => Form.Brand" />
+    <label for="from" class="form-label">From</label>
+    <PersonPicker id="from" @bind-Value="Form.From" />
+    <ValidationMessage For="() => Form.From" />
 </div>
 <div class="field-row">
     <div class="field">
@@ -26,28 +26,16 @@
         <ValidationMessage For="() => Form.City" />
     </div>
 </div>
-<div class="field-row">
-    <div class="field">
-        <label for="year" class="form-label">Year acquired</label>
-        <InputNumber id="year" class="form-control" inputmode="numeric" @bind-Value="Form.YearAcquired"
-                     ParsingErrorMessage="Please enter a year, e.g. 2024." />
-        <ValidationMessage For="() => Form.YearAcquired" />
-    </div>
-    <div class="field">
-        <label for="source" class="form-label">Where found</label>
-        <InputText id="source" class="form-control" @bind-Value="Form.Source" />
-        <ValidationMessage For="() => Form.Source" />
-    </div>
+<div class="field">
+    <label for="year" class="form-label">Year acquired</label>
+    <InputNumber id="year" class="form-control" inputmode="numeric" @bind-Value="Form.YearAcquired"
+                 ParsingErrorMessage="Please enter a year, e.g. 2024." />
+    <ValidationMessage For="() => Form.YearAcquired" />
 </div>
 <div class="field">
     <label for="tags" class="form-label">Tags</label>
     <InputText id="tags" class="form-control" placeholder="Separated by commas" @bind-Value="Form.Tags" />
     <ValidationMessage For="() => Form.Tags" />
-</div>
-<div class="field">
-    <label for="notes" class="form-label">Notes</label>
-    <InputTextArea id="notes" class="form-control" rows="3" @bind-Value="Form.Notes" />
-    <ValidationMessage For="() => Form.Notes" />
 </div>
 
 @code {

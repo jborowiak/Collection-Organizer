@@ -72,6 +72,7 @@ public static class InfrastructureRegistration
 
         services.AddScoped<IUserAccounts, UserAccounts>();
         services.AddScoped<ICatalogService, CatalogService>();
+        services.AddScoped<IPeopleService, PeopleService>();
         services.AddScoped<IPhotoIndexStore, PhotoIndexStore>();
 
         // The pipeline itself, its options and the image processing are registered by the host.

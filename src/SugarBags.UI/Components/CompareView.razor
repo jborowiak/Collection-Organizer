@@ -71,13 +71,11 @@ else
 
     <dl class="details">
         @Detail("Description", _item.Description)
-        @Detail("Brand / venue", _item.Brand)
+        @Detail("From", _item.From)
         @Detail("Country", _item.Country)
         @Detail("City", _item.City)
         @Detail("Year acquired", _item.YearAcquired?.ToString())
-        @Detail("Where found", _item.Source)
         @Detail("Tags", _item.Tags)
-        @Detail("Notes", _item.Notes)
     </dl>
 }
 

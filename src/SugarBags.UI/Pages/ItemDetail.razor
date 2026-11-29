@@ -139,13 +139,11 @@ else
 
     <dl class="details">
         @Detail("Description", _item.Description)
-        @Detail("Brand / venue", _item.Brand)
+        @Detail("From", _item.From)
         @Detail("Country", _item.Country)
         @Detail("City", _item.City)
         @Detail("Year acquired", _item.YearAcquired?.ToString())
-        @Detail("Where found", _item.Source)
         @Detail("Tags", _item.Tags)
-        @Detail("Notes", _item.Notes)
         @Detail("Added", _item.CreatedAt.ToLocalTime().ToString("d"))
     </dl>
 
@@ -265,7 +263,7 @@ else
 
     private void StartEdit()
     {
-        _form = ItemForm.From(_item!);
+        _form = ItemForm.Of(_item!);
         _editContext = new EditContext(_form);
         _serverErrors = new ValidationMessageStore(_editContext);
         // A server error on a field goes away as soon as the field is changed.

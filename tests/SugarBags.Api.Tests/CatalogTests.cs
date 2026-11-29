@@ -32,11 +32,11 @@ public class CatalogTests(ApiFixture fixture)
 
         // An update replaces everything the user can enter.
         using var updated = await user.Client.PutAsJsonAsync(
-            $"/api/items/{item.Id}", new ItemInput("Café Zentral", Notes: "Moved", Description: " "));
+            $"/api/items/{item.Id}", new ItemInput("Café Zentral", Tags: "Moved", Description: " "));
 
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
         var changed = await user.GetAsync<ItemDetails>($"/api/items/{item.Id}");
-        Assert.Equal(("Café Zentral", "Moved"), (changed.Name, changed.Notes));
+        Assert.Equal(("Café Zentral", "Moved"), (changed.Name, changed.Tags));
         Assert.Null(changed.Description);
         Assert.Null(changed.YearAcquired);
 

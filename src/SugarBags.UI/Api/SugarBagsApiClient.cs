@@ -113,13 +113,11 @@ public sealed class SugarBagsApiClient(HttpClient http)
 
         Field("name", input.Name);
         Field("description", input.Description);
-        Field("brand", input.Brand);
         Field("country", input.Country);
         Field("city", input.City);
         Field("yearAcquired", input.YearAcquired?.ToString(CultureInfo.InvariantCulture));
-        Field("source", input.Source);
         Field("tags", input.Tags);
-        Field("notes", input.Notes);
+        Field("from", input.From);
         Field("checkId", checkId?.ToString());
         if (photo is not null)
         {
@@ -142,6 +140,17 @@ public sealed class SugarBagsApiClient(HttpClient http)
 
         return ReadAsync<ItemDetails>(HttpMethod.Post, $"api/items/{itemId}/photos", form, cancellationToken);
     }
+
+    public Task<IReadOnlyList<PersonSummary>> ListPeopleAsync(CancellationToken cancellationToken = default) =>
+        ReadAsync<IReadOnlyList<PersonSummary>>(HttpMethod.Get, "api/people", null, cancellationToken);
+
+    /// <exception cref="ApiException">When the name cannot be used, e.g. another person has it.</exception>
+    public Task RenamePersonAsync(Guid id, string name, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Put, $"api/people/{id}", JsonContent.Create(new { name }, options: Json), cancellationToken);
+
+    /// <exception cref="ApiException">When items are connected to the person.</exception>
+    public Task DeletePersonAsync(Guid id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"api/people/{id}", null, cancellationToken);
 
     private static void AddPhoto(MultipartFormDataContent form, PhotoUpload photo)
     {
@@ -220,7 +229,7 @@ public sealed class SugarBagsApiClient(HttpClient http)
             // The id lets the owner add the account to the API's list.
             HttpStatusCode.Forbidden when !string.IsNullOrWhiteSpace(problem?.AccountId) =>
                 $"This account is not allowed to use this app. Account ID: {problem.AccountId}",
-            HttpStatusCode.NotFound => "This item no longer exists.",
+            HttpStatusCode.NotFound => "This no longer exists. Please reload the page.",
             _ when problem?.Errors is { Count: > 0 } => "Please correct the marked fields.",
             _ when !string.IsNullOrWhiteSpace(problem?.Detail) => problem.Detail,
             _ => $"The server answered with an error ({(int)response.StatusCode}). Please try again.",

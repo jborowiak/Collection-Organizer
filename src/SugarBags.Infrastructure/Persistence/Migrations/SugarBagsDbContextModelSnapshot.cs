@@ -129,9 +129,6 @@ namespace SugarBags.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Brand")
-                        .HasColumnType("text");
-
                     b.Property<string>("City")
                         .HasColumnType("text");
 
@@ -155,18 +152,15 @@ namespace SugarBags.Infrastructure.Persistence.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("FromPersonId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<string>("Notes")
-                        .HasColumnType("text");
-
                     b.Property<string>("OcrText")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Source")
                         .HasColumnType("text");
 
                     b.Property<string>("Tags")
@@ -176,6 +170,8 @@ namespace SugarBags.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FromPersonId");
 
                     b.HasIndex("CollectionId", "CreatedAt");
 
@@ -227,6 +223,22 @@ namespace SugarBags.Infrastructure.Persistence.Migrations
                     b.HasIndex("ItemId");
 
                     b.ToTable("ItemPhotos");
+                });
+
+            modelBuilder.Entity("SugarBags.Domain.Person", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("People");
                 });
 
             modelBuilder.Entity("SugarBags.Domain.PhotoEmbedding", b =>
@@ -336,7 +348,14 @@ namespace SugarBags.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("SugarBags.Domain.Person", "From")
+                        .WithMany()
+                        .HasForeignKey("FromPersonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Collection");
+
+                    b.Navigation("From");
                 });
 
             modelBuilder.Entity("SugarBags.Domain.ItemPhoto", b =>

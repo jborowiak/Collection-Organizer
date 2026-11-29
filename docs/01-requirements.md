@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Product & Technical Requirements |
-| **Version** | 0.5 (draft) |
+| **Version** | 0.6 (draft) |
 | **Status** | For review |
 | **Related** | `02-architecture.md` |
 
@@ -16,6 +16,7 @@
 | 0.3 | NFR-08 cost target updated to match the architecture: under ~10 USD/EUR per month for the MVP (free-tier database and container registry), up to ~30 if the database moves to a paid tier. |
 | 0.4 | For Phase 2: new optional field **From** (the person a bag came from, FR-08) and **browsing by country** (FR-17), later by other properties; the country stays optional, and items without one form their own group. Country and description were already optional properties (FR-01, FR-03) and are part of the MVP. |
 | 0.5 | FR-50: in the MVP only the owner's account may use the app (owner's decision before plan step 21). |
+| 0.6 | Item details changed at the owner's request: **brand/venue, source and notes removed**; **From** (FR-08) moved into the MVP, chosen from a list of people or typed; the list can be edited (new FR-09). |
 
 ---
 
@@ -78,12 +79,13 @@ Priorities use MoSCoW: **M** = Must, **S** = Should, **C** = Could, **W** = Won'
 |---|---|---|
 | FR-01 | The user can create an item with a **name** (required) and an optional **description**. **Photos are optional**: an item can be saved without any photo, and photos can be added later or never. | M |
 | FR-02 | An item can have multiple photos. Each photo **may optionally** be tagged with a side (`Front`, `Back`, `Other`); untagged photos are allowed. | M |
-| FR-03 | Optional metadata fields: brand/venue, country, city, year acquired, source (where found), tags, notes. | S |
+| FR-03 | Optional metadata fields: country, city, year acquired, tags. | S |
 | FR-04 | The user can edit and delete items, and add or remove photos at any time. | M |
 | FR-05 | Deleting an item is a soft delete (recoverable for 30 days). | C |
 | FR-06 | Photos are stored in original quality plus a generated thumbnail. | M |
 | FR-07 | Items without a photo show a clear placeholder in lists and detail views. | M |
-| FR-08 | Optional field **From**: the person the bag came from (e.g. a friend who brought it from a trip). It is different from *source*, which says where the bag was found. **Phase 2.** | S |
+| FR-08 | Optional field **From**: the person the bag came from (e.g. a friend who brought it from a trip). The user chooses a person from a list or types a new name, which is then added to the list. | S |
+| FR-09 | The list of people has its own page: a name can be changed (it changes on all their items), and a person can be removed when no item is connected to them. A person is only a name. | S |
 
 ### 4.2 Browsing & filtering
 
@@ -92,11 +94,11 @@ Priorities use MoSCoW: **M** = Must, **S** = Should, **C** = Could, **W** = Won'
 | FR-10 | The user can view the collection as a grid of thumbnails with names. | M |
 | FR-11 | The user can **filter by name** (case-insensitive, partial match, diacritics-insensitive, e.g. "cafe" finds "Café"). | M |
 | FR-12 | Results are paginated or infinitely scrolled; the grid stays responsive with 10,000+ items. | M |
-| FR-13 | Filter by metadata (country, brand, tags) and sort (name, date added). | S |
+| FR-13 | Filter by metadata (country, tags, from) and sort (name, date added). | S |
 | FR-14 | Item detail view shows all photos full-size with zoom. | M |
 | FR-15 | "Search by photo" from the browse screen (same engine as duplicate check, without adding an item). | S |
 | FR-16 | Filter "items without photo", so the user can complete them over time. | S |
-| FR-17 | **Browse by country:** a list of the countries in the collection with the number of items in each; choosing one shows that country's items in the grid (with the other filters still usable). Country names must be consistent, e.g. chosen from a list, so that one country is not split by spelling ("Poland" / "Polska"). The country **stays optional**: it can be left unset when unknown, and items without a country appear in the list as their own group ("No country"), so they can be found and completed later. Later the same for other properties (e.g. brand, year acquired, from). **Phase 2.** | S |
+| FR-17 | **Browse by country:** a list of the countries in the collection with the number of items in each; choosing one shows that country's items in the grid (with the other filters still usable). Country names must be consistent, e.g. chosen from a list, so that one country is not split by spelling ("Poland" / "Polska"). The country **stays optional**: it can be left unset when unknown, and items without a country appear in the list as their own group ("No country"), so they can be found and completed later. Later the same for other properties (e.g. year acquired, from). **Phase 2.** | S |
 
 ### 4.3 Adding an item & duplicate check (core feature)
 
@@ -216,7 +218,7 @@ Accuracy must be **measured, not guessed**. Before release:
 | **0 — Spike (1–2 weeks)** | Prove the algorithm: script that embeds ~200 photos and measures Recall@5 on re-photographed bags. Go/no-go decision. |
 | **1 — MVP (web + PWA)** | CRUD with optional photos, name filter, duplicate check (image embeddings + name), crop tool, sign-in. Installable PWA used on Android. |
 | **1.1 — Accuracy** | Geometric re-ranking, front/back matching, OCR signal, decision logging, threshold tuning. |
-| **2 — Native Android** | Native Android app replacing the PWA; "copies owned" counter (FR-27); "From" field (FR-08); browsing by country (FR-17). |
+| **2 — Native Android** | Native Android app replacing the PWA; "copies owned" counter (FR-27); browsing by country (FR-17). |
 | **3 — iOS & beyond** | iOS app; optional multi-user / public profiles / other collectible types. Import/export (FR-40..42) re-evaluated here. |
 
 ---

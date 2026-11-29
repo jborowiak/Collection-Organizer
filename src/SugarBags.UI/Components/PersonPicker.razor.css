@@ -1,0 +1,64 @@
+.picker {
+    position: relative;
+}
+
+.control {
+    position: relative;
+}
+
+.control input {
+    padding-right: 3rem;
+}
+
+.toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--sb-muted);
+}
+
+.toggle svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
+}
+
+/* Part of the page rather than floating over it, so that the phone's keyboard cannot hide it unreachably. */
+.options {
+    max-height: 13rem;
+    overflow-y: auto;
+    margin: 0.25rem 0 0;
+    padding: 0.25rem 0;
+    list-style: none;
+    border: 1px solid var(--sb-border);
+    border-radius: 0.5rem;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.options button {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.9rem;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.options button:hover,
+.options button.chosen {
+    background: #e7f0f0;
+}
+
+.options button.chosen {
+    font-weight: 600;
+}

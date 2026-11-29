@@ -15,21 +15,18 @@ public sealed class Item
 
     public string? Description { get; set; }
 
-    /// <summary>Brand or venue.</summary>
-    public string? Brand { get; set; }
-
     public string? Country { get; set; }
 
     public string? City { get; set; }
 
     public int? YearAcquired { get; set; }
 
-    /// <summary>Where it was found.</summary>
-    public string? Source { get; set; }
-
     public string? Tags { get; set; }
 
-    public string? Notes { get; set; }
+    /// <summary>The person the item came from (FR-08).</summary>
+    public Guid? FromPersonId { get; set; }
+
+    public Person? From { get; set; }
 
     /// <summary>Post-MVP (FR-27); stored from the start, not shown yet.</summary>
     public int CopiesOwned { get; set; } = 1;

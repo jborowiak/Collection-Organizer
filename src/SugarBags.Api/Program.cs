@@ -77,6 +77,7 @@ if (!developmentUser)
 }
 
 api.MapCatalog();
+api.MapPeople();
 api.MapDuplicateChecks();
 
 app.Run();

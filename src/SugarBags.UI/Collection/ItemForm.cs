@@ -18,9 +18,6 @@ public sealed class ItemForm
     public string? Description { get; set; }
 
     [StringLength(Short, ErrorMessage = "At most {1} characters.")]
-    public string? Brand { get; set; }
-
-    [StringLength(Short, ErrorMessage = "At most {1} characters.")]
     public string? Country { get; set; }
 
     [StringLength(Short, ErrorMessage = "At most {1} characters.")]
@@ -30,31 +27,26 @@ public sealed class ItemForm
     [Range(1800, 9999, ErrorMessage = "A year from {1}.")]
     public int? YearAcquired { get; set; }
 
-    [StringLength(Short, ErrorMessage = "At most {1} characters.")]
-    public string? Source { get; set; }
-
     [StringLength(Long, ErrorMessage = "At most {1} characters.")]
     public string? Tags { get; set; }
 
-    [StringLength(Long, ErrorMessage = "At most {1} characters.")]
-    public string? Notes { get; set; }
+    [StringLength(Short, ErrorMessage = "At most {1} characters.")]
+    public string? From { get; set; }
 
-    public static ItemForm From(ItemDetails item) => new()
+    public static ItemForm Of(ItemDetails item) => new()
     {
         Name = item.Name,
         Description = item.Description,
-        Brand = item.Brand,
         Country = item.Country,
         City = item.City,
         YearAcquired = item.YearAcquired,
-        Source = item.Source,
         Tags = item.Tags,
-        Notes = item.Notes,
+        From = item.From,
     };
 
     public ItemInput ToInput() => new(
-        Name?.Trim() ?? "", Clean(Description), Clean(Brand), Clean(Country), Clean(City),
-        YearAcquired, Clean(Source), Clean(Tags), Clean(Notes));
+        Name?.Trim() ?? "", Clean(Description), Clean(Country), Clean(City),
+        YearAcquired, Clean(Tags), Clean(From));
 
     /// <summary>Shows the API's field errors next to the fields they belong to.</summary>
     public void ShowServerErrors(EditContext context, ValidationMessageStore store, ApiException error)

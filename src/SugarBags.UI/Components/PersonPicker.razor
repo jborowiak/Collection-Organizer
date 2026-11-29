@@ -1,0 +1,109 @@
+@inherits InputBase<string?>
+@inject SugarBagsApiClient Api
+
+@* The "From" field (FR-08): pick a person from the list, or just type a new name; it joins the list
+   when the item is saved. Used inside an EditForm. *@
+<div class="picker">
+    <div class="control">
+        <input @attributes="AdditionalAttributes" type="text" class="form-control @CssClass" value="@CurrentValue"
+               role="combobox" aria-expanded="@(_open ? "true" : "false")" aria-controls="@_listId"
+               autocomplete="off" maxlength="200" placeholder="Choose or type a name"
+               @oninput="OnInput" @onfocus="Open" @onclick="Open" @onblur="Close" @onkeydown="OnKeyDown" />
+        <button type="button" class="toggle" tabindex="-1" aria-label="Show people"
+                @onmousedown:preventDefault="true" @onclick="() => _open = !_open">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.5 12 15l5-5.5z" /></svg>
+        </button>
+    </div>
+
+    @if (_open && (Matches.Count > 0 || IsNew))
+    {
+        @* Keeping the focus on the input, so that the list does not close before the tap arrives. *@
+        <ul class="options" id="@_listId" role="listbox" @onmousedown:preventDefault="true">
+            @foreach (var person in Matches)
+            {
+                <li role="option" aria-selected="@(IsChosen(person) ? "true" : "false")">
+                    <button type="button" tabindex="-1" class="@(IsChosen(person) ? "chosen" : "")"
+                            @onclick="() => Choose(person.Name)">@person.Name</button>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (IsNew)
+    {
+        <div class="form-text">“@CurrentValue!.Trim()” will be added to the list when you save.</div>
+    }
+    @if (_error is not null)
+    {
+        <div class="form-text">The list could not be loaded; you can still type the name.</div>
+    }
+</div>
+
+@code {
+    private readonly string _listId = "people-" + Guid.NewGuid().ToString("N");
+    private IReadOnlyList<PersonSummary>? _people;
+    private string? _error;
+    private bool _open;
+    // Typing narrows the list; opening it again shows everyone.
+    private bool _typing;
+
+    private string Text => CurrentValue?.Trim() ?? "";
+
+    private IReadOnlyList<PersonSummary> Matches => _people is null
+        ? []
+        : !_typing || Text.Length == 0
+            ? _people
+            : _people.Where(p => p.Name.Contains(Text, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private bool IsNew => _people is not null && Text.Length > 0 && !_people.Any(IsChosen);
+
+    private bool IsChosen(PersonSummary person) => person.Name.Equals(Text, StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _people = await Api.ListPeopleAsync();
+        }
+        catch (ApiException e)
+        {
+            _error = e.Message;
+        }
+    }
+
+    private void Open() => _open = true;
+
+    private void Close()
+    {
+        _open = false;
+        _typing = false;
+    }
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        _typing = true;
+        _open = true;
+        CurrentValueAsString = e.Value?.ToString();
+    }
+
+    private void Choose(string name)
+    {
+        CurrentValueAsString = name;
+        Close();
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            Close();
+        }
+    }
+
+    protected override bool TryParseValueFromString(string? value, out string? result, out string validationErrorMessage)
+    {
+        result = string.IsNullOrEmpty(value) ? null : value;
+        validationErrorMessage = "";
+        return true;
+    }
+}

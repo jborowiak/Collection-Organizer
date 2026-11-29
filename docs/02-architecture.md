@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.24 (draft) |
+| **Version** | 0.25 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -35,6 +35,7 @@
 | 0.22 | Container image and CI/CD implemented (plan step 24): headless OpenCV package for Linux, image details and measurements in the container written down (§8.2). |
 | 0.23 | Open points moved from the MVP plan to the new `04-v2-plan.md`; reference in §8.3 updated. |
 | 0.24 | `04-v2-plan.md` replaced by the short list `ideas.md`; reference in §8.3 updated. |
+| 0.25 | Requirements v0.6: `ITEM.Brand`, `Source`, `Notes` removed (their data is dropped by the migration); new table `PERSON` (id and name) and `ITEM.FromPersonId`; people endpoints (§6, §7). |
 
 ---
 
@@ -447,6 +448,7 @@ An item without a photo is a plain database row: no blob, no queue message, and 
 erDiagram
     USER ||--o{ COLLECTION : owns
     COLLECTION ||--o{ ITEM : contains
+    PERSON |o--o{ ITEM : "gave"
     ITEM ||--o{ ITEM_PHOTO : has
     ITEM_PHOTO ||--o{ PHOTO_EMBEDDING : has
     COLLECTION ||--o{ DUPLICATE_CHECK : runs
@@ -464,19 +466,21 @@ erDiagram
         string Name
         string ItemType
     }
+    PERSON {
+        uuid Id PK
+        string Name "unique, ignoring case"
+    }
     ITEM {
         uuid Id PK
         uuid CollectionId FK
         string Name
         string Description
-        string Brand
         string Country
         string City
         string Tags
         int YearAcquired
-        string Source
-        string Notes
         int CopiesOwned "post-MVP, default 1"
+        uuid FromPersonId FK "nullable"
         string OcrText
         datetime CreatedAt
         datetime DeletedAt
@@ -531,7 +535,7 @@ Design notes:
 - **`CopiesOwned`** is created now with default 1 so no migration is needed later, but it is not exposed in the MVP UI (FR-27, post-MVP).
 - **`PHash`** — cheap exact-duplicate guard (same file uploaded twice); would also help if bulk import is ever added.
 - **`CHECK_CANDIDATE`** gets a `MatchMode` value (`Visual` / `NameOnly`) so name-only suggestions can be labelled and evaluated separately.
-- **`YearAcquired`, `Source`, `Notes`** complete the optional metadata of FR-03.
+- **`PERSON`** holds only an id and a name (FR-08, FR-09), as the owner asked. It has **no owner column**, so all users share one list; this must change before other people use the app. Names are unique ignoring upper and lower case (index on `lower("Name")`). Saving an item with a new name adds the person. An item's person cannot be removed from under it (restrict); deleted items do not count, and lose the connection when the person is removed.
 - **`Corners`** keeps the four corners a user set (as shares of the upright photo), so that a photo can be indexed again with them. `CreatedAt` orders an item's photos.
 - **Query filters:** every query sees only the current user's data and no soft-deleted items. Background work without a user switches them off explicitly. Writes are not filtered, so the code that writes checks ownership.
 - Indexes: GIN trigram on `ITEM.Name` and `ITEM.OcrText` with `unaccent`, built on `lower(immutable_unaccent(column))` (a wrapper, because `unaccent()` cannot be used in an index); searches must use the same expression. An HNSW index on `PHOTO_EMBEDDING.Embedding` (cosine) is **optional and omitted in the MVP**: a plain scan over ~80k vectors takes milliseconds, and the index would consume scarce storage on the free database tier (§8.1). Add it only if the search gets slow or the database moves to Azure.
@@ -553,12 +557,15 @@ Design notes:
 | POST | `/api/duplicate-checks` | Run the check → `checkId` and candidates; form: `photo` and/or `name`, optional `corners` |
 | POST | `/api/duplicate-checks/{id}/decision` | Record decision: JSON `decision` ("Duplicate" or "New"), optional `itemId` |
 | POST | `/api/search/by-photo` | Search without adding (FR-15) |
+| GET | `/api/people` | The people of the "From" field, with the number of items of each (FR-09) |
+| PUT | `/api/people/{id}` | Rename: JSON `name`; 409 when another person has it |
+| DELETE | `/api/people/{id}` | Remove; 409 while items are connected |
 | GET | `/api/stats` | Item count, share of items with photos, database size (to watch the Neon Free 0.5 GB limit) |
 | GET | `/health` | Says that the process answers; does not touch the database, so that probes don't keep Neon awake |
 
 Conventions of the catalog endpoints:
 - `sort` is `newest` (default), `oldest` or `name`; `pageSize` is at most 100 (default 30). Metadata filters (FR-13) are not implemented yet.
-- Creating an item and adding a photo take a **form** (`multipart/form-data`), so that a photo can come along: the item's fields, `photo`, `side`, `corners` (eight shares 0..1, comma-separated). `PUT` takes JSON and replaces all of the user's fields.
+- Creating an item and adding a photo take a **form** (`multipart/form-data`), so that a photo can come along: the item's fields (`from` is the person's name), `photo`, `side`, `corners` (eight shares 0..1, comma-separated). `PUT` takes JSON and replaces all of the user's fields.
 - Photos are JPEG, PNG or WebP (checked by content) up to 20 MB. HEIC is not accepted.
 - Errors are `ProblemDetails`; validation errors list the fields. Another user's item or photo is answered like a missing one (404).
 - In development the API describes itself at `/openapi/v1.json`, browsable at `/swagger`.
@@ -723,7 +730,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 4. Blazor PWA: grid with placeholders, name filter and "without photo" filter, add-item flow (photo optional, with the "front side first" hint) and crop tool, candidate list, side-by-side compare. Verify it installs and the camera works on Android.
 5. Auth (Entra External ID), deployment pipeline (GitHub Actions builds and pushes the image to ghcr.io, then deploys to Container Apps), and the nightly `pg_dump` backup job (test a restore once).
 6. Phase 1.1: decision logging, threshold tuning, OCR.
-7. Phase 2: native Android app (MAUI Blazor Hybrid), "copies owned" counter, "From" field (`ITEM.GivenBy`, requirements FR-08), browsing by country (FR-17: country filter and country list with counts in the API; consistent country names).
+7. Phase 2: native Android app (MAUI Blazor Hybrid), "copies owned" counter, browsing by country (FR-17: country filter and country list with counts in the API; consistent country names).
 8. Phase 3: iOS app; re-evaluate import/export.
 
 **Tip:** put both documents in `/docs` and add a `CLAUDE.md` at the repo root that points to them, states the conventions (C#, .NET 10, Minimal APIs, EF Core, modular monolith), and says "the duplicate detection pipeline is specified in docs/02-architecture.md §2". Claude Code reads `CLAUDE.md` automatically at the start of each session.

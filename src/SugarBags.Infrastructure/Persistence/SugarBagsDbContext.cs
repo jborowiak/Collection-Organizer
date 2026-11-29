@@ -24,6 +24,8 @@ public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> opti
 
     public DbSet<Item> Items => Set<Item>();
 
+    public DbSet<Person> People => Set<Person>();
+
     public DbSet<ItemPhoto> ItemPhotos => Set<ItemPhoto>();
 
     public DbSet<PhotoEmbedding> PhotoEmbeddings => Set<PhotoEmbedding>();
@@ -58,6 +60,10 @@ public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> opti
             user.HasIndex(u => u.ExternalId).IsUnique();
         });
 
+        // Only ids and names, shared by all users. A unique index on lower("Name") comes with the
+        // migration. An item's person cannot be removed from under it.
+        modelBuilder.Entity<Person>(person => person.Property(p => p.Name).HasMaxLength(Person.NameMaxLength));
+
         modelBuilder.Entity<Collection>(collection =>
         {
             collection.HasOne(c => c.Owner).WithMany(u => u.Collections).HasForeignKey(c => c.OwnerId);
@@ -70,6 +76,7 @@ public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> opti
             item.Property(i => i.CopiesOwned).HasDefaultValue(1).HasSentinel(1);
             item.HasOne(i => i.Collection).WithMany(c => c.Items).HasForeignKey(i => i.CollectionId);
             item.HasIndex(i => new { i.CollectionId, i.CreatedAt });
+            item.HasOne(i => i.From).WithMany().HasForeignKey(i => i.FromPersonId).OnDelete(DeleteBehavior.Restrict);
             item.HasQueryFilter(OwnershipFilter, i => i.Collection!.OwnerId == CurrentUserId);
             item.HasQueryFilter(SoftDeleteFilter, i => i.DeletedAt == null);
         });

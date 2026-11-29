@@ -11,19 +11,15 @@ public sealed class CreateItemForm
 
     public string? Description { get; set; }
 
-    public string? Brand { get; set; }
-
     public string? Country { get; set; }
 
     public string? City { get; set; }
 
     public int? YearAcquired { get; set; }
 
-    public string? Source { get; set; }
-
     public string? Tags { get; set; }
 
-    public string? Notes { get; set; }
+    public string? From { get; set; }
 
     public IFormFile? Photo { get; set; }
 
@@ -34,7 +30,7 @@ public sealed class CreateItemForm
     /// <summary>A duplicate check whose photo becomes the item's first photo; instead of a photo.</summary>
     public Guid? CheckId { get; set; }
 
-    public ItemInput ToInput() => new(Name, Description, Brand, Country, City, YearAcquired, Source, Tags, Notes);
+    public ItemInput ToInput() => new(Name, Description, Country, City, YearAcquired, Tags, From);
 }
 
 public sealed class AddPhotoForm

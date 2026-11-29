@@ -3,16 +3,15 @@ using SugarBags.Domain;
 namespace SugarBags.Application.Catalog;
 
 /// <summary>What the user can enter about an item.</summary>
+/// <param name="From">The name of the person it came from; a new name adds a person.</param>
 public sealed record ItemInput(
     string? Name,
     string? Description = null,
-    string? Brand = null,
     string? Country = null,
     string? City = null,
     int? YearAcquired = null,
-    string? Source = null,
     string? Tags = null,
-    string? Notes = null);
+    string? From = null);
 
 /// <summary>A photo file that passed <see cref="PhotoFile.Check"/>.</summary>
 /// <param name="Corners">Eight shares (0..1): x and y of four points; null to detect them.</param>
@@ -59,13 +58,11 @@ public sealed record ItemDetails(
     Guid Id,
     string Name,
     string? Description,
-    string? Brand,
     string? Country,
     string? City,
     int? YearAcquired,
-    string? Source,
     string? Tags,
-    string? Notes,
+    string? From,
     DateTimeOffset CreatedAt,
     IReadOnlyList<PhotoDetails> Photos);
 

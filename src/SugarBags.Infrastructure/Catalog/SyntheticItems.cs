@@ -60,7 +60,6 @@ public static class SyntheticItems
                 {
                     CollectionId = collectionId,
                     Name = $"{Pick(Places)} {name} #{added + 1}",
-                    Brand = name,
                     Country = Pick(Countries),
                     Tags = Tag,
                     CreatedAt = now - TimeSpan.FromMinutes(count - added),
