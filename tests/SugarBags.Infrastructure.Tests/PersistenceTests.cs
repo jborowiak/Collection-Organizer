@@ -27,7 +27,8 @@ public class PersistenceTests(InfrastructureFixture fixture)
             await StringsAsync("SELECT immutable_unaccent('Café Crème') AS \"Value\""));
 
         var indexes = await StringsAsync("SELECT indexdef AS \"Value\" FROM pg_indexes WHERE schemaname = 'public'");
-        Assert.Equal(2, indexes.Count(i => i.Contains("gin_trgm_ops") && i.Contains("lower(immutable_unaccent(")));
+        // The name search's index.
+        Assert.Single(indexes, i => i.Contains("gin_trgm_ops") && i.Contains("lower(immutable_unaccent("));
         Assert.DoesNotContain(indexes, i => i.Contains("hnsw") || i.Contains("ivfflat"));
     }
 
@@ -127,7 +128,6 @@ public class PersistenceTests(InfrastructureFixture fixture)
         await using var reader = fixture.CreateContext(sample.UserId);
         var stored = await reader.Items.Include(i => i.Photos).SingleAsync(i => i.Id == bare.Id);
         Assert.Empty(stored.Photos);
-        Assert.Equal(1, stored.CopiesOwned);
         var photo = await reader.ItemPhotos.SingleAsync(p => p.Id == sample.PhotoId);
         Assert.Null(photo.Side);
         Assert.Null(photo.Corners);
@@ -153,25 +153,21 @@ public class PersistenceTests(InfrastructureFixture fixture)
     }
 
     [Fact]
-    public async Task SoftDeletedItemsDisappearWithEverythingOfTheirs()
+    public async Task RemovingAnItemRemovesWhatBelongsToItButKeepsTheCheck()
     {
         var sample = await fixture.CreateSampleAsync();
         await using (var context = fixture.CreateContext(sample.UserId))
         {
-            (await context.Items.SingleAsync()).DeletedAt = DateTimeOffset.UtcNow;
+            context.Items.Remove(await context.Items.SingleAsync());
             await context.SaveChangesAsync();
         }
 
         await using var reader = fixture.CreateContext(sample.UserId);
-        Assert.Empty(await reader.Items.ToListAsync());
+        Assert.Empty(await reader.Items.IgnoreQueryFilters().Where(i => i.Id == sample.ItemId).ToListAsync());
         Assert.Empty(await reader.ItemPhotos.ToListAsync());
         Assert.Empty(await reader.PhotoEmbeddings.ToListAsync());
         Assert.Empty(await reader.CheckCandidates.ToListAsync());
         Assert.Single(await reader.DuplicateChecks.ToListAsync());
-
-        // Still there, and still only for its owner, when only soft delete is switched off.
-        var deleted = await reader.Items.IgnoreQueryFilters([SugarBagsDbContext.SoftDeleteFilter]).SingleAsync();
-        Assert.Equal(sample.ItemId, deleted.Id);
     }
 
     [Fact]

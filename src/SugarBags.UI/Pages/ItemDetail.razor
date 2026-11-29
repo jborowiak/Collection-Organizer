@@ -150,7 +150,7 @@ else
     <button type="button" class="btn btn-outline-danger btn-lg delete" @onclick="() => _confirmDelete = true">Delete item</button>
 
     <ConfirmDialog Visible="_confirmDelete" Busy="_deleting" Title="Delete this item?"
-                   Message="@($"\"{_item.Name}\" and its photos will be removed from your collection.")"
+                   Message="@($"\"{_item.Name}\" and its photos will be deleted permanently.")"
                    OnConfirm="DeleteItemAsync" OnCancel="() => _confirmDelete = false" />
 
     <ConfirmDialog Visible="_photoToDelete is not null" Busy="_deleting" Title="Delete this photo?"

@@ -28,15 +28,7 @@ public sealed class Item
 
     public Person? From { get; set; }
 
-    /// <summary>Post-MVP (FR-27); stored from the start, not shown yet.</summary>
-    public int CopiesOwned { get; set; } = 1;
-
-    public string? OcrText { get; set; }
-
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
-
-    /// <summary>Set instead of removing the row (soft delete).</summary>
-    public DateTimeOffset? DeletedAt { get; set; }
 
     public List<ItemPhoto> Photos { get; } = [];
 }

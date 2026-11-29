@@ -46,7 +46,21 @@ public class CatalogTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, (await user.Client.DeleteAsync($"/api/items/{item.Id}")).StatusCode);
         Assert.Empty(await user.NamesAsync());
         await fixture.WithDatabaseAsync(async context =>
-            Assert.NotNull((await context.Items.IgnoreQueryFilters().SingleAsync(i => i.Id == item.Id)).DeletedAt));
+            Assert.False(await context.Items.IgnoreQueryFilters().AnyAsync(i => i.Id == item.Id)));
+    }
+
+    [Fact]
+    public async Task DeletingAnItemRemovesItsPhotoFiles()
+    {
+        var user = await fixture.CreateUserAsync();
+        var item = await user.CreateItemAsync("To delete", TestUser.Jpeg());
+        var original = Assert.Single(item.Photos).OriginalUrl;
+        using var storage = new HttpClient();
+        Assert.Equal(HttpStatusCode.OK, (await storage.GetAsync(original)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await user.Client.DeleteAsync($"/api/items/{item.Id}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await storage.GetAsync(original)).StatusCode);
     }
 
     [Fact]

@@ -6,8 +6,7 @@ using SugarBags.Infrastructure.Persistence;
 namespace SugarBags.Infrastructure.Catalog;
 
 /// <summary>
-/// The current user's people of the "From" field. The query filters hide everyone else's people
-/// and the deleted items.
+/// The current user's people of the "From" field. The query filters hide everyone else's people.
 /// </summary>
 public sealed class PeopleService(SugarBagsDbContext context) : IPeopleService
 {
@@ -64,20 +63,10 @@ public sealed class PeopleService(SugarBagsDbContext context) : IPeopleService
             return PersonOutcome.InUse;
         }
 
-        // Deleted items lose the connection; nobody sees them. The database refuses the removal if
-        // an item got this person in the meantime.
-        var strategy = context.Database.CreateExecutionStrategy();
+        // The database refuses the removal if an item got this person in the meantime.
         try
         {
-            await strategy.ExecuteAsync(async () =>
-            {
-                await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-                await context.Items.IgnoreQueryFilters()
-                    .Where(i => i.FromPersonId == personId && i.DeletedAt != null)
-                    .ExecuteUpdateAsync(i => i.SetProperty(x => x.FromPersonId, (Guid?)null), cancellationToken);
-                await context.People.Where(p => p.Id == personId).ExecuteDeleteAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-            });
+            await context.People.Where(p => p.Id == personId).ExecuteDeleteAsync(cancellationToken);
         }
         catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.ForeignKeyViolation)
         {

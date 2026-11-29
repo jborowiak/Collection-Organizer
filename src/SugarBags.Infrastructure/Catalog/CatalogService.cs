@@ -204,14 +204,25 @@ public sealed partial class CatalogService(
 
     public async Task<bool> DeleteAsync(Guid itemId, CancellationToken cancellationToken = default)
     {
-        var item = await context.Items.SingleOrDefaultAsync(i => i.Id == itemId, cancellationToken);
+        var item = await context.Items
+            .Include(i => i.Photos)
+            .SingleOrDefaultAsync(i => i.Id == itemId, cancellationToken);
         if (item is null)
         {
             return false;
         }
 
-        item.DeletedAt = DateTimeOffset.UtcNow;
+        var photos = item.Photos.ToList();
+        // The database removes what belongs to the item: photos, embeddings and its places in
+        // earlier checks. The rows first: a left-over file is harmless, a row without its file is not.
+        context.Items.Remove(item);
         await context.SaveChangesAsync(cancellationToken);
+
+        foreach (var photo in photos)
+        {
+            await DeleteFilesAsync(photo);
+        }
+
         return true;
     }
 
@@ -235,10 +246,7 @@ public sealed partial class CatalogService(
         context.ItemPhotos.Remove(photo);
         await context.SaveChangesAsync(cancellationToken);
 
-        await TryDeleteAsync(PhotoContainer.Originals, photo.OriginalBlob);
-        await TryDeleteAsync(PhotoContainer.Normalized, photo.NormalizedBlob);
-        await TryDeleteAsync(PhotoContainer.Thumbnails, photo.ThumbnailBlob);
-        await TryDeleteAsync(PhotoContainer.Keypoints, photo.KeypointsBlob);
+        await DeleteFilesAsync(photo);
         return true;
     }
 
@@ -346,6 +354,14 @@ public sealed partial class CatalogService(
         }
 
         return photo.Id;
+    }
+
+    private async Task DeleteFilesAsync(ItemPhoto photo)
+    {
+        await TryDeleteAsync(PhotoContainer.Originals, photo.OriginalBlob);
+        await TryDeleteAsync(PhotoContainer.Normalized, photo.NormalizedBlob);
+        await TryDeleteAsync(PhotoContainer.Thumbnails, photo.ThumbnailBlob);
+        await TryDeleteAsync(PhotoContainer.Keypoints, photo.KeypointsBlob);
     }
 
     private async Task TryDeleteAsync(PhotoContainer container, string? name)

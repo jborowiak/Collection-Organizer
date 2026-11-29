@@ -16,7 +16,7 @@ The documents in `docs/` are the source of truth:
 - **PostgreSQL 18** (Neon, Frankfurt region). Local development uses the same major version.
 - EF Core with **Npgsql** + **pgvector** (`Pgvector.EntityFrameworkCore`) for the `vector(384)` column. No HNSW index (architecture §8.1) — brute-force cosine search via SQL.
 - **Modular monolith**: `Domain ← Application ← Infrastructure/Vision/Worker ← Api`; `UI ← Web`. Don't add new cross-layer references that invert this.
-- ML/vision behind interfaces: `IImageEmbedder`, `IGeometricVerifier`, `ITextExtractor`. Implementations live in `SugarBags.Vision` / `SugarBags.Infrastructure`.
+- ML/vision behind interfaces: `IImageEmbedder`, `IGeometricVerifier`. Implementations live in `SugarBags.Vision` / `SugarBags.Infrastructure`.
 - **OpenCvSharp4** for image work (not Emgu CV). Prefer OpenCvSharp over ImageSharp.
 - All libraries and models used must allow **commercial use** (NFR-12) — check the license before adding a dependency.
 - Central package management: add new package versions to `Directory.Packages.props`, reference without a version in individual `.csproj` files.

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Product & Technical Requirements |
-| **Version** | 0.7 (draft) |
+| **Version** | 0.8 (draft) |
 | **Status** | For review |
 | **Related** | `02-architecture.md` |
 
@@ -18,6 +18,7 @@
 | 0.5 | FR-50: in the MVP only the owner's account may use the app (owner's decision before plan step 21). |
 | 0.6 | Item details changed at the owner's request: **brand/venue, source and notes removed**; **From** (FR-08) moved into the MVP, chosen from a list of people or typed; the list can be edited (new FR-09). |
 | 0.7 | The list of people is **per user**: each user sees and edits only their own (FR-09). |
+| 0.8 | Removed at the owner's request, kept only as ideas (`ideas.md`): soft delete of items (FR-05), the "copies owned" counter (FR-27) and reading the text on the bag (OCR, FR-33). Deleting an item is permanent. |
 
 ---
 
@@ -61,7 +62,6 @@ The system must therefore be robust to photo conditions **and** sensitive to sma
 
 ### 3.2 Out of scope (MVP) — planned later
 - Native Android app (Phase 2), iOS app (Phase 3).
-- Tracking the number of physical copies owned (spares for trading).
 - Multi-user / sharing / trading features.
 - Offline mode.
 
@@ -82,7 +82,7 @@ Priorities use MoSCoW: **M** = Must, **S** = Should, **C** = Could, **W** = Won'
 | FR-02 | An item can have multiple photos. Each photo **may optionally** be tagged with a side (`Front`, `Back`, `Other`); untagged photos are allowed. | M |
 | FR-03 | Optional metadata fields: country, city, year acquired, tags. | S |
 | FR-04 | The user can edit and delete items, and add or remove photos at any time. | M |
-| FR-05 | Deleting an item is a soft delete (recoverable for 30 days). | C |
+| FR-05 | Deleting an item removes it and its photos permanently, after a confirmation. | M |
 | FR-06 | Photos are stored in original quality plus a generated thumbnail. | M |
 | FR-07 | Items without a photo show a clear placeholder in lists and detail views. | M |
 | FR-08 | Optional field **From**: the person the bag came from (e.g. a friend who brought it from a trip). The user chooses a person from a list or types a new name, which is then added to the list. | S |
@@ -112,13 +112,13 @@ Priorities use MoSCoW: **M** = Must, **S** = Should, **C** = Could, **W** = Won'
 | FR-24 | If no candidate exceeds the minimum threshold, the app states clearly: *"No similar item found in your collection."* | M |
 | FR-25 | The user can open a **side-by-side comparison** (new photo vs. candidate photo) with synchronized zoom. | M |
 | FR-26 | The user decides: **"It's a duplicate — don't add"** or **"It's new — add to collection"**. The system never decides on its own; e.g. whether a different size or material counts as a new item is entirely up to the user. | M |
-| FR-27 | If marked as duplicate, the user can increase a **"copies owned"** counter on the existing item (spares for trading). | W (post-MVP) |
+| FR-27 | *Removed in v0.8* (a "copies owned" counter is an idea only, `ideas.md`). | — |
 | FR-28 | If marked as duplicate, the user can attach the new photo to the existing item (e.g. a better photo, or the first photo of an item that had none). | C |
 | FR-29 | The check may be run with front and back photos; matching uses all photos of every item, tagged or not (best match wins). | S |
 | FR-30 | Each user decision (confirmed duplicate / declined) is logged to improve thresholds and evaluate accuracy. | S |
 | FR-31 | Name similarity contributes to the score (fuzzy matching, typo-tolerant). | M |
 | FR-32 | Items **without photos** take part in the check through name matching only. Such candidates are marked "matched by name only — no photo". | M |
-| FR-33 | Text printed on the bag is read automatically (OCR) and used as an additional matching signal. | C |
+| FR-33 | *Removed in v0.8* (reading the text on the bag is an idea only, `ideas.md`). | — |
 
 ### 4.4 Collection onboarding & data portability
 
@@ -218,8 +218,8 @@ Accuracy must be **measured, not guessed**. Before release:
 |---|---|
 | **0 — Spike (1–2 weeks)** | Prove the algorithm: script that embeds ~200 photos and measures Recall@5 on re-photographed bags. Go/no-go decision. |
 | **1 — MVP (web + PWA)** | CRUD with optional photos, name filter, duplicate check (image embeddings + name), crop tool, sign-in. Installable PWA used on Android. |
-| **1.1 — Accuracy** | Geometric re-ranking, front/back matching, OCR signal, decision logging, threshold tuning. |
-| **2 — Native Android** | Native Android app replacing the PWA; "copies owned" counter (FR-27); browsing by country (FR-17). |
+| **1.1 — Accuracy** | Geometric re-ranking, front/back matching, decision logging, threshold tuning. |
+| **2 — Native Android** | Native Android app replacing the PWA; browsing by country (FR-17). |
 | **3 — iOS & beyond** | iOS app; optional multi-user / public profiles / other collectible types. Import/export (FR-40..42) re-evaluated here. |
 
 ---
@@ -228,7 +228,7 @@ Accuracy must be **measured, not guessed**. Before release:
 
 - **Onboarding happens gradually.** With no bulk import, the duplicate check only knows about bags that have been entered with a photo. Early on, many real duplicates will be invisible to the photo matcher. Two cheap mitigations within the MVP: entering a name lets name-only matching cover items without photos (FR-32), and the "items without photo" filter (FR-16) helps complete the catalogue over time. It's worth tracking the share of items with photos as a simple progress indicator.
 - **Market beyond one user.** The same problem exists for many flat collectibles: beer coasters, matchbox labels, stickers, postcards, tea bag envelopes, stamps, trading cards. A generic "flat collectibles organizer with duplicate check" is a plausible niche product. Keeping the data model multi-tenant (FR-51) and the item type generic keeps this door open at almost no cost. For a multi-user product, bulk import would likely become important again.
-- **Possible monetization later:** free tier with an item limit, paid tier for unlimited items / multiple collections; trade lists ("my spares", based on FR-27) between collectors as a community feature.
+- **Possible monetization later:** free tier with an item limit, paid tier for unlimited items / multiple collections; trade lists ("my spares") between collectors as a community feature.
 - **Keep cost low:** the ML is designed to run on cheap CPU hosting without paid AI APIs for the core feature (see architecture document).
 
 ---
@@ -239,7 +239,7 @@ Resolved questions from v0.1:
 
 | # | Question | Decision |
 |---|---|---|
-| D-1 | Track spare copies as a count on one item? | Not in MVP; yes later (FR-27, Phase 2). |
+| D-1 | Track spare copies as a count on one item? | Not planned; kept as an idea (v0.8). |
 | D-2 | Is "same design, different size/material" one item or two? | Up to the user; the system only suggests (FR-26). |
 | D-3 | Other commonly tracked fields (catalogue numbers, series, manufacturer)? | None known; the metadata in FR-03 is sufficient. Free-form tags cover edge cases. |
 | D-4 | Is a PWA good enough for Android? | Yes for MVP; native Android app later (Phase 2). |

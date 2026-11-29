@@ -11,7 +11,7 @@ namespace SugarBags.Infrastructure.DuplicateDetection;
 /// <summary>
 /// The shortlist from the database: nearest photos by cosine distance (brute force, no vector
 /// index, architecture §8.1) and most similar names by trigrams. The SQL is not covered by the
-/// query filters, so every statement restricts itself to the current user's undeleted items.
+/// query filters, so every statement restricts itself to the current user's items.
 /// Use one instance per check.
 /// </summary>
 public sealed partial class SqlCandidateRetriever(
@@ -88,7 +88,7 @@ public sealed partial class SqlCandidateRetriever(
                 JOIN "ItemPhotos" p ON p."Id" = e."PhotoId"
                 JOIN "Items" i ON i."Id" = p."ItemId"
                 JOIN "Collections" c ON c."Id" = i."CollectionId"
-                WHERE c."OwnerId" = {user} AND i."DeletedAt" IS NULL AND e."ModelVersion" = {embedder.ModelVersion}
+                WHERE c."OwnerId" = {user} AND e."ModelVersion" = {embedder.ModelVersion}
                 GROUP BY p."ItemId"
                 ORDER BY "Similarity" DESC
                 LIMIT {count}
@@ -105,30 +105,27 @@ public sealed partial class SqlCandidateRetriever(
                 JOIN "ItemPhotos" p ON p."Id" = e."PhotoId"
                 JOIN "Items" i ON i."Id" = p."ItemId"
                 JOIN "Collections" c ON c."Id" = i."CollectionId"
-                WHERE c."OwnerId" = {user} AND i."DeletedAt" IS NULL AND e."ModelVersion" = {embedder.ModelVersion}
+                WHERE c."OwnerId" = {user} AND e."ModelVersion" = {embedder.ModelVersion}
                     AND i."Id" = ANY({items})
                 GROUP BY p."ItemId"
                 """)
             .ToListAsync(cancellationToken);
 
     /// <summary>
-    /// The most similar names, or texts read from photos (none yet). The "%" operator lets the
-    /// trigram indexes do the work; it drops similarities below 0.3, which is less than the lowest
-    /// score a name-only match is shown with.
+    /// The most similar names. The "%" operator lets the trigram index do the work; it drops
+    /// similarities below 0.3, which is less than the lowest score a name-only match is shown with.
     /// </summary>
     private async Task<Dictionary<Guid, double>> SimilarNamesAsync(
         Guid user, string name, int count, CancellationToken cancellationToken)
     {
         var rows = await context.Database.SqlQuery<SimilarityRow>($"""
-                SELECT i."Id" AS "ItemId", CAST(GREATEST(
-                    similarity(lower(immutable_unaccent(i."Name")), lower(immutable_unaccent({name}))),
-                    COALESCE(similarity(lower(immutable_unaccent(i."OcrText")), lower(immutable_unaccent({name}))), 0)
-                    ) AS double precision) AS "Similarity"
+                SELECT i."Id" AS "ItemId", CAST(
+                    similarity(lower(immutable_unaccent(i."Name")), lower(immutable_unaccent({name})))
+                    AS double precision) AS "Similarity"
                 FROM "Items" i
                 JOIN "Collections" c ON c."Id" = i."CollectionId"
-                WHERE c."OwnerId" = {user} AND i."DeletedAt" IS NULL
-                    AND (lower(immutable_unaccent(i."Name")) % lower(immutable_unaccent({name}))
-                        OR lower(immutable_unaccent(i."OcrText")) % lower(immutable_unaccent({name})))
+                WHERE c."OwnerId" = {user}
+                    AND lower(immutable_unaccent(i."Name")) % lower(immutable_unaccent({name}))
                 ORDER BY "Similarity" DESC, i."Id"
                 LIMIT {count}
                 """)
@@ -139,13 +136,12 @@ public sealed partial class SqlCandidateRetriever(
     private async Task<List<SimilarityRow>> NameSimilarityAsync(
         Guid user, string name, Guid[] items, CancellationToken cancellationToken) =>
         await context.Database.SqlQuery<SimilarityRow>($"""
-                SELECT i."Id" AS "ItemId", CAST(GREATEST(
-                    similarity(lower(immutable_unaccent(i."Name")), lower(immutable_unaccent({name}))),
-                    COALESCE(similarity(lower(immutable_unaccent(i."OcrText")), lower(immutable_unaccent({name}))), 0)
-                    ) AS double precision) AS "Similarity"
+                SELECT i."Id" AS "ItemId", CAST(
+                    similarity(lower(immutable_unaccent(i."Name")), lower(immutable_unaccent({name})))
+                    AS double precision) AS "Similarity"
                 FROM "Items" i
                 JOIN "Collections" c ON c."Id" = i."CollectionId"
-                WHERE c."OwnerId" = {user} AND i."DeletedAt" IS NULL AND i."Id" = ANY({items})
+                WHERE c."OwnerId" = {user} AND i."Id" = ANY({items})
                 """)
             .ToListAsync(cancellationToken);
 

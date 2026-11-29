@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.26 (draft) |
+| **Version** | 0.27 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -37,6 +37,7 @@
 | 0.24 | `04-v2-plan.md` replaced by the short list `ideas.md`; reference in §8.3 updated. |
 | 0.25 | Requirements v0.6: `ITEM.Brand`, `Source`, `Notes` removed (their data is dropped by the migration); new table `PERSON` (id and name) and `ITEM.FromPersonId`; people endpoints (§6, §7). |
 | 0.26 | People belong to a user: `PERSON.OwnerId`, ownership filter, names unique per user (§6). |
+| 0.27 | Requirements v0.8: `ITEM.DeletedAt`, `CopiesOwned` and `OcrText` removed; deleting an item is permanent and removes its files. Text recognition (OCR) is no longer planned: wherever this document still mentions it, it describes an idea only. |
 
 ---
 
@@ -115,7 +116,7 @@ flowchart LR
 - Run via **ONNX Runtime in .NET** (model exported to ONNX; community exports exist on Hugging Face, or export with `optimum`). CPU inference is roughly 100–300 ms per image — fine for this use case.
 - Preprocessing: resize/center to 224×224, ImageNet mean/std normalization; take the CLS token, **L2-normalize**.
 - Search: cosine similarity, top 50, across **all photos of every item**, whether or not they are tagged with a side (best match per item wins). At 10k items × 4 rotations × 2 photos ≈ 80k vectors × 384 floats ≈ 120 MB — can be brute-forced in milliseconds; a vector index (pgvector HNSW) is only an optimization. **The MVP does not create one**: it is not needed at this size, and the index would use extra storage on the 0.5 GB Neon Free limit (§8.1).
-- In parallel: **fuzzy name search** (PostgreSQL `pg_trgm` trigram similarity + `unaccent`) on the entered name and on OCR text (later).
+- In parallel: **fuzzy name search** (PostgreSQL `pg_trgm` trigram similarity + `unaccent`) on the entered name.
 
 #### Stage 2 — Geometric verification (re-ranking)
 - For each shortlisted candidate: **SIFT** keypoints (patent expired 2020, in OpenCV main) → k-NN matching with Lowe's ratio test (0.75) → `FindHomography` with RANSAC → **number of inliers**.
@@ -482,11 +483,8 @@ erDiagram
         string City
         string Tags
         int YearAcquired
-        int CopiesOwned "post-MVP, default 1"
         uuid FromPersonId FK "nullable"
-        string OcrText
         datetime CreatedAt
-        datetime DeletedAt
     }
     ITEM_PHOTO {
         uuid Id PK
@@ -535,13 +533,13 @@ Design notes:
 - **`ItemType` on Collection** — keeps the door open for coasters, labels, etc.
 - **Photos are optional:** an `ITEM` may have zero `ITEM_PHOTO` rows. Thumbnails in lists come from the first photo, or a placeholder (FR-07). A computed/indexed "has photo" flag (or `EXISTS` subquery) supports the "items without photo" filter (FR-16).
 - **`Side` is nullable**; the matcher ignores it and compares against all photos. It is used only for display order (front first).
-- **`CopiesOwned`** is created now with default 1 so no migration is needed later, but it is not exposed in the MVP UI (FR-27, post-MVP).
 - **`PHash`** — cheap exact-duplicate guard (same file uploaded twice); would also help if bulk import is ever added.
 - **`CHECK_CANDIDATE`** gets a `MatchMode` value (`Visual` / `NameOnly`) so name-only suggestions can be labelled and evaluated separately.
-- **`PERSON`** is a name in a user's list for the "From" field (FR-08, FR-09); besides id and name it holds only the owner. The ownership filter hides other users' people. Names are unique per owner, ignoring upper and lower case (index on `(OwnerId, lower("Name"))`). Saving an item with a new name adds the person. An item's person cannot be removed from under it (restrict); deleted items do not count, and lose the connection when the person is removed.
+- **`PERSON`** is a name in a user's list for the "From" field (FR-08, FR-09); besides id and name it holds only the owner. The ownership filter hides other users' people. Names are unique per owner, ignoring upper and lower case (index on `(OwnerId, lower("Name"))`). Saving an item with a new name adds the person. An item's person cannot be removed from under it (restrict).
 - **`Corners`** keeps the four corners a user set (as shares of the upright photo), so that a photo can be indexed again with them. `CreatedAt` orders an item's photos.
-- **Query filters:** every query sees only the current user's data and no soft-deleted items. Background work without a user switches them off explicitly. Writes are not filtered, so the code that writes checks ownership.
-- Indexes: GIN trigram on `ITEM.Name` and `ITEM.OcrText` with `unaccent`, built on `lower(immutable_unaccent(column))` (a wrapper, because `unaccent()` cannot be used in an index); searches must use the same expression. An HNSW index on `PHOTO_EMBEDDING.Embedding` (cosine) is **optional and omitted in the MVP**: a plain scan over ~80k vectors takes milliseconds, and the index would consume scarce storage on the free database tier (§8.1). Add it only if the search gets slow or the database moves to Azure.
+- **Query filters:** every query sees only the current user's data. Background work without a user switches the filter off explicitly. Writes are not filtered, so the code that writes checks ownership.
+- **Deleting is permanent:** removing an item removes its photos, embeddings and places in earlier checks (database cascade) and then its files in storage. The check itself stays.
+- Indexes: GIN trigram on `ITEM.Name` with `unaccent`, built on `lower(immutable_unaccent(column))` (a wrapper, because `unaccent()` cannot be used in an index); searches must use the same expression. An HNSW index on `PHOTO_EMBEDDING.Embedding` (cosine) is **optional and omitted in the MVP**: a plain scan over ~80k vectors takes milliseconds, and the index would consume scarce storage on the free database tier (§8.1). Add it only if the search gets slow or the database moves to Azure.
 
 ---
 
@@ -553,7 +551,7 @@ Design notes:
 | GET | `/api/items/{id}` | Item detail |
 | POST | `/api/items` | Create item; photo optional, or reuse via `checkId` |
 | PUT | `/api/items/{id}` | Update |
-| DELETE | `/api/items/{id}` | Soft delete |
+| DELETE | `/api/items/{id}` | Delete permanently, with its photos |
 | POST | `/api/items/{id}/photos` | Add photo at any time (`side` optional) |
 | DELETE | `/api/photos/{id}` | Remove photo |
 | POST | `/api/images/detect-corners` | Suggest crop corners for the UI (form: `photo`; returns `found` and eight shares) |
@@ -732,8 +730,8 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 3. Duplicate check endpoint using the spike code, including the name-only mode (§2.4); background indexing worker.
 4. Blazor PWA: grid with placeholders, name filter and "without photo" filter, add-item flow (photo optional, with the "front side first" hint) and crop tool, candidate list, side-by-side compare. Verify it installs and the camera works on Android.
 5. Auth (Entra External ID), deployment pipeline (GitHub Actions builds and pushes the image to ghcr.io, then deploys to Container Apps), and the nightly `pg_dump` backup job (test a restore once).
-6. Phase 1.1: decision logging, threshold tuning, OCR.
-7. Phase 2: native Android app (MAUI Blazor Hybrid), "copies owned" counter, browsing by country (FR-17: country filter and country list with counts in the API; consistent country names).
+6. Phase 1.1: decision logging, threshold tuning.
+7. Phase 2: native Android app (MAUI Blazor Hybrid), browsing by country (FR-17: country filter and country list with counts in the API; consistent country names).
 8. Phase 3: iOS app; re-evaluate import/export.
 
 **Tip:** put both documents in `/docs` and add a `CLAUDE.md` at the repo root that points to them, states the conventions (C#, .NET 10, Minimal APIs, EF Core, modular monolith), and says "the duplicate detection pipeline is specified in docs/02-architecture.md §2". Claude Code reads `CLAUDE.md` automatically at the start of each session.

@@ -7,8 +7,7 @@ using SugarBags.Infrastructure.Persistence;
 namespace SugarBags.Infrastructure.Indexing;
 
 /// <summary>
-/// Indexing runs for all users, including photos of soft-deleted items (which can be restored),
-/// so every query here switches the query filters off.
+/// Indexing runs for all users, so every query here switches the query filters off.
 /// </summary>
 public sealed class PhotoIndexStore(SugarBagsDbContext context, KeypointCache keypoints) : IPhotoIndexStore
 {

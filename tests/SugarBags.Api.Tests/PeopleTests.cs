@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
 using SugarBags.Application.Catalog;
 
 namespace SugarBags.Api.Tests;
@@ -108,7 +107,7 @@ public sealed class PeopleTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task A_person_is_removed_only_without_items_and_deleted_items_do_not_count()
+    public async Task A_person_is_removed_only_when_no_item_is_connected()
     {
         var user = await fixture.CreateUserAsync();
         var name = Unique("Ewa");
@@ -125,11 +124,6 @@ public sealed class PeopleTests(ApiFixture fixture)
 
         Assert.Null(await FindAsync(user, name));
         Assert.Equal(HttpStatusCode.NotFound, (await user.Client.DeleteAsync(url)).StatusCode);
-        await fixture.WithDatabaseAsync(async context =>
-        {
-            var row = await context.Items.IgnoreQueryFilters().SingleAsync(i => i.Id == item.Id);
-            Assert.Null(row.FromPersonId);
-        });
     }
 
     [Fact]

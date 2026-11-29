@@ -6,17 +6,15 @@ using SugarBags.Domain;
 namespace SugarBags.Infrastructure.Persistence;
 
 /// <summary>
-/// The data model of architecture §6. Every query sees only the current user's data and no
-/// soft-deleted items; background work that has no user uses <c>IgnoreQueryFilters</c>.
+/// The data model of architecture §6. Every query sees only the current user's data;
+/// background work that has no user uses <c>IgnoreQueryFilters</c>.
 /// Writes are not filtered: the caller checks that it owns what it writes to.
 /// </summary>
 public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> options, ICurrentUser currentUser)
     : DbContext(options)
 {
-    /// <summary>Names of the query filters, to switch off one of them.</summary>
+    /// <summary>Name of the query filter that limits every query to the current user's data.</summary>
     public const string OwnershipFilter = "Ownership";
-
-    public const string SoftDeleteFilter = "SoftDelete";
 
     public DbSet<User> Users => Set<User>();
 
@@ -77,12 +75,10 @@ public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> opti
         modelBuilder.Entity<Item>(item =>
         {
             item.Property(i => i.Name).HasMaxLength(Item.NameMaxLength);
-            item.Property(i => i.CopiesOwned).HasDefaultValue(1).HasSentinel(1);
             item.HasOne(i => i.Collection).WithMany(c => c.Items).HasForeignKey(i => i.CollectionId);
             item.HasIndex(i => new { i.CollectionId, i.CreatedAt });
             item.HasOne(i => i.From).WithMany().HasForeignKey(i => i.FromPersonId).OnDelete(DeleteBehavior.Restrict);
             item.HasQueryFilter(OwnershipFilter, i => i.Collection!.OwnerId == CurrentUserId);
-            item.HasQueryFilter(SoftDeleteFilter, i => i.DeletedAt == null);
         });
 
         modelBuilder.Entity<ItemPhoto>(photo =>
@@ -91,7 +87,6 @@ public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> opti
             photo.Property(p => p.IndexStatus).HasConversion<string>().HasMaxLength(16);
             photo.HasOne(p => p.Item).WithMany(i => i.Photos).HasForeignKey(p => p.ItemId);
             photo.HasQueryFilter(OwnershipFilter, p => p.Item!.Collection!.OwnerId == CurrentUserId);
-            photo.HasQueryFilter(SoftDeleteFilter, p => p.Item!.DeletedAt == null);
         });
 
         modelBuilder.Entity<PhotoEmbedding>(embedding =>
@@ -105,7 +100,6 @@ public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> opti
             embedding.HasOne(e => e.Photo).WithMany(p => p.Embeddings).HasForeignKey(e => e.PhotoId);
             embedding.HasIndex(e => new { e.PhotoId, e.ModelVersion, e.RotationDeg }).IsUnique();
             embedding.HasQueryFilter(OwnershipFilter, e => e.Photo!.Item!.Collection!.OwnerId == CurrentUserId);
-            embedding.HasQueryFilter(SoftDeleteFilter, e => e.Photo!.Item!.DeletedAt == null);
         });
 
         modelBuilder.Entity<DuplicateCheck>(check =>
@@ -125,7 +119,6 @@ public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> opti
             candidate.HasOne(c => c.Check).WithMany(c => c.Candidates).HasForeignKey(c => c.CheckId);
             candidate.HasOne(c => c.Item).WithMany().HasForeignKey(c => c.ItemId);
             candidate.HasQueryFilter(OwnershipFilter, c => c.Check!.Collection!.OwnerId == CurrentUserId);
-            candidate.HasQueryFilter(SoftDeleteFilter, c => c.Item!.DeletedAt == null);
         });
     }
 }

@@ -1,8 +1,8 @@
 namespace SugarBags.Application.Catalog;
 
 /// <summary>
-/// Managing and browsing the current user's collection. Items and photos of other users, and
-/// deleted items, do not exist as far as this service is concerned.
+/// Managing and browsing the current user's collection. Items and photos of other users do not
+/// exist as far as this service is concerned.
 /// </summary>
 public interface ICatalogService
 {
@@ -22,7 +22,7 @@ public interface ICatalogService
     /// <returns>False when there is no such item.</returns>
     Task<bool> UpdateAsync(Guid itemId, ItemInput input, CancellationToken cancellationToken = default);
 
-    /// <summary>Soft delete: the item and its photos stay stored.</summary>
+    /// <summary>Removes the item, its photos and their files for good.</summary>
     /// <returns>False when there is no such item.</returns>
     Task<bool> DeleteAsync(Guid itemId, CancellationToken cancellationToken = default);
 

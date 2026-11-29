@@ -28,6 +28,6 @@ public interface IPeopleService
     /// <param name="name">Must have passed <see cref="CatalogValidation.CheckPersonName"/>.</param>
     Task<PersonOutcome> RenameAsync(Guid personId, string name, CancellationToken cancellationToken = default);
 
-    /// <summary>Removes a person that no item is connected to (deleted items do not count).</summary>
+    /// <summary>Removes a person that no item is connected to.</summary>
     Task<PersonOutcome> DeleteAsync(Guid personId, CancellationToken cancellationToken = default);
 }
