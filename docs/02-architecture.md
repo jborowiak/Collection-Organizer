@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.23 (draft) |
+| **Version** | 0.24 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -34,6 +34,7 @@
 | 0.21 | Infrastructure as code written (plan step 22). Deployment decisions recorded (new §8.3, ADR-11, ADR-12): backups go to an **Azure Files share**, not Blob Storage; **Container Apps secrets** instead of Key Vault; one replica with startup migrations; managed identity for storage; local Docker development; Static Web App in East US 2. Photos have no backup yet; no telemetry is sent yet. |
 | 0.22 | Container image and CI/CD implemented (plan step 24): headless OpenCV package for Linux, image details and measurements in the container written down (§8.2). |
 | 0.23 | Open points moved from the MVP plan to the new `04-v2-plan.md`; reference in §8.3 updated. |
+| 0.24 | `04-v2-plan.md` replaced by the short list `ideas.md`; reference in §8.3 updated. |
 
 ---
 
@@ -664,7 +665,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 - **Size:** 2 processors and 4 GiB, since a duplicate check uses all processors it gets (§5.3). Still within the free monthly grant when the app is used now and then (estimate: about 25 hours of running time a month).
 - **No stored secrets except the database:** the API reaches Blob Storage and queues with its **managed identity** (roles *Storage Blob Data Contributor*, which includes signing read addresses, and *Storage Queue Data Contributor*). The two database strings are **Container Apps secrets**, typed in by the owner; there is no Key Vault.
 - **Two database strings:** the API uses Neon's **pooled** address in the .NET format; `pg_dump` needs the **direct** address as a URL.
-- **Backup:** the job `sugarbags-backup` runs `pg_dump --format=custom` every night at 02:00 UTC, writes to the **Azure Files share** `backups` (the standard PostgreSQL image cannot upload to Blob Storage, but can write to a mounted share), checks the file, and then deletes dumps older than 30 days. Mounting the share needs the storage account key, which only the Container Apps environment holds. **Photos are not in the backup** (see `04-v2-plan.md`, section 1).
+- **Backup:** the job `sugarbags-backup` runs `pg_dump --format=custom` every night at 02:00 UTC, writes to the **Azure Files share** `backups` (the standard PostgreSQL image cannot upload to Blob Storage, but can write to a mounted share), checks the file, and then deletes dumps older than 30 days. Mounting the share needs the storage account key, which only the Container Apps environment holds. **Photos are not in the backup** (see `ideas.md`).
 - **Storage rules:** query photos are deleted after 7 days; originals move to the Cool tier after 30.
 - **Probes:** HTTP `/health` once the real image runs; the placeholder image of the first deployment is only checked on its port.
 - **Monitoring:** container logs go to Log Analytics (capped at 1 GB a day). Application Insights exists and its connection string is given to the app, but the app **sends no telemetry to it yet**.

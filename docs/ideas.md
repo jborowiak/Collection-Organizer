@@ -1,0 +1,39 @@
+# Ideas
+
+## Before adding the real collection
+
+- Photo backup (soft delete declined for now: keep the original photos elsewhere)
+- Check the speed on the deployed app (limit: 3 s)
+- Correct bag sometimes hidden under "Weak match"
+- Bag with a photo can be hidden despite an exact name match
+
+## Features
+
+- Native Android app
+- "Copies owned" counter
+- "From" field (who the bag came from)
+- Browse by country (chosen from a list, can be not set)
+- Filter by brand, country, tags
+- Search by photo on the collection page
+- Attach the new photo to an existing bag after "duplicate"
+- Restore deleted bags
+- Choose the photo side when saving after a check
+- Read the text on the bag (OCR)
+- Bulk upload, import and export
+- iOS app
+
+## Improvements
+
+- Better corner detection
+- Compare colours of look-alike bags
+- Tune the match limits from real decisions
+- Better feature matching for glossy or crumpled bags
+- Send app errors and timings to Azure monitoring
+- Automated tests for the screens
+
+## Before inviting other users
+
+- Close open sign-up in Entra
+- Content Security Policy for the web app
+- Publish the Google consent screen and allow the accounts
+- Bigger database, more API instances, separate indexing worker

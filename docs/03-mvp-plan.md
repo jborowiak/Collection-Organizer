@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Document** | MVP implementation plan (step by step) |
-| **Version** | 1.11 ("For later", "After the MVP" and "Version 2" moved to `04-v2-plan.md`; 1.10, step 25: the federated credential uses the subject with owner and repository IDs; 1.9, step 24: `ci.yml` runs on pull requests and other branches and is called by the deploy workflows on `main`; headless OpenCV package; health probes added in step 26; 1.8, step 22: step 23 uses `infra/README.md` as written there, separate database strings for API and backup; photo backup and telemetry added to "For later"; 1.7, step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
-| **Related** | `01-requirements.md` (v0.5), `02-architecture.md` (v0.23), `04-v2-plan.md` (v0.1) |
+| **Version** | 1.12 (`04-v2-plan.md` replaced by the short list `ideas.md`; 1.11, "For later", "After the MVP" and "Version 2" moved to `04-v2-plan.md`; 1.10, step 25: the federated credential uses the subject with owner and repository IDs; 1.9, step 24: `ci.yml` runs on pull requests and other branches and is called by the deploy workflows on `main`; headless OpenCV package; health probes added in step 26; 1.8, step 22: step 23 uses `infra/README.md` as written there, separate database strings for API and backup; photo backup and telemetry added to "For later"; 1.7, step 21: only listed accounts may use the app, settings added to steps 22, 23 and 26; 1.6, "Version 2" section: "From" field and browsing by country added; 1.5, "For later": changes needed for many users; 1.4, step 8: go decision recorded, "For later" section added; 1.3, step 6: `--corners` option for hand-marked corners; 1.2: corner detection by colour separation instead of edges, see architecture §2.2) |
+| **Related** | `01-requirements.md` (v0.5), `02-architecture.md` (v0.24) |
 | **Location in repo** | `docs/03-mvp-plan.md` |
 
 ---
@@ -666,4 +666,4 @@ Follow [`infra/README.md`](../infra/README.md) from top to bottom, in one **Powe
 
 ## After the MVP
 
-Version 2, requirements the MVP does not cover, known weak points and the limits for many users are in [`04-v2-plan.md`](04-v2-plan.md). **Read its section 1 before adding the real collection (step 26).**
+Later features, known weak points and things to do before inviting others are listed in [`ideas.md`](ideas.md). **Read "Before adding the real collection" there before step 26.**
