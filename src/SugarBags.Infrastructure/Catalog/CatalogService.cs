@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using SugarBags.Application.Catalog;
+using SugarBags.Application.Identity;
 using SugarBags.Application.Indexing;
 using SugarBags.Application.Storage;
 using SugarBags.Domain;
@@ -14,7 +15,11 @@ namespace SugarBags.Infrastructure.Catalog;
 /// is what keeps users apart; writes start from such a read.
 /// </summary>
 public sealed partial class CatalogService(
-    SugarBagsDbContext context, IPhotoStorage storage, IIndexQueue queue, ILogger<CatalogService> logger)
+    SugarBagsDbContext context,
+    ICurrentUser currentUser,
+    IPhotoStorage storage,
+    IIndexQueue queue,
+    ILogger<CatalogService> logger)
     : ICatalogService
 {
     private const string LikeEscape = "\\";
@@ -248,7 +253,7 @@ public sealed partial class CatalogService(
     }
 
     /// <summary>
-    /// The person with this name, ignoring upper and lower case, added when there is none; null
+    /// The current user's person with this name, ignoring upper and lower case, added when there is none; null
     /// for no name. Call it while nothing else waits to be saved.
     /// </summary>
     private async Task<Guid?> PersonIdAsync(string? name, CancellationToken cancellationToken)
@@ -268,7 +273,7 @@ public sealed partial class CatalogService(
             return existing;
         }
 
-        var person = new Person { Name = wanted };
+        var person = new Person { OwnerId = currentUser.UserId, Name = wanted };
         context.People.Add(person);
         try
         {

@@ -16,8 +16,9 @@ public enum PersonOutcome
 }
 
 /// <summary>
-/// The people of the "From" field (FR-09). New ones come into being when an item is saved with a
-/// name that is not in the list yet.
+/// The current user's people of the "From" field (FR-09); other users' people do not exist as far
+/// as this service is concerned. New ones come into being when an item is saved with a name that
+/// is not in the list yet.
 /// </summary>
 public interface IPeopleService
 {

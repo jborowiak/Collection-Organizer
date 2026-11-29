@@ -6,7 +6,6 @@ using SugarBags.Application.Catalog;
 namespace SugarBags.Api.Tests;
 
 /// <summary>The "From" field of items and the list of people behind it (FR-08, FR-09).</summary>
-/// <remarks>People are shared by all users, so every test uses names of its own.</remarks>
 [Collection(ApiCollection.Name)]
 public sealed class PeopleTests(ApiFixture fixture)
 {
@@ -134,15 +133,33 @@ public sealed class PeopleTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task A_person_used_by_another_user_cannot_be_removed()
+    public async Task Users_see_and_change_only_their_own_people()
     {
-        var owner = await fixture.CreateUserAsync();
-        var other = await fixture.CreateUserAsync();
-        var name = Unique("Shared");
-        await CreateFromAsync(owner, "Bag", name);
-        var person = (await FindAsync(other, name))!;
+        var alice = await fixture.CreateUserAsync();
+        var bob = await fixture.CreateUserAsync();
+        var name = Unique("Common");
+        await CreateFromAsync(alice, "Alice's bag", name);
+        var hers = (await FindAsync(alice, name))!;
+        var url = $"/api/people/{hers.Id}";
 
-        Assert.Equal(HttpStatusCode.Conflict, (await other.Client.DeleteAsync($"/api/people/{person.Id}")).StatusCode);
+        Assert.Empty(await bob.GetAsync<PersonSummary[]>("/api/people"));
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await bob.Client.PutAsJsonAsync(url, new { name = "Taken over" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await bob.Client.DeleteAsync(url)).StatusCode);
+
+        // The same name in Bob's list is a person of his own.
+        await CreateFromAsync(bob, "Bob's bag", name.ToUpperInvariant());
+        var his = Assert.Single(await bob.GetAsync<PersonSummary[]>("/api/people"));
+        Assert.NotEqual(hers.Id, his.Id);
+        Assert.Equal((name.ToUpperInvariant(), 1), (his.Name, his.ItemCount));
+        var after = Assert.Single(await alice.GetAsync<PersonSummary[]>("/api/people"));
+        Assert.Equal((hers.Id, name, 1), (after.Id, after.Name, after.ItemCount));
+
+        // Bob may rename his own to a name only Alice has.
+        var onlyHers = Unique("Only Alice");
+        await CreateFromAsync(alice, "Another", onlyHers);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await bob.Client.PutAsJsonAsync($"/api/people/{his.Id}", new { name = onlyHers })).StatusCode);
     }
 
     [Fact]

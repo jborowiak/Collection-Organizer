@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.25 (draft) |
+| **Version** | 0.26 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -36,6 +36,7 @@
 | 0.23 | Open points moved from the MVP plan to the new `04-v2-plan.md`; reference in §8.3 updated. |
 | 0.24 | `04-v2-plan.md` replaced by the short list `ideas.md`; reference in §8.3 updated. |
 | 0.25 | Requirements v0.6: `ITEM.Brand`, `Source`, `Notes` removed (their data is dropped by the migration); new table `PERSON` (id and name) and `ITEM.FromPersonId`; people endpoints (§6, §7). |
+| 0.26 | People belong to a user: `PERSON.OwnerId`, ownership filter, names unique per user (§6). |
 
 ---
 
@@ -448,6 +449,7 @@ An item without a photo is a plain database row: no blob, no queue message, and 
 erDiagram
     USER ||--o{ COLLECTION : owns
     COLLECTION ||--o{ ITEM : contains
+    USER ||--o{ PERSON : knows
     PERSON |o--o{ ITEM : "gave"
     ITEM ||--o{ ITEM_PHOTO : has
     ITEM_PHOTO ||--o{ PHOTO_EMBEDDING : has
@@ -468,7 +470,8 @@ erDiagram
     }
     PERSON {
         uuid Id PK
-        string Name "unique, ignoring case"
+        uuid OwnerId FK
+        string Name "unique per owner, ignoring case"
     }
     ITEM {
         uuid Id PK
@@ -535,7 +538,7 @@ Design notes:
 - **`CopiesOwned`** is created now with default 1 so no migration is needed later, but it is not exposed in the MVP UI (FR-27, post-MVP).
 - **`PHash`** — cheap exact-duplicate guard (same file uploaded twice); would also help if bulk import is ever added.
 - **`CHECK_CANDIDATE`** gets a `MatchMode` value (`Visual` / `NameOnly`) so name-only suggestions can be labelled and evaluated separately.
-- **`PERSON`** holds only an id and a name (FR-08, FR-09), as the owner asked. It has **no owner column**, so all users share one list; this must change before other people use the app. Names are unique ignoring upper and lower case (index on `lower("Name")`). Saving an item with a new name adds the person. An item's person cannot be removed from under it (restrict); deleted items do not count, and lose the connection when the person is removed.
+- **`PERSON`** is a name in a user's list for the "From" field (FR-08, FR-09); besides id and name it holds only the owner. The ownership filter hides other users' people. Names are unique per owner, ignoring upper and lower case (index on `(OwnerId, lower("Name"))`). Saving an item with a new name adds the person. An item's person cannot be removed from under it (restrict); deleted items do not count, and lose the connection when the person is removed.
 - **`Corners`** keeps the four corners a user set (as shares of the upright photo), so that a photo can be indexed again with them. `CreatedAt` orders an item's photos.
 - **Query filters:** every query sees only the current user's data and no soft-deleted items. Background work without a user switches them off explicitly. Writes are not filtered, so the code that writes checks ownership.
 - Indexes: GIN trigram on `ITEM.Name` and `ITEM.OcrText` with `unaccent`, built on `lower(immutable_unaccent(column))` (a wrapper, because `unaccent()` cannot be used in an index); searches must use the same expression. An HNSW index on `PHOTO_EMBEDDING.Embedding` (cosine) is **optional and omitted in the MVP**: a plain scan over ~80k vectors takes milliseconds, and the index would consume scarce storage on the free database tier (§8.1). Add it only if the search gets slow or the database moves to Azure.

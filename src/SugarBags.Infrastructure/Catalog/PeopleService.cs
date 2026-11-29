@@ -6,19 +6,17 @@ using SugarBags.Infrastructure.Persistence;
 namespace SugarBags.Infrastructure.Catalog;
 
 /// <summary>
-/// The people of the "From" field. The table holds only ids and names, so it is not divided by
-/// user: whether a person is in use counts every user's items.
+/// The current user's people of the "From" field. The query filters hide everyone else's people
+/// and the deleted items.
 /// </summary>
 public sealed class PeopleService(SugarBagsDbContext context) : IPeopleService
 {
     public async Task<IReadOnlyList<PersonSummary>> ListAsync(CancellationToken cancellationToken = default)
     {
-        // Every user's items, without the deleted ones.
-        var items = context.Items.IgnoreQueryFilters([SugarBagsDbContext.OwnershipFilter]);
         return await context.People
             .OrderBy(p => SugarBagsDbContext.ImmutableUnaccent(p.Name).ToLower())
             .ThenBy(p => p.Id)
-            .Select(p => new PersonSummary(p.Id, p.Name, items.Count(i => i.FromPersonId == p.Id)))
+            .Select(p => new PersonSummary(p.Id, p.Name, context.Items.Count(i => i.FromPersonId == p.Id)))
             .ToListAsync(cancellationToken);
     }
 
@@ -61,8 +59,7 @@ public sealed class PeopleService(SugarBagsDbContext context) : IPeopleService
             return PersonOutcome.NotFound;
         }
 
-        var allItems = context.Items.IgnoreQueryFilters([SugarBagsDbContext.OwnershipFilter]);
-        if (await allItems.AnyAsync(i => i.FromPersonId == personId, cancellationToken))
+        if (await context.Items.AnyAsync(i => i.FromPersonId == personId, cancellationToken))
         {
             return PersonOutcome.InUse;
         }

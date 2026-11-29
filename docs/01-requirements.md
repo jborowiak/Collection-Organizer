@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Product & Technical Requirements |
-| **Version** | 0.6 (draft) |
+| **Version** | 0.7 (draft) |
 | **Status** | For review |
 | **Related** | `02-architecture.md` |
 
@@ -17,6 +17,7 @@
 | 0.4 | For Phase 2: new optional field **From** (the person a bag came from, FR-08) and **browsing by country** (FR-17), later by other properties; the country stays optional, and items without one form their own group. Country and description were already optional properties (FR-01, FR-03) and are part of the MVP. |
 | 0.5 | FR-50: in the MVP only the owner's account may use the app (owner's decision before plan step 21). |
 | 0.6 | Item details changed at the owner's request: **brand/venue, source and notes removed**; **From** (FR-08) moved into the MVP, chosen from a list of people or typed; the list can be edited (new FR-09). |
+| 0.7 | The list of people is **per user**: each user sees and edits only their own (FR-09). |
 
 ---
 
@@ -85,7 +86,7 @@ Priorities use MoSCoW: **M** = Must, **S** = Should, **C** = Could, **W** = Won'
 | FR-06 | Photos are stored in original quality plus a generated thumbnail. | M |
 | FR-07 | Items without a photo show a clear placeholder in lists and detail views. | M |
 | FR-08 | Optional field **From**: the person the bag came from (e.g. a friend who brought it from a trip). The user chooses a person from a list or types a new name, which is then added to the list. | S |
-| FR-09 | The list of people has its own page: a name can be changed (it changes on all their items), and a person can be removed when no item is connected to them. A person is only a name. | S |
+| FR-09 | The list of people has its own page: a name can be changed (it changes on all their items), and a person can be removed when no item is connected to them. Each user has their own list and sees no one else's. A person is only a name. | S |
 
 ### 4.2 Browsing & filtering
 

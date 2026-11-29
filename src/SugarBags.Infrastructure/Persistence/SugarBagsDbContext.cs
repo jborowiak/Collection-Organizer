@@ -60,9 +60,13 @@ public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> opti
             user.HasIndex(u => u.ExternalId).IsUnique();
         });
 
-        // Only ids and names, shared by all users. A unique index on lower("Name") comes with the
-        // migration. An item's person cannot be removed from under it.
-        modelBuilder.Entity<Person>(person => person.Property(p => p.Name).HasMaxLength(Person.NameMaxLength));
+        // A unique index on ("OwnerId", lower("Name")) comes with the migration.
+        modelBuilder.Entity<Person>(person =>
+        {
+            person.Property(p => p.Name).HasMaxLength(Person.NameMaxLength);
+            person.HasOne(p => p.Owner).WithMany().HasForeignKey(p => p.OwnerId);
+            person.HasQueryFilter(OwnershipFilter, p => p.OwnerId == CurrentUserId);
+        });
 
         modelBuilder.Entity<Collection>(collection =>
         {
