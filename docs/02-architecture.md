@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.28 (draft) |
+| **Version** | 0.29 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -39,6 +39,7 @@
 | 0.26 | People belong to a user: `PERSON.OwnerId`, ownership filter, names unique per user (§6). |
 | 0.27 | Requirements v0.8: `ITEM.DeletedAt`, `CopiesOwned` and `OcrText` removed; deleting an item is permanent and removes its files. Text recognition (OCR) is no longer planned: wherever this document still mentions it, it describes an idea only. |
 | 0.28 | Staying signed in (§3.1): the sign-in is kept in `localStorage`, and the web app starts signing in by itself. |
+| 0.29 | Several photos for a new item (§4.1). |
 
 ---
 
@@ -281,6 +282,7 @@ flowchart TB
 - The check sends the **original photo with the corners**, so the server skips its own corner detection (about 0.7 s per check locally instead of 1–2.5 s). Corners found on the small copy can differ slightly from the server's own; on four test bags the correct bag got the same level either way, a look-alike sometimes one level different.
 - Both decision buttons record the decision at once (FR-30), so a "new" decision is kept even if the details are never saved. Saving after a check sends only `checkId`; saving without a check sends the photo and corners. The comparison shows cut-outs on both sides with linked zoom (`zoom.js`, `link`); a candidate without a photo shows its placeholder and details.
 - Creating an item from a check cannot set the photo's side yet (the API takes `side` only with an uploaded photo); the side can be set when adding further photos.
+- **Several photos:** the check uses only the first photo. Further photos are added on the details step (each cropped the same way) and uploaded one by one with `POST /api/items/{id}/photos` after the item is saved; they have no side. If one fails, the item stays saved and the page offers to try the remaining photos again, so the item is not created twice.
 
 *Alternative considered:* React/Next.js + React Native — larger ecosystem and more polished mobile UI, but two languages and two UI codebases. Choose this only if UI polish becomes more important than staying in C#.
 

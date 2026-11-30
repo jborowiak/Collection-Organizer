@@ -9,7 +9,7 @@
     case Stage.Choose:
         <p class="hint">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7.2 6H4v14h16V6h-3.2L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" /></svg>
-            Photograph the front side of the bag.
+            @Hint
         </p>
         @if (_error is not null)
         {
@@ -83,6 +83,10 @@
     /// <summary>Receives the photo and its corners; then owns the photo's URLs.</summary>
     [Parameter, EditorRequired]
     public EventCallback<CapturedBag> OnCaptured { get; set; }
+
+    /// <summary>What to photograph, shown above the buttons.</summary>
+    [Parameter]
+    public string Hint { get; set; } = "Photograph the front side of the bag.";
 
     /// <summary>When set, a "Skip photo" button calls it.</summary>
     [Parameter]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Product & Technical Requirements |
-| **Version** | 0.8 (draft) |
+| **Version** | 0.9 (draft) |
 | **Status** | For review |
 | **Related** | `02-architecture.md` |
 
@@ -19,6 +19,7 @@
 | 0.6 | Item details changed at the owner's request: **brand/venue, source and notes removed**; **From** (FR-08) moved into the MVP, chosen from a list of people or typed; the list can be edited (new FR-09). |
 | 0.7 | The list of people is **per user**: each user sees and edits only their own (FR-09). |
 | 0.8 | Removed at the owner's request, kept only as ideas (`ideas.md`): soft delete of items (FR-05), the "copies owned" counter (FR-27) and reading the text on the bag (OCR, FR-33). Deleting an item is permanent. |
+| 0.9 | Several photos can be added to a new item before saving it (FR-20, §6.1); the check uses the first. |
 
 ---
 
@@ -105,7 +106,7 @@ Priorities use MoSCoW: **M** = Must, **S** = Should, **C** = Could, **W** = Won'
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-20 | In the "Add item" flow the user can take a photo with the device camera or upload a file. This step can be skipped. | M |
+| FR-20 | In the "Add item" flow the user can take a photo with the device camera or upload a file. This step can be skipped. Further photos can be added before the item is saved; the check uses the first one. | M |
 | FR-21 | The user can **crop / straighten** the photo (drag 4 corners, like a document scanner). The app pre-suggests the corners automatically when possible. | S (M for good accuracy) |
 | FR-22 | A prominent button **"Check if I already have it"** runs duplicate detection. It is enabled when a **photo, a name, or both** are provided; the photo is the primary signal, the name secondary. | M |
 | FR-23 | The check returns a ranked list of **up to 10 candidates**, each with thumbnail (or placeholder), name and a **confidence level**: *Very likely the same*, *Similar*, *Weak match*. | M |
@@ -180,7 +181,8 @@ flowchart TD
     K -- "It's a duplicate" --> L[Don't add]
     K -- "It's new" --> M[Fill in details]
     H --> M
-    M --> N[Save item<br/>photo can be added later]
+    M --> P[Optional: more photos]
+    P --> N[Save item<br/>photos can be added later]
     L --> O[Decision logged]
     N --> O
 ```

@@ -134,10 +134,27 @@
         break;
 
     case Step.Details:
-        @if (_bag is not null)
+        @if (_bag is not null || _morePhotos.Count > 0)
         {
-            <img class="details-photo" src="@_bag.CutOutUrl" alt="Your bag, cut out" />
+            <ul class="photos">
+                @if (_bag is not null)
+                {
+                    <li>
+                        <img src="@_bag.CutOutUrl" alt="First photo, cut out" />
+                    </li>
+                }
+                @foreach (var photo in _morePhotos)
+                {
+                    <li @key="photo">
+                        <img src="@photo.CutOutUrl" alt="Additional photo, cut out" />
+                        <button type="button" class="btn btn-link btn-sm" disabled="@_busy" @onclick="() => RemovePhotoAsync(photo)">Remove</button>
+                    </li>
+                }
+            </ul>
         }
+        <button type="button" class="btn btn-outline-primary add-photo" disabled="@_busy" @onclick="() => _step = Step.MorePhoto">
+            @(_bag is null && _morePhotos.Count == 0 ? "Add a photo" : "Add another photo")
+        </button>
 
         <EditForm EditContext="_editContext" OnValidSubmit="SaveAsync">
             <DataAnnotationsValidator />
@@ -158,6 +175,33 @@
                 </button>
             </div>
         </EditForm>
+        break;
+
+    case Step.MorePhoto:
+        <PhotoCapture Hint="Photograph another side, e.g. the back of the bag." OnCaptured="AddMorePhoto" />
+        <button type="button" class="btn btn-link change" @onclick="() => _step = Step.Details">Back to the item</button>
+        break;
+
+    case Step.PhotosFailed:
+        <div class="done" role="status">
+            <p class="lead">
+                The item is saved, but @(_morePhotos.Count == 1 ? "1 photo was" : $"{_morePhotos.Count} photos were") not uploaded.
+            </p>
+        </div>
+        @if (_error is not null)
+        {
+            <ErrorMessage Message="@_error" />
+        }
+        <div class="actions">
+            <button type="button" class="btn btn-link" disabled="@_busy" @onclick="OpenSavedAsync">Open the item without them</button>
+            <button type="button" class="btn btn-primary btn-lg" disabled="@_busy" @onclick="UploadMorePhotosAsync">
+                @if (_busy)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                }
+                Try again
+            </button>
+        </div>
         break;
 
     case Step.Duplicate:
@@ -183,12 +227,17 @@
         Results,
         Compare,
         Details,
+        MorePhoto,
+        PhotosFailed,
         Duplicate,
     }
 
     private Step _step = Step.Photo;
     private Step _shownStep = Step.Photo;
     private CapturedBag? _bag;
+    // Photos beyond the first one: not part of the check, uploaded after the item is saved.
+    private readonly List<CapturedBag> _morePhotos = [];
+    private Guid _savedItemId;
     private string _name = "";
     private CheckResult? _check;
     private MatchedItem? _comparing;
@@ -206,6 +255,8 @@
         Step.Results or Step.Checking => "Do I already have it?",
         Step.Compare => "Compare",
         Step.Details => "New item",
+        Step.MorePhoto => "Add photo",
+        Step.PhotosFailed => "Item saved",
         Step.Duplicate => "Already in your collection",
         _ => "Add item",
     };
@@ -329,6 +380,18 @@
         _step = Step.Details;
     }
 
+    private void AddMorePhoto(CapturedBag photo)
+    {
+        _morePhotos.Add(photo);
+        _step = Step.Details;
+    }
+
+    private async Task RemovePhotoAsync(CapturedBag photo)
+    {
+        _morePhotos.Remove(photo);
+        await Photos.RevokeAsync(photo.PhotoUrl, photo.CutOutUrl);
+    }
+
     private async Task SaveAsync()
     {
         _busy = true;
@@ -340,14 +403,44 @@
             var item = _check is not null
                 ? await Api.CreateItemAsync(_form.ToInput(), checkId: _check.CheckId)
                 : await Api.CreateItemAsync(_form.ToInput(), _bag?.ToUpload());
+            _savedItemId = item.Id;
             State.Clear();
-            await ReleasePhotoAsync();
-            Navigation.NavigateTo($"items/{item.Id}");
         }
         catch (ApiException e)
         {
             _error = e.Errors.ContainsKey("checkId") ? e.Errors["checkId"][0] : e.Message;
             _form.ShowServerErrors(_editContext, _serverErrors, e);
+            return;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await UploadMorePhotosAsync();
+    }
+
+    /// <summary>Adds the further photos to the saved item, one by one to keep their order.</summary>
+    private async Task UploadMorePhotosAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            while (_morePhotos.Count > 0)
+            {
+                await Api.AddPhotoAsync(_savedItemId, _morePhotos[0].ToUpload(), side: null);
+                // Gone from the list at once: "Try again" must not send it a second time.
+                await RemovePhotoAsync(_morePhotos[0]);
+            }
+
+            await OpenSavedAsync();
+        }
+        catch (ApiException e)
+        {
+            // The item exists now: going back to its form would create it a second time.
+            _error = e.Errors.Values.FirstOrDefault()?.FirstOrDefault() ?? e.Message;
+            _step = Step.PhotosFailed;
         }
         finally
         {
@@ -355,9 +448,15 @@
         }
     }
 
+    private async Task OpenSavedAsync()
+    {
+        await ReleasePhotosAsync();
+        Navigation.NavigateTo($"items/{_savedItemId}");
+    }
+
     private async Task ResetAsync()
     {
-        await ReleasePhotoAsync();
+        await ReleasePhotosAsync();
         _name = "";
         _check = null;
         _comparing = null;
@@ -375,5 +474,14 @@
         }
     }
 
-    public async ValueTask DisposeAsync() => await ReleasePhotoAsync();
+    private async Task ReleasePhotosAsync()
+    {
+        await ReleasePhotoAsync();
+        while (_morePhotos.Count > 0)
+        {
+            await RemovePhotoAsync(_morePhotos[0]);
+        }
+    }
+
+    public async ValueTask DisposeAsync() => await ReleasePhotosAsync();
 }
