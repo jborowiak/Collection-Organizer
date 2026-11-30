@@ -10,6 +10,11 @@ param location string = resourceGroup().location
 @allowed(['westeurope', 'centralus', 'eastus2', 'westus2', 'eastasia'])
 param staticWebAppLocation string = 'eastus2'
 
+// ---- web address (docs/04-domain-plan.md)
+
+@description('Own domain of the web app, e.g. "example.com", connected to the Static Web App by hand. The API then allows it besides the Azure address. Empty: the Azure address only.')
+param webDomain string = ''
+
 // ---- sign-in (plan step 19; none of these values is secret)
 
 @description('Address of the Entra external tenant, ending in "/".')
@@ -60,6 +65,10 @@ var usePlaceholder = empty(apiImage) || apiImage == placeholderImage
 var image = usePlaceholder ? placeholderImage : apiImage
 // A secret must have a value; this one makes a forgotten secret easy to recognize.
 var unset = 'not-set'
+// The addresses whose pages may call the API from a browser. "www" needs none: it only redirects.
+var ownDomainSettings = empty(webDomain)
+  ? []
+  : [{ name: 'Cors__AllowedOrigins__1', value: 'https://${webDomain}' }]
 var apiPort = 8080
 var suffix = uniqueString(resourceGroup().id)
 var containers = ['originals', 'normalized', 'thumbnails', 'keypoints', 'queries']
@@ -290,7 +299,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json(apiCpu)
             memory: apiMemory
           }
-          env: [
+          env: concat([
             { name: 'ConnectionStrings__Database', secretRef: 'database-connection' }
             // Addresses only: the app signs in to storage with its managed identity.
             { name: 'Storage__BlobServiceUri', value: storage.properties.primaryEndpoints.blob }
@@ -301,7 +310,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'Auth__AllowedAccountIds__0', value: allowedAccountId }
             { name: 'Cors__AllowedOrigins__0', value: 'https://${web.properties.defaultHostname}' }
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }
-          ]
+          ], ownDomainSettings)
           // The placeholder has no /health; without probes here, Azure checks that the port answers.
           probes: usePlaceholder ? [] : [
             {
