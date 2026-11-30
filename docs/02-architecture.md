@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.27 (draft) |
+| **Version** | 0.28 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -38,6 +38,7 @@
 | 0.25 | Requirements v0.6: `ITEM.Brand`, `Source`, `Notes` removed (their data is dropped by the migration); new table `PERSON` (id and name) and `ITEM.FromPersonId`; people endpoints (§6, §7). |
 | 0.26 | People belong to a user: `PERSON.OwnerId`, ownership filter, names unique per user (§6). |
 | 0.27 | Requirements v0.8: `ITEM.DeletedAt`, `CopiesOwned` and `OcrText` removed; deleting an item is permanent and removes its files. Text recognition (OCR) is no longer planned: wherever this document still mentions it, it describes an idea only. |
+| 0.28 | Staying signed in (§3.1): the sign-in is kept in `localStorage`, and the web app starts signing in by itself. |
 
 ---
 
@@ -241,7 +242,8 @@ flowchart TB
 
 ### 3.1 Sign-in (plan step 21)
 
-- **Protocol:** OpenID Connect, authorization code flow with PKCE. The web app signs the user in with MSAL against the Entra **external** tenant (redirect, not popup) and sends `domain_hint=Google`, which goes straight to Google (`AzureAd:DomainHint`; empty lets the tenant ask). Tokens stay in the browser's session storage (MSAL's default).
+- **Protocol:** OpenID Connect, authorization code flow with PKCE. The web app signs the user in with MSAL against the Entra **external** tenant (redirect, not popup) and sends `domain_hint=Google`, which goes straight to Google (`AzureAd:DomainHint`; empty lets the tenant ask).
+- **Staying signed in:** MSAL keeps the sign-in in the browser's `localStorage`, so it survives closing the tab. It encrypts it with a key in a session cookie unless the user chose "Stay signed in", so after closing the whole browser it is usually gone. A user who is not signed in is then sent to sign in **automatically**, which needs no typing while Entra or Google still remember them. This happens once per tab (no loops after a failure) and not after **Sign out**, until the user presses **Sign in**. Microsoft limits a browser app's refresh token to 24 hours. Trade-off: tokens stay on the device longer than with session storage; on a shared device, sign out of the app and of Google.
 - **API:** `Microsoft.Identity.Web` validates the access token (signature, issuer, audience = API app, expiry) and requires the scope `access_as_user`. Every `/api/*` endpoint needs it; `/health` is open.
 - **Allowed accounts:** the API serves only the accounts listed in `Auth:AllowedAccountIds` (the token's `oid`). With none listed, nobody gets in. Anyone else gets 403 with their own account ID, so that the owner can add it. This holds even if the tenant lets others sign up.
 - **Current user:** after the check, the API finds the `User` by `oid` (never the e-mail address) and creates it with a "Sugar bags" collection on the first sign-in; the query filters (§6) then limit all data to that user.

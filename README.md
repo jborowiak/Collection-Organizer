@@ -51,6 +51,8 @@ You sign in with Google (through the Entra external tenant), and the API serves 
 
 Your user and an empty collection are created on the first allowed sign-in.
 
+The browser stays signed in, and the app signs you in by itself when it can. After **Sign out** it waits until you press **Sign in**. On a shared device, also sign out of Google.
+
 **To work without sign-in** (development only), set `Auth:UseDevelopmentUser` to `true` in both `src/SugarBags.Api/appsettings.Development.json` and `src/SugarBags.Web/wwwroot/appsettings.Development.json`. Everything then runs as one fixed local user. The commands `seed` and `import` always add to that user's collection, so you see their items only this way.
 
 ## The web app

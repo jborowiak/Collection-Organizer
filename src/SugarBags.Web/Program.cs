@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.JSInterop;
 using SugarBags.UI;
 using SugarBags.UI.Camera;
 using SugarBags.UI.Identity;
@@ -44,13 +45,20 @@ else
         options.ProviderOptions.DefaultAccessTokenScopes.Add(scope);
         // A redirect, not a popup: popups are unreliable in an installed app on a phone.
         options.ProviderOptions.LoginMode = "redirect";
+        // Not the default session storage: the sign-in stays when the tab is closed.
+        options.ProviderOptions.Cache.CacheLocation = "localStorage";
     });
     var domainHint = builder.Configuration["AzureAd:DomainHint"];
-    builder.Services.AddScoped<IAccountActions>(
-        p => new BrowserAccountActions(p.GetRequiredService<NavigationManager>(), domainHint));
+    builder.Services.AddScoped(
+        p => new BrowserAccountActions(
+            p.GetRequiredService<NavigationManager>(),
+            (IJSInProcessRuntime)p.GetRequiredService<IJSRuntime>(),
+            domainHint));
+    builder.Services.AddScoped<IAccountActions>(p => p.GetRequiredService<BrowserAccountActions>());
     builder.Services.AddSugarBagsUi(apiAddress, p => new ApiTokenHandler(
         p.GetRequiredService<IAccessTokenProvider>(),
         p.GetRequiredService<NavigationManager>(),
+        p.GetRequiredService<BrowserAccountActions>(),
         apiAddress,
         scope));
 }

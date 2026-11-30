@@ -3,6 +3,27 @@
 <section class="sign-in">
     <img src="_content/SugarBags.UI/logo.svg" alt="" width="96" height="96" />
     <h1>Sugar Bags</h1>
-    <p>Your collection is private. Sign in to see it.</p>
+    @if (_signingIn)
+    {
+        <p role="status">Signing in…</p>
+    }
+    else
+    {
+        <p>Your collection is private. Sign in to see it.</p>
+    }
+    @* Stays available, in case the automatic sign-in gets stuck. *@
     <button type="button" class="btn btn-primary btn-lg" @onclick="Account.SignIn">Sign in</button>
 </section>
+
+@code {
+    private bool _signingIn;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && Account.TrySignInAutomatically())
+        {
+            _signingIn = true;
+            StateHasChanged();
+        }
+    }
+}
