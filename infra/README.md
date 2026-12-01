@@ -15,7 +15,7 @@ Everything is in the resource group's region except the Static Web App (`eastus2
 
 ## Own domain
 
-`webDomain` in `main.bicepparam` (`sucrology.com`) lets the web app on that domain call the API, besides the Azure address. The template does **not** connect the domain: the DNS records, the custom domain on the Static Web App and the sign-in addresses are set by hand, see the [domain plan](../docs/04-domain-plan.md). After changing the value, [deploy again](#deploy-again-or-change-a-secret).
+`webDomain` in `main.bicepparam` (`sucrology.app`) lets the web app on that domain call the API, besides the Azure address. The template does **not** connect the domain: the DNS records, the custom domain on the Static Web App and the sign-in addresses are set by hand, see the [domain plan](../docs/04-domain-plan.md). After changing the value, [deploy again](#deploy-again-or-change-a-secret).
 
 ## Deploy (plan step 23)
 

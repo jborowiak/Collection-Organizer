@@ -40,7 +40,7 @@
 | 0.27 | Requirements v0.8: `ITEM.DeletedAt`, `CopiesOwned` and `OcrText` removed; deleting an item is permanent and removes its files. Text recognition (OCR) is no longer planned: wherever this document still mentions it, it describes an idea only. |
 | 0.28 | Staying signed in (§3.1): the sign-in is kept in `localStorage`, and the web app starts signing in by itself. |
 | 0.29 | Several photos for a new item (§4.1). |
-| 0.30 | Own domain `sucrology.com` for the web app (§8.3, `04-domain-plan.md`): the API allows it besides the Azure address. |
+| 0.30 | Own domain `sucrology.app` for the web app (§8.3, `04-domain-plan.md`): the API allows it besides the Azure address. |
 
 ---
 
@@ -683,7 +683,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 - **Probes:** HTTP `/health` once the real image runs; the placeholder image of the first deployment is only checked on its port.
 - **Monitoring:** container logs go to Log Analytics (capped at 1 GB a day). Application Insights exists and its connection string is given to the app, but the app **sends no telemetry to it yet**.
 - **Regions:** everything in Germany West Central, near the database, except the Static Web App (East US 2: it is offered in few regions and West Europe took no new customers; its files are served worldwide).
-- **Own domain:** the web app moves to `sucrology.com` (DNS at Cloudflare, without its proxy; steps in `04-domain-plan.md`). The template's `webDomain` adds it to the API's allowed origins (`Cors__AllowedOrigins__1`); the Azure address stays allowed. The domain is connected to the Static Web App by hand, and the API keeps its Azure address.
+- **Own domain:** the web app moves to `sucrology.app` (DNS at Cloudflare, without its proxy; steps in `04-domain-plan.md`). The template's `webDomain` adds it to the API's allowed origins (`Cors__AllowedOrigins__1`); the Azure address stays allowed. The domain is connected to the Static Web App by hand, and the API keeps its Azure address.
 - **Local development** uses Docker (PostgreSQL with pgvector, Azurite); Neon is only used by the deployed app. Fixed local ports: web `https://localhost:7100`, API `https://localhost:7200`, as registered for sign-in.
 
 ---

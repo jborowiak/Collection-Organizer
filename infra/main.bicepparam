@@ -3,7 +3,7 @@
 using 'main.bicep'
 
 // The web app's own domain (docs/04-domain-plan.md).
-param webDomain = 'sucrology.com'
+param webDomain = 'sucrology.app'
 
 param entraInstance = 'https://sugarbags.ciamlogin.com/'
 param entraTenantId = '6da674f6-1fef-4b33-be68-3a3d5e41af50'
