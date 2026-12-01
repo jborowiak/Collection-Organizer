@@ -32,6 +32,8 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Read the text on the bag (OCR)
 - [ ] Bulk upload, import and export
 - [ ] iOS app
+- [ ] Landing page for sucrology.app: about, contact, etc.
+- [ ] Community, e.g. make a collection public (to be decided)
 
 ## Improvements
 
