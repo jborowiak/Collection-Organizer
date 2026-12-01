@@ -29,11 +29,11 @@ The app opens at **`https://sucrology.app`**. `www.sucrology.app` leads to the s
 |---|---|---|---|
 | D1 | Secure the domain | You | ☑ |
 | D2 | Let the API accept the new address | Claude Code | ☑ |
-| D3 | Deploy the infrastructure change (again: the domain is `.app`, not `.com`) | You | ☐ |
-| D4 | Register the new sign-in addresses | You | ☐ |
-| D5 | Connect `sucrology.app` and `www` | You | ☐ |
-| D6 | Make `sucrology.app` the main address | You | ☐ |
-| D7 | Test | You | ☐ |
+| D3 | Deploy the infrastructure change (again: the domain is `.app`, not `.com`) | You | ☑ |
+| D4 | Register the new sign-in addresses | You | ☑ |
+| D5 | Connect `sucrology.app` and `www` | You | ☑ |
+| D6 | Make `sucrology.app` the main address | You | ☑ |
+| D7 | Test | You | ☑ |
 
 Do the steps in this order: until D6, nothing changes for the old address.
 
