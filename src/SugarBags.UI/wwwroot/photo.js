@@ -121,9 +121,9 @@ export async function flatten(url, corners, maxSide = 1200) {
     flat.height = height;
     flat.getContext('2d').putImageData(output, 0, 0);
 
-    const url = URL.createObjectURL(await toBlob(flat, 0.9));
+    const flatUrl = URL.createObjectURL(await toBlob(flat, 0.9));
     if (height <= width) {
-        return { url, compareUrl: url };
+        return { url: flatUrl, compareUrl: flatUrl };
     }
 
     // Turned clockwise, like the server.
@@ -135,5 +135,5 @@ export async function flatten(url, corners, maxSide = 1200) {
     context.rotate(Math.PI / 2);
     context.drawImage(flat, 0, 0);
 
-    return { url, compareUrl: URL.createObjectURL(await toBlob(turned, 0.9)) };
+    return { url: flatUrl, compareUrl: URL.createObjectURL(await toBlob(turned, 0.9)) };
 }
