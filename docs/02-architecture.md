@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.30 (draft) |
+| **Version** | 0.31 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -41,6 +41,7 @@
 | 0.28 | Staying signed in (§3.1): the sign-in is kept in `localStorage`, and the web app starts signing in by itself. |
 | 0.29 | Several photos for a new item (§4.1). |
 | 0.30 | Own domain `sucrology.app` for the web app (§8.3, `04-domain-plan.md`): the API allows it besides the Azure address. |
+| 0.31 | The API now sends telemetry to Application Insights; what is and is not covered is written down (§8.3). |
 | 0.31 | Bags are shown in the orientation they were photographed in; only matching and the comparison view use the horizontal cut-out. New `ITEM_PHOTO.UprightBlob` (§2.2 Stage 0, §4.1, §5.2, §6). |
 
 ---
@@ -683,7 +684,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 - **Backup:** the job `sugarbags-backup` runs `pg_dump --format=custom` every night at 02:00 UTC, writes to the **Azure Files share** `backups` (the standard PostgreSQL image cannot upload to Blob Storage, but can write to a mounted share), checks the file, and then deletes dumps older than 30 days. Mounting the share needs the storage account key, which only the Container Apps environment holds. **Photos are not in the backup** (see `ideas.md`).
 - **Storage rules:** query photos are deleted after 7 days; originals move to the Cool tier after 30.
 - **Probes:** HTTP `/health` once the real image runs; the placeholder image of the first deployment is only checked on its port.
-- **Monitoring:** container logs go to Log Analytics (capped at 1 GB a day). Application Insights exists and its connection string is given to the app, but the app **sends no telemetry to it yet**.
+- **Monitoring:** container logs go to Log Analytics (capped at 1 GB a day). The API sends requests, calls to other services (such as Blob Storage), logs, exceptions and metrics to **Application Insights** with Microsoft's OpenTelemetry package, only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set (so not in local development). Nothing is sampled away; `/health` requests and the indexing worker's queue polls are left out. **Not covered:** database queries as calls of their own, the timing of single indexing or matching steps, and errors in the browser.
 - **Regions:** everything in Germany West Central, near the database, except the Static Web App (East US 2: it is offered in few regions and West Europe took no new customers; its files are served worldwide).
 - **Own domain:** the web app moves to `sucrology.app` (DNS at Cloudflare, without its proxy; steps in `04-domain-plan.md`). The template's `webDomain` adds it to the API's allowed origins (`Cors__AllowedOrigins__1`); the Azure address stays allowed. The domain is connected to the Static Web App by hand, and the API keeps its Azure address.
 - **Local development** uses Docker (PostgreSQL with pgvector, Azurite); Neon is only used by the deployed app. Fixed local ports: web `https://localhost:7100`, API `https://localhost:7200`, as registered for sign-in.

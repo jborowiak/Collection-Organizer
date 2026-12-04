@@ -9,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 var developmentUser = Authentication.UsesDevelopmentUser(builder.Configuration, builder.Environment)
     || (builder.Environment.IsDevelopment() && DevelopmentCommands.IsCommand(args));
 builder.Services.AddInfrastructure(builder.Configuration, developmentUser);
+builder.Services.AddTelemetry(builder.Configuration);
 if (!developmentUser)
 {
     builder.Services.AddSignIn(builder.Configuration);

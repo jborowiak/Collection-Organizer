@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Azure.Storage.Queues;
 using Azure.Storage.Queues.Models;
+using OpenTelemetry;
 using SugarBags.Application.Indexing;
 
 namespace SugarBags.Infrastructure.Storage;
@@ -31,7 +32,13 @@ public sealed class StorageIndexQueue(QueueServiceClient service) : IIndexQueue
     {
         while (true)
         {
-            QueueMessage? message = (await _queue.ReceiveMessageAsync(hideFor, cancellationToken)).Value;
+            QueueMessage? message;
+            // The worker asks every few seconds; recorded, these calls would be most of the telemetry.
+            using (SuppressInstrumentationScope.Begin())
+            {
+                message = (await _queue.ReceiveMessageAsync(hideFor, cancellationToken)).Value;
+            }
+
             if (message is null)
             {
                 return null;
