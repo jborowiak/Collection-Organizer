@@ -207,6 +207,9 @@ namespace SugarBags.Infrastructure.Persistence.Migrations
                     b.Property<string>("ThumbnailBlob")
                         .HasColumnType("text");
 
+                    b.Property<string>("UprightBlob")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ItemId");

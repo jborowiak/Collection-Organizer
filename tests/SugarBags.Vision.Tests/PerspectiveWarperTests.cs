@@ -50,7 +50,9 @@ public class PerspectiveWarperTests
         using var upright = new Mat();
         Cv2.Rotate(bag, upright, RotateFlags.Rotate90Counterclockwise);
 
-        using var result = _warper.Warp(upright, Quadrilateral.FullImage(upright.Width, upright.Height));
+        using var result = _warper.Warp(upright, Quadrilateral.FullImage(upright.Width, upright.Height), out var turned);
+
+        Assert.True(turned);
 
         Assert.Equal(bag.Size(), result.Size());
         Assert.InRange(Cv2.Norm(bag, result, NormTypes.INF), 0, 1);

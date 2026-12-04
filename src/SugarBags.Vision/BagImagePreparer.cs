@@ -51,10 +51,11 @@ public sealed class BagImagePreparer(ICornerDetector? detector) : IBagImagePrepa
             return new PreparedBag(whole, whole, null);
         }
 
-        using var bag = _warper.Warp(normalized, area);
+        using var bag = _warper.Warp(normalized, area, out var turned);
         return new PreparedBag(
             bag.ToImageData(),
             whole,
-            area.Corners.Select(p => new ImagePoint(p.X / (width - 1), p.Y / (height - 1))).ToList());
+            area.Corners.Select(p => new ImagePoint(p.X / (width - 1), p.Y / (height - 1))).ToList(),
+            turned);
     }
 }

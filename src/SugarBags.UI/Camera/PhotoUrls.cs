@@ -2,6 +2,10 @@ using Microsoft.JSInterop;
 
 namespace SugarBags.UI.Camera;
 
+/// <param name="Url">The bag as it stood in the photo.</param>
+/// <param name="CompareUrl">The bag with its long side horizontal; may be the same URL.</param>
+public sealed record CutOut(string Url, string CompareUrl);
+
 /// <summary>Browser-side work on photos (wwwroot/photo.js): object URLs, a small copy, the cut-out.</summary>
 public sealed class PhotoUrls(IJSRuntime js) : IAsyncDisposable
 {
@@ -18,9 +22,9 @@ public sealed class PhotoUrls(IJSRuntime js) : IAsyncDisposable
     public async Task<byte[]> DownscaleAsync(string url, int maxSide) =>
         await (await ModuleAsync()).InvokeAsync<byte[]>("downscale", url, maxSide);
 
-    /// <summary>The flattened bag inside the corners, as an object URL to free.</summary>
-    public async Task<string> FlattenAsync(string url, IReadOnlyList<double> corners) =>
-        await (await ModuleAsync()).InvokeAsync<string>("flatten", url, corners);
+    /// <summary>The flattened bag inside the corners, as object URLs to free.</summary>
+    public async Task<CutOut> FlattenAsync(string url, IReadOnlyList<double> corners) =>
+        await (await ModuleAsync()).InvokeAsync<CutOut>("flatten", url, corners);
 
     public async Task RevokeAsync(params string?[] urls)
     {

@@ -24,6 +24,14 @@ public sealed class PhotoImaging : IPhotoImaging
         return result;
     }
 
+    public ImageData TurnCounterclockwise(ImageData image)
+    {
+        using var source = image.ToMat();
+        using var turned = new Mat();
+        Cv2.Rotate(source, turned, RotateFlags.Rotate90Counterclockwise);
+        return turned.ToImageData();
+    }
+
     public byte[] EncodeJpeg(ImageData image, int quality, int? maxSide = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(quality, 1);

@@ -107,7 +107,8 @@ public sealed partial class CatalogService(
                 photo.Id, photo.Side, photo.IndexStatus, photo.CreatedAt,
                 await storage.GetReadUrlAsync(PhotoContainer.Originals, photo.OriginalBlob, cancellationToken),
                 await UrlAsync(PhotoContainer.Normalized, photo.NormalizedBlob, cancellationToken),
-                await UrlAsync(PhotoContainer.Thumbnails, photo.ThumbnailBlob, cancellationToken)));
+                await UrlAsync(PhotoContainer.Thumbnails, photo.ThumbnailBlob, cancellationToken),
+                await UrlAsync(PhotoContainer.Normalized, photo.UprightBlob, cancellationToken)));
         }
 
         return new ItemDetails(
@@ -361,6 +362,7 @@ public sealed partial class CatalogService(
         await TryDeleteAsync(PhotoContainer.Originals, photo.OriginalBlob);
         await TryDeleteAsync(PhotoContainer.Normalized, photo.NormalizedBlob);
         await TryDeleteAsync(PhotoContainer.Thumbnails, photo.ThumbnailBlob);
+        await TryDeleteAsync(PhotoContainer.Normalized, photo.UprightBlob);
         await TryDeleteAsync(PhotoContainer.Keypoints, photo.KeypointsBlob);
     }
 

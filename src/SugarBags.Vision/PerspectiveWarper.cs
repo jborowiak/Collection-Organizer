@@ -13,7 +13,12 @@ public sealed class PerspectiveWarper
     /// The corners may come from <see cref="ICornerDetector"/> or from the user.
     /// The caller owns the result.
     /// </summary>
-    public Mat Warp(Mat image, Quadrilateral corners)
+    public Mat Warp(Mat image, Quadrilateral corners) => Warp(image, corners, out _);
+
+    /// <param name="turned">
+    /// True when the bag stood upright in the photo and the result was turned 90° clockwise.
+    /// </param>
+    public Mat Warp(Mat image, Quadrilateral corners, out bool turned)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(corners);
@@ -35,7 +40,8 @@ public sealed class PerspectiveWarper
             Quadrilateral.FullImage(width, height).Corners);
         var result = new Mat();
         Cv2.WarpPerspective(image, result, transform, new Size(width, height), InterpolationFlags.Linear, BorderTypes.Replicate);
-        if (result.Height > result.Width)
+        turned = result.Height > result.Width;
+        if (turned)
         {
             Cv2.Rotate(result, result, RotateFlags.Rotate90Clockwise);
         }

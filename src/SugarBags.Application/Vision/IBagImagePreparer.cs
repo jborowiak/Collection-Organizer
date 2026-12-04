@@ -9,7 +9,11 @@ public readonly record struct ImagePoint(double X, double Y);
 /// <param name="Bag">The flattened bag, or the whole photo when no corners are known.</param>
 /// <param name="Normalized">The normalized photo the bag was cut out of.</param>
 /// <param name="Corners">The corners that were used; null when no bag was found.</param>
-public sealed record PreparedBag(ImageData Bag, ImageData Normalized, IReadOnlyList<ImagePoint>? Corners);
+/// <param name="Turned">
+/// True when <paramref name="Bag"/> was turned 90° clockwise to make its long side horizontal.
+/// </param>
+public sealed record PreparedBag(
+    ImageData Bag, ImageData Normalized, IReadOnlyList<ImagePoint>? Corners, bool Turned = false);
 
 /// <summary>Stage 0 (architecture §2.2): normalize a photo and cut out the bag.</summary>
 public interface IBagImagePreparer

@@ -17,6 +17,12 @@ public sealed class ItemPhoto
 
     public string? ThumbnailBlob { get; set; }
 
+    /// <summary>
+    /// The cut-out as the bag stood in the photo. Null when the normalized image already shows it
+    /// that way.
+    /// </summary>
+    public string? UprightBlob { get; set; }
+
     public string? KeypointsBlob { get; set; }
 
     public long? PHash { get; set; }

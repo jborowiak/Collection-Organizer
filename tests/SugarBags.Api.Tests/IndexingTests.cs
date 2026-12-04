@@ -106,6 +106,28 @@ public class IndexingTests(IndexingFixture fixture)
     private static Mat Decode(byte[] file) => Cv2.ImDecode(file, ImreadModes.Color);
 
     [Fact]
+    public async Task UprightBagIsShownUprightAndComparedLyingFlat()
+    {
+        var user = await fixture.CreateUserAsync();
+        using var landscape = Decode(BagPhoto());
+        using var portrait = new Mat();
+        Cv2.Rotate(landscape, portrait, RotateFlags.Rotate90Clockwise);
+        Cv2.ImEncode(".jpg", portrait, out var photo);
+
+        var item = await user.CreateItemAsync("Upright", photo);
+        await WaitForAsync(item.Photos[0].Id, IndexStatus.Indexed);
+
+        var details = Assert.Single((await user.GetAsync<ItemDetails>($"/api/items/{item.Id}")).Photos);
+        using var normalized = Decode(await Storage.GetByteArrayAsync(details.NormalizedUrl));
+        using var upright = Decode(await Storage.GetByteArrayAsync(details.UprightUrl));
+        using var thumbnail = Decode(await Storage.GetByteArrayAsync(details.ThumbnailUrl));
+        Assert.True(normalized.Width > normalized.Height);
+        Assert.True(upright.Height > upright.Width);
+        Assert.Equal(PhotoIndexer.ThumbnailSide, thumbnail.Height);
+        await WaitForEmptyQueueAsync();
+    }
+
+    [Fact]
     public async Task UploadedPhotoBecomesSearchable()
     {
         var user = await fixture.CreateUserAsync();

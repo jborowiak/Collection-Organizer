@@ -12,7 +12,8 @@ public sealed record IndexedPhoto(
     string KeypointsBlob,
     long PHash,
     string ModelVersion,
-    IReadOnlyList<RotationEmbedding> Embeddings);
+    IReadOnlyList<RotationEmbedding> Embeddings,
+    string? UprightBlob = null);
 
 /// <summary>
 /// What indexing reads and writes in the database. It works for all users, because it runs in the

@@ -120,7 +120,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5 8.4 12l7 7 1.4-1.4L11.2 12l5.6-5.6z" /></svg>
             All results
         </button>
-        <CompareView NewPhotoUrl="@_bag?.CutOutUrl" Candidate="_comparing!" />
+        <CompareView NewPhotoUrl="@_bag?.CompareUrl" Candidate="_comparing!" />
 
         @if (_error is not null)
         {
@@ -389,7 +389,7 @@
     private async Task RemovePhotoAsync(CapturedBag photo)
     {
         _morePhotos.Remove(photo);
-        await Photos.RevokeAsync(photo.PhotoUrl, photo.CutOutUrl);
+        await Photos.RevokeAsync(photo.PhotoUrl, photo.CutOutUrl, photo.CompareUrl);
     }
 
     private async Task SaveAsync()
@@ -469,7 +469,7 @@
     {
         if (_bag is not null)
         {
-            await Photos.RevokeAsync(_bag.PhotoUrl, _bag.CutOutUrl);
+            await Photos.RevokeAsync(_bag.PhotoUrl, _bag.CutOutUrl, _bag.CompareUrl);
             _bag = null;
         }
     }

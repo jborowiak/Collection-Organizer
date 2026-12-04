@@ -31,26 +31,35 @@ public sealed class PhotoIndexer(
         }
 
         var original = await storage.DownloadAsync(PhotoContainer.Originals, photo.OriginalBlob, cancellationToken);
-        var bag = preparer.Prepare(original, Corners(photo.Corners)).Bag;
+        var prepared = preparer.Prepare(original, Corners(photo.Corners));
+        var bag = prepared.Bag;
+        // Matching and comparing use the bag lying flat; people see it the way it was photographed.
+        var upright = prepared.Turned ? imaging.TurnCounterclockwise(bag) : bag;
 
         var embeddings = imaging.Rotations(bag)
             .Select(r => new RotationEmbedding(r.Degrees, embedder.Embed(r.Image)))
             .ToList();
         var features = verifier.Extract(bag).Serialize();
         var normalized = imaging.EncodeJpeg(bag, NormalizedQuality);
-        var thumbnail = imaging.EncodeJpeg(bag, ThumbnailQuality, ThumbnailSide);
+        var thumbnail = imaging.EncodeJpeg(upright, ThumbnailQuality, ThumbnailSide);
 
         var name = $"{photo.ItemId:N}/{photo.PhotoId:N}";
         var result = new IndexedPhoto(
-            $"{name}.jpg", $"{name}.jpg", $"{name}.bin", imaging.PerceptualHash(bag), embedder.ModelVersion, embeddings);
+            $"{name}.jpg", $"{name}.jpg", $"{name}.bin", imaging.PerceptualHash(bag), embedder.ModelVersion, embeddings,
+            prepared.Turned ? $"{name}-upright.jpg" : null);
 
         // The files first: once the photo says "Indexed", everything must be there.
-        var files = new[]
+        var files = new List<(PhotoContainer Container, string Name, byte[] Content, string Type)>
         {
-            (Container: PhotoContainer.Normalized, Name: result.NormalizedBlob, Content: normalized, Type: Jpeg),
-            (Container: PhotoContainer.Thumbnails, Name: result.ThumbnailBlob, Content: thumbnail, Type: Jpeg),
-            (Container: PhotoContainer.Keypoints, Name: result.KeypointsBlob, Content: features, Type: "application/octet-stream"),
+            (PhotoContainer.Normalized, result.NormalizedBlob, normalized, Jpeg),
+            (PhotoContainer.Thumbnails, result.ThumbnailBlob, thumbnail, Jpeg),
+            (PhotoContainer.Keypoints, result.KeypointsBlob, features, "application/octet-stream"),
         };
+        if (result.UprightBlob is not null)
+        {
+            files.Add((PhotoContainer.Normalized, result.UprightBlob, imaging.EncodeJpeg(upright, NormalizedQuality), Jpeg));
+        }
+
         foreach (var file in files)
         {
             using var content = new MemoryStream(file.Content, writable: false);

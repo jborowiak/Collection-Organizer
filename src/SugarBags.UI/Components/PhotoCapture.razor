@@ -45,16 +45,16 @@
         <CornerEditor PhotoUrl="@(_photoUrl!)"Corners="_corners" CornersChanged="OnCornersChangedAsync" />
 
         <div class="cut-out">
-            <span>What will be compared:</span>
-            @if (_cutOutUrl is not null)
+            <span>The bag, cut out:</span>
+            @if (_cutOut is not null)
             {
-                <img src="@_cutOutUrl" alt="The bag, cut out and straightened" />
+                <img src="@_cutOut.Url" alt="The bag, cut out and straightened" />
             }
         </div>
 
         <div class="buttons sticky-actions">
             <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="RetakeAsync">Retake</button>
-            <button type="button" class="btn btn-primary btn-lg" @onclick="UseAsync" disabled="@(_cutOutUrl is null)">Use this photo</button>
+            <button type="button" class="btn btn-primary btn-lg" @onclick="UseAsync" disabled="@(_cutOut is null)">Use this photo</button>
         </div>
         break;
 }
@@ -76,7 +76,7 @@
     private string? _error;
     private CapturedPhoto? _photo;
     private string? _photoUrl;
-    private string? _cutOutUrl;
+    private CutOut? _cutOut;
     private IReadOnlyList<double> _corners = WholePhoto;
     private bool _found;
 
@@ -147,34 +147,34 @@
             return;
         }
 
-        _cutOutUrl = await Photos.FlattenAsync(_photoUrl, _corners);
+        _cutOut = await Photos.FlattenAsync(_photoUrl, _corners);
         _stage = Stage.Adjust;
     }
 
     private async Task OnCornersChangedAsync(IReadOnlyList<double> corners)
     {
         _corners = corners;
-        var previous = _cutOutUrl;
+        var previous = _cutOut;
         try
         {
-            _cutOutUrl = await Photos.FlattenAsync(_photoUrl!, corners);
+            _cutOut = await Photos.FlattenAsync(_photoUrl!, corners);
         }
         catch (JSException)
         {
             // Corners on top of each other enclose no area; "Use this photo" waits for better ones.
-            _cutOutUrl = null;
+            _cutOut = null;
         }
 
-        await Photos.RevokeAsync(previous);
+        await Photos.RevokeAsync(previous?.Url, previous?.CompareUrl);
     }
 
     private async Task UseAsync()
     {
-        var bag = new CapturedBag(_photo!, _corners, _photoUrl!, _cutOutUrl!);
+        var bag = new CapturedBag(_photo!, _corners, _photoUrl!, _cutOut!.Url, _cutOut.CompareUrl);
         // Handed over: the receiver frees the URLs now.
         _photo = null;
         _photoUrl = null;
-        _cutOutUrl = null;
+        _cutOut = null;
         _stage = Stage.Choose;
         await OnCaptured.InvokeAsync(bag);
     }
@@ -187,10 +187,10 @@
 
     private async Task DiscardAsync()
     {
-        await Photos.RevokeAsync(_photoUrl, _cutOutUrl);
+        await Photos.RevokeAsync(_photoUrl, _cutOut?.Url, _cutOut?.CompareUrl);
         _photo = null;
         _photoUrl = null;
-        _cutOutUrl = null;
+        _cutOut = null;
         _corners = WholePhoto;
     }
 

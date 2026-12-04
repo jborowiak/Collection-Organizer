@@ -41,6 +41,7 @@
 | 0.28 | Staying signed in (§3.1): the sign-in is kept in `localStorage`, and the web app starts signing in by itself. |
 | 0.29 | Several photos for a new item (§4.1). |
 | 0.30 | Own domain `sucrology.app` for the web app (§8.3, `04-domain-plan.md`): the API allows it besides the Azure address. |
+| 0.31 | Bags are shown in the orientation they were photographed in; only matching and the comparison view use the horizontal cut-out. New `ITEM_PHOTO.UprightBlob` (§2.2 Stage 0, §4.1, §5.2, §6). |
 
 ---
 
@@ -107,7 +108,7 @@ flowchart LR
 
 #### Stage 0 — Normalization (biggest single accuracy win)
 - Most error comes from **background and perspective**, not from the matching algorithm. Isolating the bag first matters more than picking the "best" model.
-- Sugar bags are flat and mostly rectangular → **separate the bag from the background by colour** (OpenCV `GrabCut`, assuming the bag stays clear of the photo's margin), fit four corners around it and perspective-warp it to a flat rectangle (`FindContours`, `ApproxPolyDP`, `WarpPerspective`). The flattened crop is turned so that its long side is horizontal. The earlier edge-based document-scanner method often cropped the background: on the first test set (104 pairs, embeddings only) it reached Recall@1 54.8% / Recall@5 65.4%, no cropping 51.0% / 77.9%, colour separation 75.0% / 83.7%. Drawback: speed (median about 1.1 s, P95 about 4 s per photo), which matters for NFR-03.
+- Sugar bags are flat and mostly rectangular → **separate the bag from the background by colour** (OpenCV `GrabCut`, assuming the bag stays clear of the photo's margin), fit four corners around it and perspective-warp it to a flat rectangle (`FindContours`, `ApproxPolyDP`, `WarpPerspective`). The flattened crop is turned so that its long side is horizontal; this is for matching and comparing only, elsewhere the bag is shown as it was photographed (§5.2). The earlier edge-based document-scanner method often cropped the background: on the first test set (104 pairs, embeddings only) it reached Recall@1 54.8% / Recall@5 65.4%, no cropping 51.0% / 77.9%, colour separation 75.0% / 83.7%. Drawback: speed (median about 1.1 s, P95 about 4 s per photo), which matters for NFR-03.
 - **How much cropping limits accuracy** (104 pairs, embeddings only): with the corners of both photos set by hand for the 26 queries that failed automatically (52 photos, the rest left automatic), Recall@1 rose from 75.0% to 96.2% and Recall@5 from 84.6% to 100%. This is optimistic for automatic use, because only failures were corrected. It shows that the embeddings meet the targets on this set when the crop is right, so better detection and the user's corner adjustment matter more than a larger model.
 - Show the detected corners in the UI and let the user drag them if wrong (FR-21). Store both the original and the normalized image.
 - Normalize: max side 1024 px, fix EXIF rotation, mild contrast normalization (CLAHE).
@@ -279,7 +280,7 @@ flowchart TB
 
 **Adding an item and the duplicate check (plan step 17):**
 - `PhotoCapture` (used by "Add item" and by "Add photo" on an item) shows the front-side hint, takes or picks the photo, and sends a **1024-pixel copy** made in the browser to `detect-corners`: corners are shares of the photo, so the small copy gives the same answer much faster than the original. The four corners can be dragged (`corners.js`, with a magnifier above the finger); a crossed shape is put in order when let go.
-- The browser flattens the bag inside the corners the same way as the server (`photo.js`: perspective warp, long side horizontal, turned clockwise), as a preview of what is compared and for the comparison view.
+- The browser flattens the bag inside the corners the same way as the server (`photo.js`: perspective warp, long side horizontal, turned clockwise), for the comparison view; the previews show the cut-out as the bag stood in the photo.
 - The check sends the **original photo with the corners**, so the server skips its own corner detection (about 0.7 s per check locally instead of 1–2.5 s). Corners found on the small copy can differ slightly from the server's own; on four test bags the correct bag got the same level either way, a look-alike sometimes one level different.
 - Both decision buttons record the decision at once (FR-30), so a "new" decision is kept even if the details are never saved. Saving after a check sends only `checkId`; saving without a check sends the photo and corners. The comparison shows cut-outs on both sides with linked zoom (`zoom.js`, `link`); a candidate without a photo shows its placeholder and details.
 - Creating an item from a check cannot set the photo's side yet (the API takes `side` only with an uploaded photo); the side can be set when adding further photos.
@@ -429,7 +430,7 @@ sequenceDiagram
 ```
 
 Indexing details:
-- The **normalized image** is the flattened bag (corners set by the user, otherwise detected; the whole photo if none are found). The thumbnail (long side 300 px), the keypoint file, the embeddings (all rotations) and the pHash are made from it. The API stores only the original at upload.
+- The **normalized image** is the flattened bag (corners set by the user, otherwise detected; the whole photo if none are found). The keypoint file, the embeddings (all rotations) and the pHash are made from it, and the comparison view shows it. The thumbnail (long side 300 px) shows the bag as it stood in the photo; when that differs from the normalized image, an upright copy is stored too (`UprightBlob`, same container) for the item page. The API stores only the original at upload.
 - The worker handles one photo at a time. A failure is retried with doubling delays (10 s, 20 s, …); after 5 attempts the photo is `Failed` and the message goes to the queue `index-photo-poison`. Waiting for a retry does not hold up other photos.
 - Re-indexing (`reindex` command of the API) queues every photo again; results are replaced in place, and embeddings of other model versions are kept.
 - The worker looks at an empty queue every few seconds, without touching the database.
@@ -498,6 +499,7 @@ erDiagram
         string OriginalBlob
         string NormalizedBlob
         string ThumbnailBlob
+        string UprightBlob "nullable"
         string KeypointsBlob
         bigint PHash
         double_array Corners "nullable: set by the user"

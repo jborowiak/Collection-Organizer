@@ -51,7 +51,7 @@ public sealed record ItemPage(IReadOnlyList<ItemSummary> Items, int Total, int P
 /// <param name="NormalizedUrl">Null until the photo is indexed, like the thumbnail.</param>
 public sealed record PhotoDetails(
     Guid Id, PhotoSide? Side, IndexStatus Status, DateTimeOffset CreatedAt,
-    Uri OriginalUrl, Uri? NormalizedUrl, Uri? ThumbnailUrl);
+    Uri OriginalUrl, Uri? NormalizedUrl, Uri? ThumbnailUrl, Uri? UprightUrl = null);
 
 /// <param name="Photos">Front side first, then back, then the others, oldest first.</param>
 public sealed record ItemDetails(

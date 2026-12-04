@@ -68,10 +68,11 @@ function homography(from, to) {
 const distance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 
 /**
- * The bag inside the four corners, flattened into a rectangle with its long side horizontal, as
- * the server does (PerspectiveWarper): a preview of what the matching will see.
+ * The bag inside the four corners, flattened into a rectangle: as it stood in the photo (url), and
+ * with its long side horizontal (compareUrl), as the server does for matching (PerspectiveWarper).
  * @param {number[]} corners Eight shares: x and y of top left, top right, bottom right, bottom left.
- * @returns {Promise<string>} An object URL of a JPEG; the caller revokes it.
+ * @returns {Promise<{url: string, compareUrl: string}>} Object URLs of JPEGs, the same one when
+ * the bag is not upright; the caller revokes them.
  */
 export async function flatten(url, corners, maxSide = 1200) {
     const image = await load(url);
@@ -120,17 +121,19 @@ export async function flatten(url, corners, maxSide = 1200) {
     flat.height = height;
     flat.getContext('2d').putImageData(output, 0, 0);
 
-    let result = flat;
-    if (height > width) {
-        // Turned clockwise, like the server.
-        result = document.createElement('canvas');
-        result.width = height;
-        result.height = width;
-        const context = result.getContext('2d');
-        context.translate(height, 0);
-        context.rotate(Math.PI / 2);
-        context.drawImage(flat, 0, 0);
+    const url = URL.createObjectURL(await toBlob(flat, 0.9));
+    if (height <= width) {
+        return { url, compareUrl: url };
     }
 
-    return URL.createObjectURL(await toBlob(result, 0.9));
+    // Turned clockwise, like the server.
+    const turned = document.createElement('canvas');
+    turned.width = height;
+    turned.height = width;
+    const context = turned.getContext('2d');
+    context.translate(height, 0);
+    context.rotate(Math.PI / 2);
+    context.drawImage(flat, 0, 0);
+
+    return { url, compareUrl: URL.createObjectURL(await toBlob(turned, 0.9)) };
 }

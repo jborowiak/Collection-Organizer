@@ -72,7 +72,7 @@ else
             var photo = _item.Photos[i];
             <figure class="photo" @key="photo.Id">
                 <button type="button" class="open" aria-label="Show photo @(index + 1) full screen" @onclick="() => _viewerIndex = index">
-                    <img src="@(photo.NormalizedUrl ?? photo.OriginalUrl)" alt="@SideText(photo.Side)" loading="lazy" />
+                    <img src="@(photo.UprightUrl ?? photo.NormalizedUrl ?? photo.OriginalUrl)" alt="@SideText(photo.Side)" loading="lazy" />
                 </button>
                 <figcaption>
                     <span>
@@ -223,7 +223,7 @@ else
     {
         if (_newPhoto is not null)
         {
-            await Photos.RevokeAsync(_newPhoto.PhotoUrl, _newPhoto.CutOutUrl);
+            await Photos.RevokeAsync(_newPhoto.PhotoUrl, _newPhoto.CutOutUrl, _newPhoto.CompareUrl);
         }
 
         _newPhoto = null;

@@ -53,6 +53,7 @@ public sealed class PhotoIndexStore(SugarBagsDbContext context, KeypointCache ke
         context.PhotoEmbeddings.RemoveRange(existing.Values);
         photo.NormalizedBlob = result.NormalizedBlob;
         photo.ThumbnailBlob = result.ThumbnailBlob;
+        photo.UprightBlob = result.UprightBlob;
         photo.KeypointsBlob = result.KeypointsBlob;
         photo.PHash = result.PHash;
         photo.IndexStatus = IndexStatus.Indexed;
