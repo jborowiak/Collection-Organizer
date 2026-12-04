@@ -34,6 +34,8 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] iOS app
 - [ ] Landing page for sucrology.app: about, contact, etc.
 - [ ] Community, e.g. make a collection public (to be decided)
+- [ ] SEO: make the landing page easy to find in search engines
+- [ ] Add searching the sugar bag by photo - get the details of it, etc.
 
 ## Improvements
 
@@ -50,3 +52,4 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Content Security Policy for the web app
 - [ ] Publish the Google consent screen and allow the accounts
 - [ ] Bigger database, more API instances, separate indexing worker
+- [ ] Cookie policy, privacy policy, terms of use and other agreements
