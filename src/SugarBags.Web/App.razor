@@ -1,0 +1,10 @@
+@using System.Reflection
+
+@* The web app's root component: the shared router, with the pages only the browser needs (the
+   sign-in pages in this assembly), and the hint that keeps the landing page away from users. *@
+<Routes AdditionalAssemblies="_additionalAssemblies" />
+<SignedInHint />
+
+@code {
+    private readonly Assembly[] _additionalAssemblies = [typeof(App).Assembly];
+}

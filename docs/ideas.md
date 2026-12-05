@@ -33,9 +33,11 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Read the text on the bag (OCR)
 - [ ] Bulk upload, import and export
 - [ ] iOS app
-- [ ] Landing page for sucrology.app: about, contact, etc.
+- [x] Landing page for sucrology.app: about, contact, etc.
+- [ ] Landing page: contact details, pricing answer in the FAQ, Polish version
 - [ ] Community, e.g. make a collection public (to be decided)
-- [ ] SEO: make the landing page easy to find in search engines
+- [x] SEO: make the landing page easy to find in search engines
+- [ ] Register sucrology.app in Google Search Console and send the sitemap
 - [ ] Add searching the sugar bag by photo - get the details of it, etc.
 
 ## Improvements

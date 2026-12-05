@@ -1,0 +1,780 @@
+/* The landing page for guests (architecture §4.1, "Landing page"). Plain HTML in index.html,
+   shown instead of the app by js/boot.js. Everything is scoped to #landing, so the app's own
+   pages are not affected. */
+
+@font-face {
+    font-family: 'Bricolage Grotesque';
+    src: url('../fonts/bricolage-grotesque-700.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Which half of index.html is shown. Without the script (some crawlers) the landing page shows. */
+html.app #landing {
+    display: none;
+}
+
+html:not(.app) #app {
+    display: none;
+}
+
+html.guest {
+    scroll-behavior: smooth;
+}
+
+#landing {
+    --l-ink: #142424;
+    --l-body: #3c4949;
+    --l-soft: #4a5757;
+    --l-primary: #0e6e6e;
+    --l-primary-dark: #0a5454;
+    --l-tint: #e2efef;
+    --l-ground: #f6f8f8;
+    --l-line: #dde3e3;
+    --l-amber: #f2a541;
+    --l-display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #fff;
+    color: var(--l-ink);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+}
+
+#landing h1,
+#landing h2,
+#landing h3,
+#landing p,
+#landing ul,
+#landing ol {
+    margin: 0;
+}
+
+#landing ul,
+#landing ol {
+    padding: 0;
+    list-style: none;
+}
+
+#landing h1,
+#landing h2 {
+    font-family: var(--l-display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--l-ink);
+}
+
+#landing h2 {
+    font-size: clamp(1.85rem, 3.4vw, 2.6rem);
+    line-height: 1.15;
+}
+
+#landing h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: 0.4rem;
+}
+
+#landing a:focus-visible,
+#landing summary:focus-visible {
+    outline: 3px solid var(--l-amber);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+#landing section[id] {
+    scroll-margin-top: 4.5rem;
+}
+
+#landing .l-wrap {
+    max-width: 75rem;
+    margin: 0 auto;
+    padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* Buttons */
+
+#landing .l-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.375rem;
+    padding: 0 1.75rem;
+    border-radius: 0.75rem;
+    border: 1.5px solid var(--l-primary);
+    font-weight: 600;
+    font-size: 1.0625rem;
+    text-decoration: none;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+#landing .l-btn-primary {
+    background: var(--l-primary);
+    color: #fff;
+}
+
+#landing .l-btn-primary:hover {
+    background: var(--l-primary-dark);
+    border-color: var(--l-primary-dark);
+}
+
+#landing .l-btn-outline {
+    background: transparent;
+    color: var(--l-primary);
+}
+
+#landing .l-btn-outline:hover {
+    background: var(--l-tint);
+}
+
+#landing .l-btn-amber {
+    background: var(--l-amber);
+    border-color: var(--l-amber);
+    color: var(--l-ink);
+}
+
+#landing .l-btn-amber:hover {
+    background: #f5b965;
+}
+
+#landing .l-btn-small {
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border-radius: 0.6rem;
+    font-size: 0.95rem;
+}
+
+/* Header */
+
+#landing .l-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #fff;
+    border-bottom: 1px solid var(--l-line);
+}
+
+#landing .l-header .l-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    height: 4.5rem;
+}
+
+#landing .l-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--l-ink);
+    text-decoration: none;
+    font-family: var(--l-display);
+    font-weight: 700;
+    font-size: 1.375rem;
+}
+
+#landing .l-nav {
+    display: flex;
+    gap: 2rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+#landing .l-nav a {
+    color: var(--l-body);
+    text-decoration: none;
+}
+
+#landing .l-nav a:hover {
+    color: var(--l-primary);
+}
+
+/* Hero */
+
+#landing .l-hero {
+    background: var(--l-ground);
+}
+
+#landing .l-hero .l-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4rem;
+    padding-block: 5rem 5.5rem;
+}
+
+#landing .l-hero-text {
+    flex: 1 1 30rem;
+    min-width: 0;
+}
+
+#landing .l-eyebrow {
+    display: inline-flex;
+    margin-bottom: 1rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: var(--l-tint);
+    color: var(--l-primary-dark);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+#landing h1 {
+    margin-bottom: 1.25rem;
+    font-size: clamp(2.25rem, 5vw, 3.75rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+}
+
+#landing .l-lead {
+    max-width: 34rem;
+    margin-bottom: 2rem;
+    font-size: 1.1875rem;
+    color: var(--l-soft);
+}
+
+#landing .l-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+    margin-bottom: 1.75rem;
+}
+
+#landing .l-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+    font-size: 0.95rem;
+    color: var(--l-soft);
+}
+
+#landing .l-checks li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#landing .l-hero-visual {
+    position: relative;
+    flex: 1 1 22rem;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+}
+
+#landing .l-deco-stick {
+    position: absolute;
+    left: 4%;
+    top: 1.875rem;
+    width: 4.4rem;
+    height: 13rem;
+    transform: rotate(-24deg);
+}
+
+#landing .l-deco-sachet {
+    position: absolute;
+    right: 0;
+    bottom: 1.875rem;
+    width: 9.4rem;
+    height: 7.5rem;
+    transform: rotate(12deg);
+}
+
+/* The phone in the hero: a picture of the app, not working controls. */
+
+#landing .l-phone {
+    position: relative;
+    width: 18.75rem;
+    height: 38rem;
+    box-sizing: border-box;
+    border: 10px solid var(--l-ink);
+    border-radius: 2.9rem;
+    background: var(--l-ground);
+    overflow: hidden;
+    box-shadow: 0 30px 60px -20px rgba(14, 60, 60, 0.35);
+    font-size: 0.95rem;
+}
+
+#landing .l-phone-bar {
+    display: flex;
+    align-items: center;
+    height: 3.25rem;
+    padding: 0 1.1rem;
+    background: var(--l-primary);
+    color: #fff;
+    font-weight: 600;
+}
+
+#landing .l-phone-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 1rem;
+}
+
+#landing .l-phone-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 12.5rem;
+    border-radius: 0.875rem;
+    background: #e6e2da;
+}
+
+#landing .l-phone-photo svg {
+    width: 10.6rem;
+    height: 8.5rem;
+    transform: rotate(-6deg);
+}
+
+#landing .l-result {
+    padding: 0.875rem;
+    border: 1px solid var(--l-line);
+    border-radius: 0.875rem;
+    background: #fff;
+}
+
+#landing .l-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.75rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: var(--l-primary);
+    color: #fff;
+    font-size: 0.8em;
+    font-weight: 600;
+}
+
+#landing .l-result-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+#landing .l-thumb {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 0.6rem;
+    background: var(--l-ground);
+}
+
+#landing .l-thumb svg {
+    width: 3.1rem;
+    height: 2.5rem;
+}
+
+#landing .l-result-name {
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+#landing .l-result-meta {
+    font-size: 0.85em;
+    color: #5f6b6b;
+    line-height: 1.4;
+}
+
+#landing .l-phone-buttons {
+    display: flex;
+    gap: 0.6rem;
+}
+
+#landing .l-phone-buttons span {
+    flex: 1;
+    padding: 0.6rem 0;
+    border: 1.5px solid var(--l-primary);
+    border-radius: 0.6rem;
+    text-align: center;
+    font-size: 0.9em;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--l-primary);
+}
+
+#landing .l-phone-buttons span:first-child {
+    background: var(--l-primary);
+    color: #fff;
+}
+
+/* Sections */
+
+#landing .l-section {
+    padding-block: 6rem;
+}
+
+#landing .l-section-ground {
+    background: var(--l-ground);
+}
+
+#landing .l-center {
+    text-align: center;
+}
+
+#landing .l-intro {
+    max-width: 39rem;
+    margin: 0.75rem auto 3.5rem;
+    font-size: 1.125rem;
+    color: var(--l-soft);
+}
+
+#landing .l-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1.75rem;
+}
+
+#landing .l-steps li {
+    padding: 2rem;
+    border-radius: 1.1rem;
+    background: var(--l-ground);
+}
+
+#landing .l-step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 1.25rem;
+    border-radius: 999px;
+    background: var(--l-amber);
+    color: var(--l-ink);
+    font-weight: 700;
+    font-size: 1.125rem;
+}
+
+#landing .l-steps p,
+#landing .l-feature p,
+#landing .l-faq p {
+    color: var(--l-soft);
+}
+
+#landing .l-features-title {
+    max-width: 40rem;
+    margin-bottom: 3.5rem;
+}
+
+#landing .l-features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18.75rem, 1fr));
+    gap: 1.5rem;
+}
+
+#landing .l-feature {
+    padding: 1.75rem;
+    border: 1px solid var(--l-line);
+    border-radius: 1.1rem;
+    background: #fff;
+}
+
+#landing .l-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 1.1rem;
+    border-radius: 0.75rem;
+    background: var(--l-tint);
+}
+
+#landing .l-about .l-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4rem;
+}
+
+#landing .l-about-text {
+    flex: 1 1 27.5rem;
+    min-width: 0;
+}
+
+#landing .l-about-text h2 {
+    margin-bottom: 1.25rem;
+}
+
+#landing .l-about-text p {
+    color: var(--l-body);
+}
+
+#landing .l-about-text p + p {
+    margin-top: 1rem;
+}
+
+#landing .l-bags {
+    flex: 1 1 26rem;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.875rem;
+}
+
+#landing .l-bags svg {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 1rem;
+    background: var(--l-ground);
+}
+
+#landing .l-faq {
+    max-width: 51rem;
+}
+
+#landing .l-faq h2 {
+    margin-bottom: 2.5rem;
+}
+
+#landing .l-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: left;
+}
+
+#landing details {
+    padding: 0 1.5rem;
+    border: 1px solid var(--l-line);
+    border-radius: 0.875rem;
+    background: #fff;
+}
+
+#landing summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 4rem;
+    font-weight: 600;
+    font-size: 1.125rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+#landing summary::-webkit-details-marker {
+    display: none;
+}
+
+#landing summary svg {
+    flex: none;
+    transition: transform 0.15s;
+}
+
+#landing details[open] summary svg {
+    transform: rotate(180deg);
+}
+
+#landing details p {
+    padding-bottom: 1.4rem;
+}
+
+#landing .l-cta {
+    background: var(--l-primary);
+    color: #fff;
+}
+
+#landing .l-cta .l-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding-block: 5rem;
+}
+
+#landing .l-cta h2 {
+    margin-bottom: 0.6rem;
+    color: #fff;
+    font-size: clamp(1.75rem, 3vw, 2.4rem);
+}
+
+#landing .l-cta p {
+    font-size: 1.125rem;
+    color: #d6ebeb;
+}
+
+/* Footer */
+
+#landing .l-footer {
+    background: #0b2b2b;
+    color: #c9d6d6;
+    font-size: 0.95rem;
+}
+
+#landing .l-footer .l-wrap {
+    padding-block: 3.5rem 2rem;
+}
+
+#landing .l-footer-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2.5rem;
+    margin-bottom: 2.5rem;
+}
+
+#landing .l-footer-about {
+    flex: 1 1 17.5rem;
+    max-width: 22.5rem;
+}
+
+#landing .l-footer-name {
+    margin-bottom: 0.6rem;
+    font-family: var(--l-display);
+    font-weight: 700;
+    font-size: 1.375rem;
+    color: #fff;
+}
+
+#landing .l-footer ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+#landing .l-footer a {
+    display: inline-block;
+    padding: 0.35rem 0;
+    color: #c9d6d6;
+    text-decoration: none;
+}
+
+#landing .l-footer a:hover {
+    color: #fff;
+}
+
+#landing .l-footer-bottom {
+    padding-top: 1.5rem;
+    border-top: 1px solid #234646;
+    font-size: 0.875rem;
+}
+
+/* Phone */
+
+@media (max-width: 860px) {
+    #landing .l-nav {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    #landing .l-header .l-wrap {
+        height: 3.75rem;
+    }
+
+    #landing .l-brand {
+        font-size: 1.25rem;
+    }
+
+    #landing .l-hero .l-wrap {
+        gap: 2.5rem;
+        padding-block: 2.25rem 3rem;
+    }
+
+    #landing .l-lead {
+        font-size: 1.0625rem;
+        margin-bottom: 1.5rem;
+    }
+
+    #landing .l-actions {
+        flex-direction: column;
+    }
+
+    #landing .l-checks {
+        flex-direction: column;
+    }
+
+    #landing .l-phone {
+        width: 15.6rem;
+        height: 31.25rem;
+        border-width: 9px;
+        border-radius: 2.5rem;
+        font-size: 0.8rem;
+    }
+
+    #landing .l-phone-photo {
+        height: 10rem;
+    }
+
+    #landing .l-deco-stick {
+        width: 3.4rem;
+        height: 10rem;
+    }
+
+    #landing .l-deco-sachet {
+        width: 6.9rem;
+        height: 5.5rem;
+    }
+
+    #landing .l-section {
+        padding-block: 3.5rem;
+    }
+
+    #landing .l-center {
+        text-align: left;
+    }
+
+    #landing .l-intro {
+        margin: 0.5rem 0 1.75rem;
+    }
+
+    #landing .l-steps,
+    #landing .l-features {
+        gap: 0.875rem;
+    }
+
+    #landing .l-steps li,
+    #landing .l-feature {
+        display: flex;
+        gap: 1rem;
+        padding: 1.25rem;
+    }
+
+    #landing .l-step-number,
+    #landing .l-icon {
+        flex: none;
+        margin-bottom: 0;
+    }
+
+    #landing .l-features-title {
+        margin-bottom: 1.75rem;
+    }
+
+    #landing .l-about .l-wrap {
+        gap: 1.75rem;
+    }
+
+    #landing .l-bags {
+        gap: 0.6rem;
+    }
+
+    #landing details {
+        padding: 0 1.1rem;
+    }
+
+    #landing summary {
+        font-size: 1rem;
+        min-height: 3.5rem;
+    }
+
+    #landing .l-cta .l-wrap {
+        padding-block: 3rem;
+    }
+
+    #landing .l-cta .l-btn {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.guest {
+        scroll-behavior: auto;
+    }
+}

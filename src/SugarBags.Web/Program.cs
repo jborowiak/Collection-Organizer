@@ -10,11 +10,8 @@ using SugarBags.UI.Identity;
 using SugarBags.Web;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
-builder.RootComponents.Add(typeof(Routes), "#app", ParameterView.FromDictionary(new Dictionary<string, object?>
-{
-    // The sign-in callback pages live here, not in the shared UI.
-    [nameof(Routes.AdditionalAssemblies)] = new[] { typeof(BrowserAccountActions).Assembly },
-}));
+// App adds this assembly's pages (sign-in callbacks, "/sign-in") to the shared UI's router.
+builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 // "Api:BaseUrl" (wwwroot/appsettings*.json) names the API; empty means the web app's own origin.

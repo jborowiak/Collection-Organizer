@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.31 (draft) |
+| **Version** | 0.32 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -43,6 +43,7 @@
 | 0.30 | Own domain `sucrology.app` for the web app (§8.3, `04-domain-plan.md`): the API allows it besides the Azure address. |
 | 0.31 | The API now sends telemetry to Application Insights; what is and is not covered is written down (§8.3). |
 | 0.31 | Bags are shown in the orientation they were photographed in; only matching and the comparison view use the horizontal cut-out. New `ITEM_PHOTO.UprightBlob` (§2.2 Stage 0, §4.1, §5.2, §6). |
+| 0.32 | Landing page for guests at `sucrology.app` (§4.1, "Landing page"): plain HTML in `index.html` that search engines can read; the app starts only for a browser that has signed in before, or on any other address. New `/sign-in` address; after signing out the landing page shows. A user who is not signed in is no longer sent to sign in automatically at `/` in a browser where nobody has signed in yet (§3.1). |
 
 ---
 
@@ -247,7 +248,7 @@ flowchart TB
 ### 3.1 Sign-in (plan step 21)
 
 - **Protocol:** OpenID Connect, authorization code flow with PKCE. The web app signs the user in with MSAL against the Entra **external** tenant (redirect, not popup) and sends `domain_hint=Google`, which goes straight to Google (`AzureAd:DomainHint`; empty lets the tenant ask).
-- **Staying signed in:** MSAL keeps the sign-in in the browser's `localStorage`, so it survives closing the tab. It encrypts it with a key in a session cookie unless the user chose "Stay signed in", so after closing the whole browser it is usually gone. A user who is not signed in is then sent to sign in **automatically**, which needs no typing while Entra or Google still remember them. This happens once per tab (no loops after a failure) and not after **Sign out**, until the user presses **Sign in**. Microsoft limits a browser app's refresh token to 24 hours. Trade-off: tokens stay on the device longer than with session storage; on a shared device, sign out of the app and of Google.
+- **Staying signed in:** MSAL keeps the sign-in in the browser's `localStorage`, so it survives closing the tab. It encrypts it with a key in a session cookie unless the user chose "Stay signed in", so after closing the whole browser it is usually gone. A user who is not signed in is then sent to sign in **automatically** (except at `/` in a browser where nobody has signed in yet: that shows the landing page, §4.1), which needs no typing while Entra or Google still remember them. This happens once per tab (no loops after a failure) and not after **Sign out**, until the user presses **Sign in**. Microsoft limits a browser app's refresh token to 24 hours. Trade-off: tokens stay on the device longer than with session storage; on a shared device, sign out of the app and of Google.
 - **API:** `Microsoft.Identity.Web` validates the access token (signature, issuer, audience = API app, expiry) and requires the scope `access_as_user`. Every `/api/*` endpoint needs it; `/health` is open.
 - **Allowed accounts:** the API serves only the accounts listed in `Auth:AllowedAccountIds` (the token's `oid`). With none listed, nobody gets in. Anyone else gets 403 with their own account ID, so that the owner can add it. This holds even if the tenant lets others sign up.
 - **Current user:** after the check, the API finds the `User` by `oid` (never the e-mail address) and creates it with a "Sugar bags" collection on the first sign-in; the query filters (§6) then limit all data to that user.
@@ -271,6 +272,13 @@ flowchart TB
 - The web app finds the API through **`Api:BaseUrl`** in `wwwroot/appsettings.{Environment}.json` (empty: the web app's own origin). The API accepts browser calls only from the origins in **`Cors:AllowedOrigins`** (a list; in Azure the environment variable `Cors__AllowedOrigins__0`). Both must be set for production in plan steps 22–24.
 - Layout is mobile first: app bar on top and the two main destinations ("Collection", "Add item") in a bar at the bottom, within reach of the thumb (NFR-06); from 768 px wide they move into the app bar.
 - `staticwebapp.config.json` rewrites unknown paths to `index.html`, so that links into the app work on Azure Static Web Apps.
+
+**Landing page:**
+- Guests at `/` see a landing page (what the app does, how it works, what sucrology is, FAQ, **Sign in**). It is **plain HTML in `index.html`**, not a Razor page: the app has no server rendering, so this is the only way search engines read it, and it shows at once. It belongs to the web host only, not to `SugarBags.UI`, because a native app has no use for it. Its styles are in `css/landing.css`, scoped to `#landing`; the heading font (Bricolage Grotesque, SIL OFL) is served from `fonts/`, not from Google.
+- `js/boot.js` runs before the page is drawn. At `/`, with no `sugarbags.signedIn` in `localStorage`, it shows the landing page and **does not start Blazor** (it is loaded with `autostart="false"`) nor register the service worker, so guests download almost nothing. Otherwise it hides the landing page and starts the app. Without scripts the landing page shows.
+- The web app's root component `App` wraps `Routes` and adds `SignedInHint`, which sets `sugarbags.signedIn` whenever a user is signed in; **Sign out** removes it, and after signing out the page is loaded again so that the landing page shows. A user whose sign-in has expired still has the hint, so they get the app and its automatic sign-in (§3.1).
+- **Sign in** on the landing page opens `/sign-in`, which starts the app and signs in, then opens the collection (straight away when already signed in).
+- For search engines: one `h1`, a section per topic, title and description, `canonical` and Open Graph tags for `https://sucrology.app/`, JSON-LD (`WebSite`, `WebApplication`, `FAQPage`, kept in step with the visible FAQ), `robots.txt` and `sitemap.xml`.
 
 **Collection browsing (plan step 16):**
 - The list loads 60 items per page as the user scrolls (`IntersectionObserver`), and the browser skips laying out tiles far off screen (`content-visibility`), so long lists stay smooth (FR-12). Thumbnails load lazily.

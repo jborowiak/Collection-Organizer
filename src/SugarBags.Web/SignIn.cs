@@ -44,6 +44,8 @@ public sealed class BrowserAccountActions(
     public void SignOut()
     {
         js.InvokeVoid("localStorage.setItem", SignedOutKey, "true");
+        // Guests see the landing page again (js/boot.js).
+        js.InvokeVoid("localStorage.removeItem", SignedInHint.StorageKey);
         navigation.NavigateToLogout("authentication/logout");
     }
 

@@ -1,0 +1,28 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+@* Remembers in the browser that someone has signed in here, so that js/boot.js starts the app
+   instead of showing the landing page (architecture §4.1). Signing out removes it. *@
+
+@code {
+    /// <summary>The localStorage key; js/boot.js reads the same name.</summary>
+    public const string StorageKey = "sugarbags.signedIn";
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationState is null)
+        {
+            return;
+        }
+
+        var state = await AuthenticationState;
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", StorageKey, "true");
+        }
+    }
+}

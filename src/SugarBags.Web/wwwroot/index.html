@@ -5,21 +5,330 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0e6e6e" />
-    <meta name="description" content="Catalogue your sugar bag collection and check whether you already have a bag." />
-    <title>Sugar Bags</title>
+    <title>Sucrology – sugar bag collection organizer with a photo check</title>
+    <meta name="description" content="Catalogue your sugar bag collection and know in seconds whether you already have a bag: take a photo and Sucrology compares it with every bag you own." />
+    <link rel="canonical" href="https://sucrology.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sucrology" />
+    <meta property="og:url" content="https://sucrology.app/" />
+    <meta property="og:title" content="Sucrology – know in seconds if a sugar bag is already in your collection" />
+    <meta property="og:description" content="An organizer for sugar bag collections. Take a photo of a bag and Sucrology checks your whole collection for it." />
+    <meta property="og:image" content="https://sucrology.app/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
     <base href="/" />
+    <!-- Shows the landing page to guests or starts the app; runs before anything is drawn. -->
+    <script src="js/boot.js"></script>
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/landing.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link href="SugarBags.Web.styles.css" rel="stylesheet" />
     <link href="manifest.webmanifest" rel="manifest" />
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
     <script type="importmap"></script>
+    <!-- For search engines: keep it in step with the text of the landing page below. -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "name": "Sucrology",
+                "url": "https://sucrology.app/"
+            },
+            {
+                "@type": "WebApplication",
+                "name": "Sucrology",
+                "url": "https://sucrology.app/",
+                "applicationCategory": "LifestyleApplication",
+                "operatingSystem": "Any (web browser)",
+                "description": "An organizer for sugar bag collections, with a photo check that tells you if you already have a bag."
+            },
+            {
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": "How does the photo check work?",
+                        "acceptedAnswer": { "@type": "Answer", "text": "It compares the shape, colours and printed details of the bag with the photos in your collection, and also checks the name you type. You see the closest matches and decide yourself." }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Do I need to install anything?",
+                        "acceptedAnswer": { "@type": "Answer", "text": "No. It runs in your browser. On a phone you can add it to the home screen so it opens like an app." }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Who can see my collection?",
+                        "acceptedAnswer": { "@type": "Answer", "text": "Only you. Your bags and photos are visible after you sign in." }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Which kinds of sugar bags does it work with?",
+                        "acceptedAnswer": { "@type": "Answer", "text": "Sticks, square and rectangular sachets and paper packets. Anything flat you can photograph." }
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
 </head>
 
 <body>
+    <!-- The landing page for guests (architecture §4.1). Plain HTML, so that search engines can read it. -->
+    <div id="landing">
+        <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+            <!-- Drawn bags; colours come from --b (bag), --a (accent) and --i (print). -->
+            <symbol id="l-stick" viewBox="0 0 32 120">
+                <path style="fill: var(--b)" stroke="rgba(20,36,36,0.15)" d="M0 6 L4 0 L8 6 L12 0 L16 6 L20 0 L24 6 L28 0 L32 6 V114 L28 120 L24 114 L20 120 L16 114 L12 120 L8 114 L4 120 L0 114 Z" />
+                <rect x="0" y="24" width="32" height="16" style="fill: var(--a)" />
+                <rect x="8" y="56" width="16" height="3" rx="1.5" style="fill: var(--i)" opacity="0.75" />
+                <rect x="8" y="64" width="16" height="3" rx="1.5" style="fill: var(--i)" opacity="0.75" />
+                <rect x="8" y="72" width="10" height="3" rx="1.5" style="fill: var(--i)" opacity="0.75" />
+            </symbol>
+            <symbol id="l-sachet" viewBox="0 0 100 80">
+                <path style="fill: var(--b)" stroke="rgba(20,36,36,0.15)" d="M0 6 L5 0 L10 6 L15 0 L20 6 L25 0 L30 6 L35 0 L40 6 L45 0 L50 6 L55 0 L60 6 L65 0 L70 6 L75 0 L80 6 L85 0 L90 6 L95 0 L100 6 V74 L95 80 L90 74 L85 80 L80 74 L75 80 L70 74 L65 80 L60 74 L55 80 L50 74 L45 80 L40 74 L35 80 L30 74 L25 80 L20 74 L15 80 L10 74 L5 80 L0 74 Z" />
+                <circle cx="50" cy="36" r="15" style="fill: var(--a)" />
+                <rect x="30" y="58" width="40" height="4" rx="2" style="fill: var(--i)" opacity="0.75" />
+            </symbol>
+            <symbol id="l-check" viewBox="0 0 24 24">
+                <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </symbol>
+            <symbol id="l-chevron" viewBox="0 0 24 24">
+                <path d="M6 9l6 6 6-6" fill="none" stroke="#0e6e6e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </symbol>
+        </svg>
+
+        <header class="l-header">
+            <div class="l-wrap">
+                <a class="l-brand" href="/" aria-label="Sucrology home">
+                    <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+                        <rect width="64" height="64" rx="14" fill="#0e6e6e" />
+                        <g transform="rotate(-35 32 32)">
+                            <path fill="#fff" d="M24 9 L26 6 L28 9 L30 6 L32 9 L34 6 L36 9 L38 6 L40 9 V55 L38 58 L36 55 L34 58 L32 55 L30 58 L28 55 L26 58 L24 55 Z" />
+                            <rect x="24" y="19" width="16" height="7" fill="#f2a541" />
+                            <rect x="27" y="31" width="10" height="2.5" rx="1" fill="#0e6e6e" opacity="0.55" />
+                            <rect x="27" y="37" width="10" height="2.5" rx="1" fill="#0e6e6e" opacity="0.55" />
+                        </g>
+                    </svg>
+                    <span>Sucrology</span>
+                </a>
+                <nav class="l-nav" aria-label="Main">
+                    <a href="#how">How it works</a>
+                    <a href="#features">Features</a>
+                    <a href="#about">What is sucrology?</a>
+                    <a href="#faq">FAQ</a>
+                </nav>
+                <a class="l-btn l-btn-primary l-btn-small" href="sign-in">Sign in</a>
+            </div>
+        </header>
+
+        <main>
+            <section class="l-hero" aria-labelledby="l-hero-title">
+                <div class="l-wrap">
+                    <div class="l-hero-text">
+                        <p class="l-eyebrow">For sugar bag collectors</p>
+                        <h1 id="l-hero-title">Know in seconds if a sugar bag is already in your collection</h1>
+                        <p class="l-lead">Sucrology keeps your whole collection of sugar bags, sticks and sachets in one place. Take a photo of a new bag and it checks your collection for you, even when you have thousands.</p>
+                        <div class="l-actions">
+                            <a class="l-btn l-btn-primary" href="sign-in">Sign in to your collection</a>
+                            <a class="l-btn l-btn-outline" href="#how">See how it works</a>
+                        </div>
+                        <ul class="l-checks">
+                            <li><svg width="18" height="18" color="#0e6e6e" aria-hidden="true"><use href="#l-check" /></svg>Works in the browser on phone and computer</li>
+                            <li><svg width="18" height="18" color="#0e6e6e" aria-hidden="true"><use href="#l-check" /></svg>Your collection stays private</li>
+                        </ul>
+                    </div>
+
+                    <div class="l-hero-visual">
+                        <svg class="l-deco-stick" viewBox="0 0 32 120" aria-hidden="true" style="--b: #c8553d; --a: #f4e9d8; --i: #f4e9d8"><use href="#l-stick" /></svg>
+                        <svg class="l-deco-sachet" viewBox="0 0 100 80" aria-hidden="true" style="--b: #2b3a67; --a: #f2a541; --i: #f4e9d8"><use href="#l-sachet" /></svg>
+                        <figure class="l-phone" role="img" aria-label="The app on a phone, telling that a photographed sugar bag is already in the collection">
+                            <div class="l-phone-bar">Check a bag</div>
+                            <div class="l-phone-body">
+                                <div class="l-phone-photo">
+                                    <svg viewBox="0 0 100 80" style="--b: #f2a541; --a: #c8553d; --i: #142424"><use href="#l-sachet" /></svg>
+                                </div>
+                                <div class="l-result">
+                                    <p class="l-badge"><svg width="14" height="14" color="#fff"><use href="#l-check" /></svg>Already in your collection</p>
+                                    <div class="l-result-row">
+                                        <div class="l-thumb"><svg viewBox="0 0 100 80" style="--b: #f2a541; --a: #c8553d; --i: #142424"><use href="#l-sachet" /></svg></div>
+                                        <div>
+                                            <p class="l-result-name">Blue Harbour Café</p>
+                                            <p class="l-result-meta">Portugal · added 12 Mar 2025</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="l-phone-buttons">
+                                    <span>Open bag</span>
+                                    <span>Check another</span>
+                                </div>
+                            </div>
+                        </figure>
+                    </div>
+                </div>
+            </section>
+
+            <section id="how" class="l-section" aria-labelledby="l-how-title">
+                <div class="l-wrap">
+                    <div class="l-center">
+                        <h2 id="l-how-title">How it works</h2>
+                        <p class="l-intro">Three steps, from a bag on the café table to a tidy entry in your collection.</p>
+                    </div>
+                    <ol class="l-steps">
+                        <li>
+                            <span class="l-step-number" aria-hidden="true">1</span>
+                            <div>
+                                <h3>Take a photo</h3>
+                                <p>Photograph the bag with your phone camera, or choose a photo you already have.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="l-step-number" aria-hidden="true">2</span>
+                            <div>
+                                <h3>Check your collection</h3>
+                                <p>Sucrology compares the picture with every bag you own and shows the closest matches side by side.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="l-step-number" aria-hidden="true">3</span>
+                            <div>
+                                <h3>Save it or skip it</h3>
+                                <p>A new one? Save it with its country, tags and who gave it to you. Already have it? You know before you take it home.</p>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </section>
+
+            <section id="features" class="l-section l-section-ground" aria-labelledby="l-features-title">
+                <div class="l-wrap">
+                    <h2 id="l-features-title" class="l-features-title">Everything about your collection, in one place</h2>
+                    <div class="l-features">
+                        <article class="l-feature">
+                            <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="11" height="13" rx="1.5" /><rect x="10" y="4" width="11" height="13" rx="1.5" /></svg></span>
+                            <div>
+                                <h3>Duplicate check by photo</h3>
+                                <p>It looks at the picture, not only the name, so it finds the same bag even when it is rotated or shot in different light.</p>
+                            </div>
+                        </article>
+                        <article class="l-feature">
+                            <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></svg></span>
+                            <div>
+                                <h3>A full catalogue</h3>
+                                <p>Name, country, tags, notes and photos for every bag, all in one place you can browse.</p>
+                            </div>
+                        </article>
+                        <article class="l-feature">
+                            <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg></span>
+                            <div>
+                                <h3>Who it came from</h3>
+                                <p>Remember which friend or fellow collector gave you each bag.</p>
+                            </div>
+                        </article>
+                        <article class="l-feature">
+                            <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg></span>
+                            <div>
+                                <h3>Search by name</h3>
+                                <p>Find a bag by what is printed on it, even if you spell it a little differently.</p>
+                            </div>
+                        </article>
+                        <article class="l-feature">
+                            <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" /><path d="M11 18h2" /></svg></span>
+                            <div>
+                                <h3>On your phone</h3>
+                                <p>Open it in the browser or add it to your home screen like an app. Works on Android, iPhone and computers.</p>
+                            </div>
+                        </article>
+                        <article class="l-feature">
+                            <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span>
+                            <div>
+                                <h3>Private by default</h3>
+                                <p>Only you can see your collection. Sign in with your Google account.</p>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <section id="about" class="l-section l-about" aria-labelledby="l-about-title">
+                <div class="l-wrap">
+                    <div class="l-about-text">
+                        <h2 id="l-about-title">What is sucrology?</h2>
+                        <p>Sucrology is the hobby of collecting sugar bags: the small paper sticks, sachets and packets served with coffee and tea in cafés, hotels, trains and planes around the world. Collectors, called sucrologists, bring them back from their travels, swap them with each other and often keep thousands of them.</p>
+                        <p>Once a collection grows past a few hundred bags, it is hard to remember what you already have. Sucrology.app was made to answer that one question quickly: <strong>do I already have this one?</strong></p>
+                    </div>
+                    <div class="l-bags" aria-hidden="true">
+                        <svg viewBox="0 0 140 140" style="--b: #c8553d; --a: #f4e9d8; --i: #f4e9d8"><use href="#l-stick" x="54" y="10" width="32" height="120" transform="rotate(-10 70 70)" /></svg>
+                        <svg viewBox="0 0 140 140" style="--b: #2b3a67; --a: #f2a541; --i: #f4e9d8"><use href="#l-sachet" x="20" y="30" width="100" height="80" transform="rotate(6 70 70)" /></svg>
+                        <svg viewBox="0 0 140 140" style="--b: #f4e9d8; --a: #0e6e6e; --i: #0e6e6e"><use href="#l-stick" x="54" y="10" width="32" height="120" transform="rotate(8 70 70)" /></svg>
+                        <svg viewBox="0 0 140 140" style="--b: #f2a541; --a: #c8553d; --i: #142424"><use href="#l-sachet" x="20" y="30" width="100" height="80" transform="rotate(-5 70 70)" /></svg>
+                        <svg viewBox="0 0 140 140" style="--b: #5b8c5a; --a: #f2a541; --i: #f4e9d8"><use href="#l-stick" x="54" y="10" width="32" height="120" transform="rotate(4 70 70)" /></svg>
+                        <svg viewBox="0 0 140 140" style="--b: #f4e9d8; --a: #2b3a67; --i: #2b3a67"><use href="#l-sachet" x="20" y="30" width="100" height="80" transform="rotate(-8 70 70)" /></svg>
+                        <svg viewBox="0 0 140 140" style="--b: #2b3a67; --a: #e7a1b0; --i: #f4e9d8"><use href="#l-stick" x="54" y="10" width="32" height="120" transform="rotate(-4 70 70)" /></svg>
+                        <svg viewBox="0 0 140 140" style="--b: #0e6e6e; --a: #f4e9d8; --i: #f4e9d8"><use href="#l-sachet" x="20" y="30" width="100" height="80" transform="rotate(9 70 70)" /></svg>
+                    </div>
+                </div>
+            </section>
+
+            <section id="faq" class="l-section l-section-ground" aria-labelledby="l-faq-title">
+                <div class="l-wrap l-faq">
+                    <h2 id="l-faq-title" class="l-center">Frequently asked questions</h2>
+                    <div class="l-faq-list">
+                        <details open>
+                            <summary>How does the photo check work?<svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
+                            <p>It compares the shape, colours and printed details of the bag with the photos in your collection, and also checks the name you type. You see the closest matches and decide yourself.</p>
+                        </details>
+                        <details>
+                            <summary>Do I need to install anything?<svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
+                            <p>No. It runs in your browser. On a phone you can add it to the home screen so it opens like an app.</p>
+                        </details>
+                        <details>
+                            <summary>Who can see my collection?<svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
+                            <p>Only you. Your bags and photos are visible after you sign in.</p>
+                        </details>
+                        <details>
+                            <summary>Which kinds of sugar bags does it work with?<svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
+                            <p>Sticks, square and rectangular sachets and paper packets. Anything flat you can photograph.</p>
+                        </details>
+                    </div>
+                </div>
+            </section>
+
+            <section class="l-cta" aria-labelledby="l-cta-title">
+                <div class="l-wrap">
+                    <div>
+                        <h2 id="l-cta-title">Bring your collection with you</h2>
+                        <p>Sign in to see your bags and check new ones from anywhere.</p>
+                    </div>
+                    <a class="l-btn l-btn-amber" href="sign-in">Sign in</a>
+                </div>
+            </section>
+        </main>
+
+        <footer class="l-footer">
+            <div class="l-wrap">
+                <div class="l-footer-top">
+                    <div class="l-footer-about">
+                        <p class="l-footer-name">Sucrology</p>
+                        <p>An organizer for sugar bag collections, with a photo check that tells you if you already have a bag.</p>
+                    </div>
+                    <nav aria-label="Footer">
+                        <ul>
+                            <li><a href="#how">How it works</a></li>
+                            <li><a href="#features">Features</a></li>
+                            <li><a href="#about">What is sucrology?</a></li>
+                            <li><a href="#faq">FAQ</a></li>
+                        </ul>
+                    </nav>
+                </div>
+                <p class="l-footer-bottom">© 2026 Sucrology · sucrology.app</p>
+            </div>
+        </footer>
+    </div>
+
     <div id="app">
         <svg class="loading-progress">
             <circle r="40%" cx="50%" cy="50%" />
@@ -35,8 +344,8 @@
     </div>
     <script src="js/camera.js"></script>
     <script src="_content/Microsoft.Authentication.WebAssembly.Msal/AuthenticationService.js"></script>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
-    <script>navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });</script>
+    <!-- Started by js/boot.js, only when the app is shown. -->
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
 </body>
 
 </html>

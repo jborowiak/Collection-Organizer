@@ -1,0 +1,36 @@
+@page "/sign-in"
+@attribute [AllowAnonymous]
+@using Microsoft.AspNetCore.Components.Authorization
+@using SugarBags.UI.Components
+@using SugarBags.UI.Identity
+@inject IAccountActions Account
+@inject NavigationManager Navigation
+
+@* Where the landing page's "Sign in" leads (architecture §4.1): it starts the app and signs in,
+   then opens the collection. Signing in returns here, and a signed-in user goes straight on. *@
+<PageTitle>Sign in</PageTitle>
+
+<LoadingIndicator Text="Signing in…" />
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || AuthenticationState is null)
+        {
+            return;
+        }
+
+        var state = await AuthenticationState;
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo("", replace: true);
+        }
+        else
+        {
+            Account.SignIn();
+        }
+    }
+}

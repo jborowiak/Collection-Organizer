@@ -23,4 +23,16 @@
 @code {
     [Parameter]
     public string? Action { get; set; }
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        // Signed out: load the page again, so that js/boot.js shows the landing page.
+        if (Action is not null && RemoteAuthenticationActions.IsAction(RemoteAuthenticationActions.LogOutSucceeded, Action))
+        {
+            Navigation.NavigateTo("", forceLoad: true, replace: true);
+        }
+    }
 }
