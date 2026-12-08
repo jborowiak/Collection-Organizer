@@ -17,8 +17,8 @@ public sealed class ItemForm
     [StringLength(Long, ErrorMessage = "At most {1} characters.")]
     public string? Description { get; set; }
 
-    [StringLength(Short, ErrorMessage = "At most {1} characters.")]
-    public string? Country { get; set; }
+    /// <summary>A code from the country list; null or empty for no country.</summary>
+    public string? CountryCode { get; set; }
 
     [StringLength(Short, ErrorMessage = "At most {1} characters.")]
     public string? City { get; set; }
@@ -37,7 +37,7 @@ public sealed class ItemForm
     {
         Name = item.Name,
         Description = item.Description,
-        Country = item.Country,
+        CountryCode = item.CountryCode,
         City = item.City,
         YearAcquired = item.YearAcquired,
         Tags = item.Tags,
@@ -45,7 +45,7 @@ public sealed class ItemForm
     };
 
     public ItemInput ToInput() => new(
-        Name?.Trim() ?? "", Clean(Description), Clean(Country), Clean(City),
+        Name?.Trim() ?? "", Clean(Description), Clean(CountryCode), Clean(City),
         YearAcquired, Clean(Tags), Clean(From));
 
     /// <summary>Shows the API's field errors next to the fields they belong to.</summary>

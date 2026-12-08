@@ -135,8 +135,10 @@ namespace SugarBags.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CollectionId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Country")
-                        .HasColumnType("text");
+                    b.Property<string>("CountryCode")
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .IsFixedLength();
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -161,6 +163,8 @@ namespace SugarBags.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FromPersonId");
+
+                    b.HasIndex("CollectionId", "CountryCode");
 
                     b.HasIndex("CollectionId", "CreatedAt");
 

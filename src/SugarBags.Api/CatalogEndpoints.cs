@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SugarBags.Application.Catalog;
+using SugarBags.Countries;
 
 namespace SugarBags.Api;
 
@@ -11,7 +12,7 @@ public sealed class CreateItemForm
 
     public string? Description { get; set; }
 
-    public string? Country { get; set; }
+    public string? CountryCode { get; set; }
 
     public string? City { get; set; }
 
@@ -30,7 +31,7 @@ public sealed class CreateItemForm
     /// <summary>A duplicate check whose photo becomes the item's first photo; instead of a photo.</summary>
     public Guid? CheckId { get; set; }
 
-    public ItemInput ToInput() => new(Name, Description, Country, City, YearAcquired, Tags, From);
+    public ItemInput ToInput() => new(Name, Description, CountryCode, City, YearAcquired, Tags, From);
 }
 
 public sealed class AddPhotoForm
@@ -57,6 +58,8 @@ public static class CatalogEndpoints
         api.MapDelete("/items/{id:guid}", DeleteAsync);
         api.MapPost("/items/{id:guid}/photos", AddPhotoAsync).AcceptsPhoto();
         api.MapDelete("/photos/{id:guid}", DeletePhotoAsync);
+        api.MapGet("/countries", async (ICatalogService catalog, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await catalog.ListCountriesAsync(cancellationToken)));
         api.MapGet("/stats", async (ICatalogService catalog, CancellationToken cancellationToken) =>
             TypedResults.Ok(await catalog.GetStatsAsync(cancellationToken)));
 
@@ -68,6 +71,7 @@ public static class CatalogEndpoints
         string? name,
         bool? hasPhoto,
         string? sort,
+        string? country,
         CancellationToken cancellationToken,
         int page = 1,
         int pageSize = ItemQuery.DefaultPageSize)
@@ -99,6 +103,11 @@ public static class CatalogEndpoints
             errors["pageSize"] = [$"From 1 to {ItemQuery.MaxPageSize}."];
         }
 
+        if (country is not null && country != ItemQuery.NoCountry && !CountryList.IsValid(country))
+        {
+            errors["country"] = [$"A country code or {ItemQuery.NoCountry}."];
+        }
+
         if (name?.Length > Domain.Item.NameMaxLength || name?.Contains('\0') == true)
         {
             errors["name"] = [$"At most {Domain.Item.NameMaxLength} characters."];
@@ -107,7 +116,7 @@ public static class CatalogEndpoints
         return errors.Count > 0
             ? TypedResults.ValidationProblem(errors)
             : TypedResults.Ok(await catalog.ListAsync(
-                new ItemQuery(name, hasPhoto, order, page, pageSize), cancellationToken));
+                new ItemQuery(name, hasPhoto, order, page, pageSize, country), cancellationToken));
     }
 
     private static async Task<Results<Ok<ItemDetails>, NotFound>> GetAsync(

@@ -5,6 +5,7 @@ using SugarBags.Application.Catalog;
 using SugarBags.Application.Identity;
 using SugarBags.Application.Indexing;
 using SugarBags.Application.Storage;
+using SugarBags.Countries;
 using SugarBags.Domain;
 using SugarBags.Infrastructure.Persistence;
 
@@ -45,6 +46,16 @@ public sealed partial class CatalogService(
         if (query.HasPhoto is { } hasPhoto)
         {
             items = items.Where(i => i.Photos.Any() == hasPhoto);
+        }
+
+        if (query.Country == ItemQuery.NoCountry)
+        {
+            items = items.Where(i => i.CountryCode == null);
+        }
+        else if (query.Country is not null)
+        {
+            var code = query.Country;
+            items = items.Where(i => i.CountryCode == code);
         }
 
         var total = await items.CountAsync(cancellationToken);
@@ -112,7 +123,7 @@ public sealed partial class CatalogService(
         }
 
         return new ItemDetails(
-            item.Id, item.Name, item.Description, item.Country, item.City, item.YearAcquired,
+            item.Id, item.Name, item.Description, item.CountryCode, item.City, item.YearAcquired,
             item.Tags, item.From?.Name, item.CreatedAt, photos);
     }
 
@@ -249,6 +260,19 @@ public sealed partial class CatalogService(
 
         await DeleteFilesAsync(photo);
         return true;
+    }
+
+    public async Task<IReadOnlyList<CountryCount>> ListCountriesAsync(CancellationToken cancellationToken = default)
+    {
+        var counts = await context.Items.AsNoTracking()
+            .GroupBy(i => i.CountryCode)
+            .Select(g => new CountryCount(g.Key, g.Count()))
+            .ToListAsync(cancellationToken);
+        var order = CountryList.All().Select((country, index) => (country.Code, index)).ToDictionary();
+        return counts
+            .OrderBy(c => c.Code is null)
+            .ThenBy(c => c.Code is not null && order.TryGetValue(c.Code, out var index) ? index : int.MaxValue)
+            .ToList();
     }
 
     public async Task<CollectionStats> GetStatsAsync(CancellationToken cancellationToken = default)
@@ -397,7 +421,7 @@ public sealed partial class CatalogService(
     {
         item.Name = input.Name!.Trim();
         item.Description = Optional(input.Description);
-        item.Country = Optional(input.Country);
+        item.CountryCode = Optional(input.CountryCode);
         item.City = Optional(input.City);
         item.YearAcquired = input.YearAcquired;
         item.Tags = Optional(input.Tags);

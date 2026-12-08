@@ -16,4 +16,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\SugarBags.Countries\SugarBags.Countries.csproj" />
+  </ItemGroup>
+
 </Project>

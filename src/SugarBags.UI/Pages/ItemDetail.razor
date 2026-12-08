@@ -140,7 +140,7 @@ else
     <dl class="details">
         @Detail("Description", _item.Description)
         @Detail("From", _item.From)
-        @Detail("Country", _item.Country)
+        @Detail("Country", CountryList.Name(_item.CountryCode))
         @Detail("City", _item.City)
         @Detail("Year acquired", _item.YearAcquired?.ToString())
         @Detail("Tags", _item.Tags)

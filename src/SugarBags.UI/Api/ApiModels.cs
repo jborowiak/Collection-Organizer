@@ -30,14 +30,20 @@ public enum ItemSort
 
 /// <param name="Name">Part of a name; case and accents do not matter.</param>
 /// <param name="WithoutPhotoOnly">Only items that have no photo yet (FR-16).</param>
+/// <param name="Country">A country code, <see cref="NoCountry"/> for items without one, or null for all.</param>
 /// <param name="Page">1 is the first page.</param>
-public sealed record ItemQuery(string? Name, bool WithoutPhotoOnly, ItemSort Sort, int Page, int PageSize = ItemQuery.DefaultPageSize)
+public sealed record ItemQuery(
+    string? Name, bool WithoutPhotoOnly, ItemSort Sort, int Page, int PageSize = ItemQuery.DefaultPageSize, string? Country = null)
 {
+    public const string NoCountry = "none";
     public const int DefaultPageSize = 60;
 }
 
 /// <param name="ThumbnailUrl">Null when there is no photo, or none has been processed yet.</param>
 public sealed record ItemSummary(Guid Id, string Name, DateTimeOffset CreatedAt, int PhotoCount, Uri? ThumbnailUrl);
+
+/// <param name="Code">Null for the items without a country.</param>
+public sealed record CountryCount(string? Code, int Count);
 
 /// <param name="Total">Matching items on all pages.</param>
 public sealed record ItemPage(IReadOnlyList<ItemSummary> Items, int Total, int Page, int PageSize);
@@ -52,7 +58,7 @@ public sealed record ItemDetails(
     Guid Id,
     string Name,
     string? Description,
-    string? Country,
+    string? CountryCode,
     string? City,
     int? YearAcquired,
     string? Tags,
@@ -110,7 +116,7 @@ public sealed record CheckResult(Guid CheckId, IReadOnlyList<MatchedItem> Candid
 public sealed record ItemInput(
     string Name,
     string? Description,
-    string? Country,
+    string? CountryCode,
     string? City,
     int? YearAcquired,
     string? Tags,

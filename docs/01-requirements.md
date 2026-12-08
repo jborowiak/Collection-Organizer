@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Product & Technical Requirements |
-| **Version** | 0.9 (draft) |
+| **Version** | 0.10 (draft) |
 | **Status** | For review |
 | **Related** | `02-architecture.md` |
 
@@ -20,6 +20,7 @@
 | 0.7 | The list of people is **per user**: each user sees and edits only their own (FR-09). |
 | 0.8 | Removed at the owner's request, kept only as ideas (`ideas.md`): soft delete of items (FR-05), the "copies owned" counter (FR-27) and reading the text on the bag (OCR, FR-33). Deleting an item is permanent. |
 | 0.9 | Several photos can be added to a new item before saving it (FR-20, §6.1); the check uses the first. |
+| 0.10 | **Browse by country** (FR-17) moved forward into the PWA: the country is chosen from a fixed list (ISO 3166-1 codes, English names, plus Kosovo) instead of typed, and the collection page filters by country, including items with none. Existing free-text countries were dropped, not converted. |
 
 ---
 
@@ -100,7 +101,7 @@ Priorities use MoSCoW: **M** = Must, **S** = Should, **C** = Could, **W** = Won'
 | FR-14 | Item detail view shows all photos full-size with zoom. | M |
 | FR-15 | "Search by photo" from the browse screen (same engine as duplicate check, without adding an item). | S |
 | FR-16 | Filter "items without photo", so the user can complete them over time. | S |
-| FR-17 | **Browse by country:** a list of the countries in the collection with the number of items in each; choosing one shows that country's items in the grid (with the other filters still usable). Country names must be consistent, e.g. chosen from a list, so that one country is not split by spelling ("Poland" / "Polska"). The country **stays optional**: it can be left unset when unknown, and items without a country appear in the list as their own group ("No country"), so they can be found and completed later. Later the same for other properties (e.g. year acquired, from). **Phase 2.** | S |
+| FR-17 | **Browse by country:** a list of the countries in the collection with the number of items in each; choosing one shows that country's items in the grid (with the other filters still usable). Country names must be consistent, e.g. chosen from a list, so that one country is not split by spelling ("Poland" / "Polska"). The country **stays optional**: it can be left unset when unknown, and items without a country appear in the list as their own group ("Not set"), so they can be found and completed later. Later the same for other properties (e.g. year acquired, from). **Done in the PWA (v0.10); the native app gets it with its own UI.** | S |
 
 ### 4.3 Adding an item & duplicate check (core feature)
 

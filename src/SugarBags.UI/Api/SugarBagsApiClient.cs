@@ -31,6 +31,11 @@ public sealed class SugarBagsApiClient(HttpClient http)
             parameters.Add("name=" + Uri.EscapeDataString(query.Name.Trim()));
         }
 
+        if (!string.IsNullOrEmpty(query.Country))
+        {
+            parameters.Add("country=" + Uri.EscapeDataString(query.Country));
+        }
+
         if (query.WithoutPhotoOnly)
         {
             parameters.Add("hasPhoto=false");
@@ -38,6 +43,10 @@ public sealed class SugarBagsApiClient(HttpClient http)
 
         return ReadAsync<ItemPage>(HttpMethod.Get, "api/items?" + string.Join('&', parameters), null, cancellationToken);
     }
+
+    /// <returns>The countries of the items with their counts; the items without a country are last.</returns>
+    public Task<IReadOnlyList<CountryCount>> ListCountriesAsync(CancellationToken cancellationToken = default) =>
+        ReadAsync<IReadOnlyList<CountryCount>>(HttpMethod.Get, "api/countries", null, cancellationToken);
 
     /// <returns>Null when the item does not exist (any more).</returns>
     public async Task<ItemDetails?> GetItemAsync(Guid id, CancellationToken cancellationToken = default)
@@ -113,7 +122,7 @@ public sealed class SugarBagsApiClient(HttpClient http)
 
         Field("name", input.Name);
         Field("description", input.Description);
-        Field("country", input.Country);
+        Field("countryCode", input.CountryCode);
         Field("city", input.City);
         Field("yearAcquired", input.YearAcquired?.ToString(CultureInfo.InvariantCulture));
         Field("tags", input.Tags);

@@ -29,7 +29,7 @@ public static class SyntheticItems
         "Bella Vista", "Pod Lipą", "Æbleskiven", "Köln", "Montaña", "Świt", "Aurora", "Nero", "Belvedere", "Garçon",
     ];
 
-    private static readonly string[] Countries = ["Poland", "Italy", "Spain", "France", "Germany", "Portugal", "Czechia"];
+    private static readonly string[] Countries = ["PL", "IT", "ES", "FR", "DE", "PT", "CZ", ""];
 
     /// <summary>Adds items to the first collection of the current user.</summary>
     /// <param name="withPhotos">
@@ -60,7 +60,7 @@ public static class SyntheticItems
                 {
                     CollectionId = collectionId,
                     Name = $"{Pick(Places)} {name} #{added + 1}",
-                    Country = Pick(Countries),
+                    CountryCode = Pick(Countries) is { Length: > 0 } code ? code : null,
                     Tags = Tag,
                     CreatedAt = now - TimeSpan.FromMinutes(count - added),
                 };

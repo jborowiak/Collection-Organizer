@@ -17,8 +17,14 @@
 <div class="field-row">
     <div class="field">
         <label for="country" class="form-label">Country</label>
-        <InputText id="country" class="form-control" @bind-Value="Form.Country" />
-        <ValidationMessage For="() => Form.Country" />
+        <InputSelect id="country" class="form-select" @bind-Value="Form.CountryCode">
+            <option value="">— Not set —</option>
+            @foreach (var country in CountryList.All())
+            {
+                <option value="@country.Code">@country.Name</option>
+            }
+        </InputSelect>
+        <ValidationMessage For="() => Form.CountryCode" />
     </div>
     <div class="field">
         <label for="city" class="form-label">City</label>

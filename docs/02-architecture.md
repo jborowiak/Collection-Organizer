@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.32 (draft) |
+| **Version** | 0.33 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -44,6 +44,7 @@
 | 0.31 | The API now sends telemetry to Application Insights; what is and is not covered is written down (§8.3). |
 | 0.31 | Bags are shown in the orientation they were photographed in; only matching and the comparison view use the horizontal cut-out. New `ITEM_PHOTO.UprightBlob` (§2.2 Stage 0, §4.1, §5.2, §6). |
 | 0.32 | Landing page for guests at `sucrology.app` (§4.1, "Landing page"): plain HTML in `index.html` that search engines can read; the app starts only for a browser that has signed in before, or on any other address. New `/sign-in` address; after signing out the landing page shows. A user who is not signed in is no longer sent to sign in automatically at `/` in a browser where nobody has signed in yet (§3.1). |
+| 0.33 | Country is chosen from a list (§6): `ITEM.Country` replaced by `ITEM.CountryCode` (ISO 3166-1 alpha-2); new project `SugarBags.Countries` with the list and English names, used by the API (validation) and the UI (dropdowns, display), prepared for translations; `GET /api/countries`, `country` filter on `GET /api/items` (§7). Existing country text was dropped in the migration. |
 
 ---
 
@@ -357,6 +358,7 @@ SugarBags.sln
 │  ├─ SugarBags.Api/                 ASP.NET Core host, endpoints, auth
 │  ├─ SugarBags.Application/         use cases, interfaces (IImageEmbedder …)
 │  ├─ SugarBags.Domain/              entities, value objects
+│  ├─ SugarBags.Countries/           list of countries (code, names); no dependencies, used by Application and UI
 │  ├─ SugarBags.Infrastructure/      EF Core, Blob, Queue, OCR clients
 │  ├─ SugarBags.Vision/              ONNX embedder, OpenCV crop & SIFT verifier
 │  ├─ SugarBags.Worker/              background indexing (can run in-process at first)
@@ -494,7 +496,7 @@ erDiagram
         uuid CollectionId FK
         string Name
         string Description
-        string Country
+        string CountryCode "nullable: ISO 3166-1 alpha-2, e.g. PL"
         string City
         string Tags
         int YearAcquired
@@ -563,9 +565,9 @@ Design notes:
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/items?name=&hasPhoto=&sort=&page=&pageSize=` | Browse & filter (FR-10..13, FR-16) |
+| GET | `/api/items?name=&hasPhoto=&country=&sort=&page=&pageSize=` | Browse & filter (FR-10..13, FR-16, FR-17); `country` is a code or `none` for items without one |
 | GET | `/api/items/{id}` | Item detail |
-| POST | `/api/items` | Create item; photo optional, or reuse via `checkId` |
+| POST | `/api/items` | Create item (`countryCode` is a code from the list, or left out); photo optional, or reuse via `checkId` |
 | PUT | `/api/items/{id}` | Update |
 | DELETE | `/api/items/{id}` | Delete permanently, with its photos |
 | POST | `/api/items/{id}/photos` | Add photo at any time (`side` optional) |
@@ -577,6 +579,7 @@ Design notes:
 | GET | `/api/people` | The people of the "From" field, with the number of items of each (FR-09) |
 | PUT | `/api/people/{id}` | Rename: JSON `name`; 409 when another person has it |
 | DELETE | `/api/people/{id}` | Remove; 409 while items are connected |
+| GET | `/api/countries` | The countries of the user's items with the number of items each, in list order; items without a country last, as `code: null` (FR-17) |
 | GET | `/api/stats` | Item count, share of items with photos, database size (to watch the Neon Free 0.5 GB limit) |
 | GET | `/health` | Says that the process answers; does not touch the database, so that probes don't keep Neon awake |
 
@@ -748,7 +751,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 4. Blazor PWA: grid with placeholders, name filter and "without photo" filter, add-item flow (photo optional, with the "front side first" hint) and crop tool, candidate list, side-by-side compare. Verify it installs and the camera works on Android.
 5. Auth (Entra External ID), deployment pipeline (GitHub Actions builds and pushes the image to ghcr.io, then deploys to Container Apps), and the nightly `pg_dump` backup job (test a restore once).
 6. Phase 1.1: decision logging, threshold tuning.
-7. Phase 2: native Android app (MAUI Blazor Hybrid), browsing by country (FR-17: country filter and country list with counts in the API; consistent country names).
+7. Phase 2: native Android app (MAUI Blazor Hybrid), browsing by country (FR-17; done in the PWA in v0.33).
 8. Phase 3: iOS app; re-evaluate import/export.
 
 **Tip:** put both documents in `/docs` and add a `CLAUDE.md` at the repo root that points to them, states the conventions (C#, .NET 10, Minimal APIs, EF Core, modular monolith), and says "the duplicate detection pipeline is specified in docs/02-architecture.md §2". Claude Code reads `CLAUDE.md` automatically at the start of each session.

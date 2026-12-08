@@ -35,6 +35,13 @@
                    checked="@State.WithoutPhotoOnly" @onchange="OnWithoutPhotoChanged" />
             <label class="form-check-label" for="without-photo">Only items without photo</label>
         </div>
+        <select class="form-select" aria-label="Country" value="@(State.Country ?? "")" @onchange="OnCountryChanged">
+            <option value="">All countries</option>
+            @foreach (var count in State.Countries ?? [])
+            {
+                <option value="@(count.Code ?? ItemQuery.NoCountry)">@CountryLabel(count)</option>
+            }
+        </select>
         <select class="form-select" aria-label="Sort" value="@State.Sort" @onchange="OnSortChanged">
             <option value="@ItemSort.Newest">Newest first</option>
             <option value="@ItemSort.Oldest">Oldest first</option>
@@ -105,7 +112,7 @@ else if (_loading)
     // Each new filter starts a new list; answers for an older one are dropped.
     private int _generation;
 
-    private bool IsFiltered => !string.IsNullOrWhiteSpace(State.Name) || State.WithoutPhotoOnly;
+    private bool IsFiltered => !string.IsNullOrWhiteSpace(State.Name) || State.WithoutPhotoOnly || State.Country is not null;
 
     private int CoveragePercent => (int)Math.Round((_stats?.ShareWithPhotos ?? 0) * 100);
 
@@ -124,6 +131,14 @@ else if (_loading)
         try
         {
             _stats = State.Stats = await Api.GetStatsAsync();
+            State.Countries = await Api.ListCountriesAsync();
+            // A country without items any more would filter to nothing.
+            if (State.Country is not null && State.Countries.All(c => (c.Code ?? ItemQuery.NoCountry) != State.Country))
+            {
+                State.Country = null;
+                State.Clear();
+                _restored = false;
+            }
         }
         catch (ApiException)
         {
@@ -167,7 +182,7 @@ else if (_loading)
         try
         {
             var page = await Api.ListItemsAsync(
-                new ItemQuery(State.Name, State.WithoutPhotoOnly, State.Sort, State.LoadedPages + 1), _pending.Token);
+                new ItemQuery(State.Name, State.WithoutPhotoOnly, State.Sort, State.LoadedPages + 1, Country: State.Country), _pending.Token);
             if (generation != _generation)
             {
                 return false;
@@ -251,6 +266,15 @@ else if (_loading)
         State.WithoutPhotoOnly = e.Value is true;
         return ReloadAsync();
     }
+
+    private Task OnCountryChanged(ChangeEventArgs e)
+    {
+        State.Country = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString();
+        return ReloadAsync();
+    }
+
+    private static string CountryLabel(CountryCount count) =>
+        $"{(count.Code is null ? "Not set" : CountryList.Name(count.Code) ?? count.Code)} ({count.Count:N0})";
 
     private Task OnSortChanged(ChangeEventArgs e)
     {

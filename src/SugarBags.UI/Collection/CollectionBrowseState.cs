@@ -19,6 +19,12 @@ public sealed class CollectionBrowseState
 
     public bool WithoutPhotoOnly { get; set; }
 
+    /// <summary>A country code, <see cref="ItemQuery.NoCountry"/>, or null for all countries.</summary>
+    public string? Country { get; set; }
+
+    /// <summary>The countries to choose from, with the number of items; loaded with the stats.</summary>
+    public IReadOnlyList<CountryCount>? Countries { get; set; }
+
     public ItemSort Sort { get; set; } = ItemSort.Newest;
 
     public List<ItemSummary> Items { get; } = [];

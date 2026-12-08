@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/SugarBags.Api/SugarBags.Api.csproj" />
     <Project Path="src/SugarBags.Application/SugarBags.Application.csproj" />
+    <Project Path="src/SugarBags.Countries/SugarBags.Countries.csproj" />
     <Project Path="src/SugarBags.Domain/SugarBags.Domain.csproj" />
     <Project Path="src/SugarBags.Infrastructure/SugarBags.Infrastructure.csproj" />
     <Project Path="src/SugarBags.UI/SugarBags.UI.csproj" />

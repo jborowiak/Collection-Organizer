@@ -15,7 +15,10 @@ public sealed class Item
 
     public string? Description { get; set; }
 
-    public string? Country { get; set; }
+    /// <summary>ISO 3166-1 alpha-2 code, upper case; null when not set.</summary>
+    public string? CountryCode { get; set; }
+
+    public const int CountryCodeLength = 2;
 
     public string? City { get; set; }
 

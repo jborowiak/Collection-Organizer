@@ -10,7 +10,7 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Different forms of display: gallery, list, details
 - [ ] Add dark mode
 - [ ] Add Polish lanugage version
-- [ ] Country should be selected from dropdown
+- [x] Country should be selected from dropdown
 
 ## Before adding the real collection
 
@@ -24,7 +24,7 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 
 - [ ] Native Android app
 - [ ] "Copies owned" counter (spares for trading)
-- [ ] Browse by country (chosen from a list, can be not set)
+- [x] Browse by country (chosen from a list, can be not set)
 - [ ] Filter by country, tags, from
 - [ ] Search by photo on the collection page
 - [ ] Attach the new photo to an existing bag after "duplicate"

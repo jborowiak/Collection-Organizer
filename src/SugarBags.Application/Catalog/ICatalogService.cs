@@ -34,5 +34,9 @@ public interface ICatalogService
     /// <returns>False when there is no such photo.</returns>
     Task<bool> DeletePhotoAsync(Guid photoId, CancellationToken cancellationToken = default);
 
+    /// <summary>The countries of the user's items with the number of items, and the items without one.</summary>
+    /// <returns>In the order of the country list; the group without a country is last.</returns>
+    Task<IReadOnlyList<CountryCount>> ListCountriesAsync(CancellationToken cancellationToken = default);
+
     Task<CollectionStats> GetStatsAsync(CancellationToken cancellationToken = default);
 }

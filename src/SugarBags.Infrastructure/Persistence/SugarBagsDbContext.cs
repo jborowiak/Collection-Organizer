@@ -76,7 +76,9 @@ public sealed class SugarBagsDbContext(DbContextOptions<SugarBagsDbContext> opti
         {
             item.Property(i => i.Name).HasMaxLength(Item.NameMaxLength);
             item.HasOne(i => i.Collection).WithMany(c => c.Items).HasForeignKey(i => i.CollectionId);
+            item.Property(i => i.CountryCode).HasMaxLength(Item.CountryCodeLength).IsFixedLength();
             item.HasIndex(i => new { i.CollectionId, i.CreatedAt });
+            item.HasIndex(i => new { i.CollectionId, i.CountryCode });
             item.HasOne(i => i.From).WithMany().HasForeignKey(i => i.FromPersonId).OnDelete(DeleteBehavior.Restrict);
             item.HasQueryFilter(OwnershipFilter, i => i.Collection!.OwnerId == CurrentUserId);
         });

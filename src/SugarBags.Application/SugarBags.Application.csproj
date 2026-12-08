@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SugarBags.Domain\SugarBags.Domain.csproj" />
+    <ProjectReference Include="..\SugarBags.Countries\SugarBags.Countries.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

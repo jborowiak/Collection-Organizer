@@ -20,13 +20,13 @@ public class CatalogTests(ApiFixture fixture)
         var user = await fixture.CreateUserAsync();
 
         using var created = await user.Client.PostAsync("/api/items", TestUser.Form(
-            "  Café Central  ", null, ("description", "Blue stripes"), ("yearAcquired", "2024"), ("country", "Austria")));
+            "  Café Central  ", null, ("description", "Blue stripes"), ("yearAcquired", "2024"), ("countryCode", "AT")));
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var item = (await created.Content.ReadFromJsonAsync<ItemDetails>(ApiFixture.Json))!;
         Assert.Equal($"/api/items/{item.Id}", created.Headers.Location!.AbsolutePath);
-        Assert.Equal(("Café Central", "Blue stripes", 2024, "Austria"),
-            (item.Name, item.Description, item.YearAcquired, item.Country));
+        Assert.Equal(("Café Central", "Blue stripes", 2024, "AT"),
+            (item.Name, item.Description, item.YearAcquired, item.CountryCode));
         Assert.Empty(item.Photos);
         Assert.Equal("Café Central", (await user.GetAsync<ItemDetails>($"/api/items/{item.Id}")).Name);
 
@@ -243,6 +243,8 @@ public class CatalogTests(ApiFixture fixture)
     [InlineData("name", "   ", null, null)]
     [InlineData("yearAcquired", "Bag", "yearAcquired", "1500")]
     [InlineData("description", "Bag", "description", "LONG")]
+    [InlineData("countryCode", "Bag", "countryCode", "Austria")]
+    [InlineData("countryCode", "Bag", "countryCode", "at")]
     public async Task CreatingRejectsBadInput(string errorField, string? name, string? field, string? value)
     {
         var user = await fixture.CreateUserAsync();
@@ -283,12 +285,39 @@ public class CatalogTests(ApiFixture fixture)
         Assert.Empty((await user.GetAsync<ItemDetails>($"/api/items/{item.Id}")).Photos);
     }
 
+    [Fact]
+    public async Task ItemsCanBeFilteredAndCountedByCountry()
+    {
+        var user = await fixture.CreateUserAsync();
+        using var other = await user.Client.PostAsync("/api/items", TestUser.Form("Wiener", null, ("countryCode", "AT")));
+        await user.Client.PostAsync("/api/items", TestUser.Form("Alpen", null, ("countryCode", "AT")));
+        await user.Client.PostAsync("/api/items", TestUser.Form("Kraków", null, ("countryCode", "PL")));
+        await user.CreateItemAsync("Nowhere");
+
+        Assert.Equal(["Alpen", "Wiener"], await user.NamesAsync("?country=AT&sort=name"));
+        Assert.Equal(["Nowhere"], await user.NamesAsync("?country=none"));
+        Assert.Equal(4, (await user.GetAsync<ItemPage>("/api/items")).Total);
+        Assert.Equal(
+            [("AT", 2), ("PL", 1), (null, 1)],
+            (await user.GetAsync<CountryCount[]>("/api/countries")).Select(c => (c.Code, c.Count)));
+
+        // Back to "not set".
+        var id = (await other.Content.ReadFromJsonAsync<ItemDetails>(ApiFixture.Json))!.Id;
+        await user.Client.PutAsJsonAsync($"/api/items/{id}", new ItemInput("Wiener"));
+        Assert.Equal(["Nowhere", "Wiener"], await user.NamesAsync("?country=none&sort=name"));
+
+        // Other users' items are not counted.
+        var stranger = await fixture.CreateUserAsync();
+        Assert.Empty(await stranger.GetAsync<CountryCount[]>("/api/countries"));
+    }
+
     [Theory]
     [InlineData("?sort=price", "sort")]
     [InlineData("?sort=1", "sort")]
     [InlineData("?page=0", "page")]
     [InlineData("?pageSize=101", "pageSize")]
     [InlineData("?name=%00", "name")]
+    [InlineData("?country=Austria", "country")]
     public async Task ListRejectsBadParameters(string query, string errorField)
     {
         var user = await fixture.CreateUserAsync();

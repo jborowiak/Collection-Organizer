@@ -17,6 +17,7 @@ WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/SugarBags.Api/SugarBags.Api.csproj src/SugarBags.Api/
 COPY src/SugarBags.Application/SugarBags.Application.csproj src/SugarBags.Application/
+COPY src/SugarBags.Countries/SugarBags.Countries.csproj src/SugarBags.Countries/
 COPY src/SugarBags.Domain/SugarBags.Domain.csproj src/SugarBags.Domain/
 COPY src/SugarBags.Infrastructure/SugarBags.Infrastructure.csproj src/SugarBags.Infrastructure/
 COPY src/SugarBags.Vision/SugarBags.Vision.csproj src/SugarBags.Vision/

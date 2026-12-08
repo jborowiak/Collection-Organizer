@@ -1,4 +1,5 @@
 using System.Globalization;
+using SugarBags.Countries;
 using SugarBags.Domain;
 
 namespace SugarBags.Application.Catalog;
@@ -30,7 +31,6 @@ public static class CatalogValidation
 
         Length("name", input.Name, Item.NameMaxLength);
         Length("description", input.Description, LongTextMaxLength);
-        Length("country", input.Country, ShortTextMaxLength);
         Length("city", input.City, ShortTextMaxLength);
         Length("tags", input.Tags, LongTextMaxLength);
         Length("from", input.From, Person.NameMaxLength);
@@ -38,7 +38,7 @@ public static class CatalogValidation
         // The database cannot store the character with code 0.
         foreach (var (field, value) in new[]
         {
-            ("name", input.Name), ("description", input.Description), ("country", input.Country),
+            ("name", input.Name), ("description", input.Description),
             ("city", input.City), ("tags", input.Tags), ("from", input.From),
         })
         {
@@ -46,6 +46,11 @@ public static class CatalogValidation
             {
                 errors[field] = ["Contains a character that is not allowed."];
             }
+        }
+
+        if (input.CountryCode is not null && !CountryList.IsValid(input.CountryCode))
+        {
+            errors["countryCode"] = ["Choose a country from the list."];
         }
 
         // One year of tolerance for time zones around New Year.
