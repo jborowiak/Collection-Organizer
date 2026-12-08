@@ -37,7 +37,7 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Landing page: contact details, pricing answer in the FAQ, Polish version
 - [ ] Community, e.g. make a collection public (to be decided)
 - [x] SEO: make the landing page easy to find in search engines
-- [ ] Register sucrology.app in Google Search Console and send the sitemap
+- [x] Register sucrology.app in Google Search Console and send the sitemap
 - [ ] Add searching the sugar bag by photo - get the details of it, etc.
 
 ## Improvements
