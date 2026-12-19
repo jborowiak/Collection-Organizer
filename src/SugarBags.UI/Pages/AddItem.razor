@@ -85,7 +85,7 @@
                                 }
                             </span>
                             <span class="text">
-                                <span class="name">@ItemNames.Show(candidate.Name)</span>
+                                <span class="name">@candidate.Name</span>
                                 <TierBadge Tier="candidate.Tier" />
                                 @if (candidate.MatchMode == MatchMode.NameOnly)
                                 {
@@ -210,7 +210,7 @@
             <p class="lead">Not added: you already have this bag.</p>
             @if (_duplicateOf is not null)
             {
-                <a class="btn btn-outline-primary btn-lg" href="items/@_duplicateOf.ItemId">Open "@ItemNames.Show(_duplicateOf.Name)"</a>
+                <a class="btn btn-outline-primary btn-lg" href="items/@_duplicateOf.ItemId">Open "@_duplicateOf.Name"</a>
             }
         </div>
         <div class="actions">
