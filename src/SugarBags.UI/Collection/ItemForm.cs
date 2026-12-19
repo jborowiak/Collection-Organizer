@@ -10,7 +10,6 @@ public sealed class ItemForm
     private const int Short = 200;
     private const int Long = 4000;
 
-    [Required(ErrorMessage = "A name is required.")]
     [StringLength(Short, ErrorMessage = "At most {1} characters.")]
     public string? Name { get; set; }
 

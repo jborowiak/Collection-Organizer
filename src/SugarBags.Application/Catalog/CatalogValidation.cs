@@ -16,11 +16,7 @@ public static class CatalogValidation
         ArgumentNullException.ThrowIfNull(input);
         var errors = new Dictionary<string, string[]>();
 
-        if (string.IsNullOrWhiteSpace(input.Name))
-        {
-            errors["name"] = ["A name is required."];
-        }
-
+        // The name is optional: a bag with a photo needs none. An empty name is stored as "".
         void Length(string field, string? value, int max)
         {
             if (value?.Trim().Length > max)

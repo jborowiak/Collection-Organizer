@@ -239,8 +239,6 @@ public class CatalogTests(ApiFixture fixture)
     }
 
     [Theory]
-    [InlineData("name", null, null, null)]
-    [InlineData("name", "   ", null, null)]
     [InlineData("yearAcquired", "Bag", "yearAcquired", "1500")]
     [InlineData("description", "Bag", "description", "LONG")]
     [InlineData("countryCode", "Bag", "countryCode", "Austria")]

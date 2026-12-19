@@ -5,7 +5,7 @@
 @* The new bag next to a candidate, with synchronized zoom (FR-25). A candidate matched by name only
    shows its description and details instead of a photo (architecture §2.4). *@
 <div class="compare-head">
-    <h2>@Candidate.Name</h2>
+    <h2>@ItemNames.Show(Candidate.Name)</h2>
     <div class="labels">
         <TierBadge Tier="Candidate.Tier" />
         @if (Candidate.MatchMode == MatchMode.NameOnly)
@@ -54,7 +54,7 @@ else
             @if (ShowsPhotos)
             {
                 <div class="frame" @ref="_candidateFrame">
-                    <img src="@CandidatePhotos[_photoIndex]" alt="@Candidate.Name" draggable="false" />
+                    <img src="@CandidatePhotos[_photoIndex]" alt="@ItemNames.Show(Candidate.Name)" draggable="false" />
                 </div>
             }
             else

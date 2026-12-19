@@ -1,6 +1,6 @@
 @* The fields of an item, inside an EditForm (validation messages need its EditContext). *@
 <div class="field">
-    <label for="name" class="form-label">Name</label>
+    <label for="name" class="form-label">Name (optional)</label>
     <InputText id="name" class="form-control form-control-lg" @bind-Value="Form.Name" autocomplete="off" />
     <ValidationMessage For="() => Form.Name" />
 </div>

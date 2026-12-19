@@ -4,7 +4,7 @@
 @inject NavigationManager Navigation
 @implements IAsyncDisposable
 
-<PageTitle>@(_item?.Name ?? "Item") · Sugar Bags</PageTitle>
+<PageTitle>@(_item is null ? "Item" : ItemNames.Show(_item.Name)) · Sugar Bags</PageTitle>
 
 <a class="back" href="collection">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5 8.4 12l7 7 1.4-1.4L11.2 12l5.6-5.6z" /></svg>
@@ -51,7 +51,7 @@ else if (_form is not null)
 else
 {
     <div class="title">
-        <h1>@_item.Name</h1>
+        <h1>@ItemNames.Show(_item.Name)</h1>
         <button type="button" class="btn btn-outline-primary" @onclick="StartEdit">Edit</button>
     </div>
 
@@ -151,7 +151,7 @@ else
     <button type="button" class="btn btn-outline-danger btn-lg delete" @onclick="() => _confirmDelete = true">Delete item</button>
 
     <ConfirmDialog Visible="_confirmDelete" Busy="_deleting" Title="Delete this item?"
-                   Message="@($"\"{_item.Name}\" and its photos will be deleted permanently.")"
+                   Message="@($"\"{ItemNames.Show(_item.Name)}\" and its photos will be deleted permanently.")"
                    OnConfirm="DeleteItemAsync" OnCancel="() => _confirmDelete = false" />
 
     <ConfirmDialog Visible="_photoToDelete is not null" Busy="_deleting" Title="Delete this photo?"
