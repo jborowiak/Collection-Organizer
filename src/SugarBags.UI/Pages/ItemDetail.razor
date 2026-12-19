@@ -72,7 +72,8 @@ else
             var photo = _item.Photos[i];
             <figure class="photo" @key="photo.Id">
                 <button type="button" class="open" aria-label="Show photo @(index + 1) full screen" @onclick="() => _viewerIndex = index">
-                    <img src="@(photo.UprightUrl ?? photo.NormalizedUrl ?? photo.OriginalUrl)" alt="@SideText(photo.Side)" loading="lazy" />
+                    @* Until the server has made its own cut-out, show the one the browser made (never the original with its background). *@
+                    <img src="@ShownUrl(photo, index)" alt="@SideText(photo.Side)" loading="lazy" />
                 </button>
                 <figcaption>
                     <span>
@@ -193,8 +194,22 @@ else
     [Inject]
     private PhotoUrls Photos { get; set; } = default!;
 
+    [Inject]
+    private PhotoPreviews Previews { get; set; } = default!;
+
     [Parameter]
     public Guid Id { get; set; }
+
+    private string ShownUrl(PhotoDetails photo, int index)
+    {
+        if ((photo.UprightUrl ?? photo.NormalizedUrl) is { } cutOut)
+        {
+            return cutOut.ToString();
+        }
+
+        var preview = photo.Status == IndexStatus.Pending ? Previews.Get(Id, index) : null;
+        return preview ?? photo.OriginalUrl.ToString();
+    }
 
     private async Task SavePhotoAsync()
     {
@@ -217,7 +232,11 @@ else
         }
     }
 
-    public async ValueTask DisposeAsync() => await CancelAddPhotoAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await Previews.ReleaseAsync(Id);
+        await CancelAddPhotoAsync();
+    }
 
     private async Task CancelAddPhotoAsync()
     {

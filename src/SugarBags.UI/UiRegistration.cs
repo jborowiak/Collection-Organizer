@@ -28,6 +28,7 @@ public static class UiRegistration
         });
         services.AddScoped<CollectionBrowseState>();
         services.AddScoped<Camera.PhotoUrls>();
+        services.AddScoped<Camera.PhotoPreviews>();
         return services;
     }
 }

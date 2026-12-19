@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject SugarBagsApiClient Api
 @inject PhotoUrls Photos
+@inject PhotoPreviews Previews
 @inject CollectionBrowseState State
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -237,6 +238,8 @@
     private CapturedBag? _bag;
     // Photos beyond the first one: not part of the check, uploaded after the item is saved.
     private readonly List<CapturedBag> _morePhotos = [];
+    // Cut-outs of photos already sent, in upload order; the item page shows them while the server works.
+    private readonly List<string> _kept = [];
     private Guid _savedItemId;
     private string _name = "";
     private CheckResult? _check;
@@ -405,6 +408,11 @@
                 : await Api.CreateItemAsync(_form.ToInput(), _bag?.ToUpload());
             _savedItemId = item.Id;
             State.Clear();
+            if (_bag is not null)
+            {
+                await KeepCutOutAsync(_bag);
+                _bag = null;
+            }
         }
         catch (ApiException e)
         {
@@ -431,7 +439,9 @@
             {
                 await Api.AddPhotoAsync(_savedItemId, _morePhotos[0].ToUpload(), side: null);
                 // Gone from the list at once: "Try again" must not send it a second time.
-                await RemovePhotoAsync(_morePhotos[0]);
+                var sent = _morePhotos[0];
+                _morePhotos.RemoveAt(0);
+                await KeepCutOutAsync(sent);
             }
 
             await OpenSavedAsync();
@@ -448,9 +458,18 @@
         }
     }
 
+    /// <summary>Frees all of a sent photo's URLs but the cut-out, which the item page still shows.</summary>
+    private async Task KeepCutOutAsync(CapturedBag photo)
+    {
+        _kept.Add(photo.CutOutUrl);
+        await Photos.RevokeAsync(photo.PhotoUrl, photo.CompareUrl == photo.CutOutUrl ? null : photo.CompareUrl);
+    }
+
     private async Task OpenSavedAsync()
     {
         await ReleasePhotosAsync();
+        Previews.Set(_savedItemId, [.. _kept]);
+        _kept.Clear();
         Navigation.NavigateTo($"items/{_savedItemId}");
     }
 
@@ -483,5 +502,11 @@
         }
     }
 
-    public async ValueTask DisposeAsync() => await ReleasePhotosAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await ReleasePhotosAsync();
+        // Only left over when the page is closed before the item page took them over.
+        await Photos.RevokeAsync([.. _kept]);
+        _kept.Clear();
+    }
 }
