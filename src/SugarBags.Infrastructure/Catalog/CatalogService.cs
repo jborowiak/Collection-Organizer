@@ -170,7 +170,7 @@ public sealed partial class CatalogService(
 
         // First, because a new person is saved on its own.
         var from = await PersonIdAsync(input.From, cancellationToken);
-        var item = new Item { CollectionId = collectionId, Name = input.Name!.Trim() };
+        var item = new Item { CollectionId = collectionId, Name = (input.Name ?? "").Trim() };
         Apply(input, item);
         item.FromPersonId = from;
         context.Items.Add(item);
@@ -419,7 +419,7 @@ public sealed partial class CatalogService(
 
     private static void Apply(ItemInput input, Item item)
     {
-        item.Name = input.Name!.Trim();
+        item.Name = (input.Name ?? "").Trim();
         item.Description = Optional(input.Description);
         item.CountryCode = Optional(input.CountryCode);
         item.City = Optional(input.City);

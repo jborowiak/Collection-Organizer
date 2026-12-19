@@ -64,6 +64,21 @@ public class CatalogTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task TheNameIsOptional()
+    {
+        var user = await fixture.CreateUserAsync();
+
+        var response = await user.Client.PostAsync("/api/items", TestUser.Form(null, null, ("city", "Vienna")));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var item = (await response.Content.ReadFromJsonAsync<ItemDetails>())!;
+        Assert.Equal("", item.Name);
+
+        var updated = await user.Client.PutAsJsonAsync($"/api/items/{item.Id}", new ItemInput(null, City: "Graz"));
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+    }
+
+    [Fact]
     public async Task CreatingWithAPhotoStoresTheOriginalAndQueuesIt()
     {
         var user = await fixture.CreateUserAsync();
