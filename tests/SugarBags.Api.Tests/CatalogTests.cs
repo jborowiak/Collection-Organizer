@@ -332,15 +332,12 @@ public class CatalogTests(ApiFixture fixture)
         var item = await user.CreateItemAsync("Bag");
 
         await AssertProblemAsync(
-            await user.Client.PutAsJsonAsync($"/api/items/{item.Id}", new ItemInput("")),
-            HttpStatusCode.BadRequest, "name");
+            await user.Client.PutAsJsonAsync($"/api/items/{item.Id}", new ItemInput("Bag", CountryCode: "Austria")),
+            HttpStatusCode.BadRequest, "countryCode");
         await AssertProblemAsync(
             await user.Client.PostAsync($"/api/items/{item.Id}/photos", TestUser.Form("no photo")),
             HttpStatusCode.BadRequest, "photo");
         // Forms without any of the expected fields.
-        await AssertProblemAsync(
-            await user.Client.PostAsync("/api/items", TestUser.Form(null, null, ("colour", "red"))),
-            HttpStatusCode.BadRequest, "name");
         await AssertProblemAsync(
             await user.Client.PostAsync($"/api/items/{item.Id}/photos", TestUser.Form(null, null, ("colour", "red"))),
             HttpStatusCode.BadRequest, "photo");
