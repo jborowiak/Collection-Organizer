@@ -48,6 +48,8 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Better feature matching for glossy or crumpled bags
 - [ ] Send app errors and timings to Azure monitoring
 - [ ] Automated tests for the screens
+- [ ] Add logging to the backend
+- [ ] Add proper tests
 
 ## Before inviting other users
 
