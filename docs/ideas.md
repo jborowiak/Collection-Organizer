@@ -22,7 +22,7 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 
 ## Features
 
-- [ ] Native Android app
+- [ ] Native Android app (Capacitor around the Angular app)
 - [ ] "Copies owned" counter (spares for trading)
 - [x] Browse by country (chosen from a list, can be not set)
 - [ ] Filter by country, tags, from
@@ -32,7 +32,7 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Choose the photo side when saving after a check
 - [ ] Read the text on the bag (OCR)
 - [ ] Bulk upload, import and export
-- [ ] iOS app
+- [ ] iOS app (Capacitor)
 - [x] Landing page for sucrology.app: about, contact, etc.
 - [ ] Landing page: contact details, pricing answer in the FAQ, Polish version
 - [ ] Community, e.g. make a collection public (to be decided)

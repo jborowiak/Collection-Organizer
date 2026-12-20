@@ -52,7 +52,7 @@ ADR-05 chose Blazor for **one C# UI codebase**, so that a native Android/iOS app
 
 | # | Step | Who | Size | Done |
 |---|---|---|---|---|
-| NG1 | Record the decision in the documents | Claude Code | S | ☐ |
+| NG1 | Record the decision in the documents | Claude Code | S | ☑ |
 | NG2 | Angular workspace, layout and API client | Claude Code | M | ☐ |
 | NG3 | Sign-in with MSAL | Claude Code | M | ☐ |
 | NG4 | Collection, item details and people | Claude Code | L | ☐ |

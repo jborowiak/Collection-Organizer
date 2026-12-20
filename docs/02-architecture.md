@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.33 (draft) |
+| **Version** | 0.34 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -45,14 +45,15 @@
 | 0.31 | Bags are shown in the orientation they were photographed in; only matching and the comparison view use the horizontal cut-out. New `ITEM_PHOTO.UprightBlob` (§2.2 Stage 0, §4.1, §5.2, §6). |
 | 0.32 | Landing page for guests at `sucrology.app` (§4.1, "Landing page"): plain HTML in `index.html` that search engines can read; the app starts only for a browser that has signed in before, or on any other address. New `/sign-in` address; after signing out the landing page shows. A user who is not signed in is no longer sent to sign in automatically at `/` in a browser where nobody has signed in yet (§3.1). |
 | 0.33 | Country is chosen from a list (§6): `ITEM.Country` replaced by `ITEM.CountryCode` (ISO 3166-1 alpha-2); new project `SugarBags.Countries` with the list and English names, used by the API (validation) and the UI (dropdowns, display), prepared for translations; `GET /api/countries`, `country` filter on `GET /api/items` (§7). Existing country text was dropped in the migration. |
+| 0.34 | **Angular instead of Blazor** for the web app (new ADR-13, supersedes ADR-05; `05-angular-migration-plan.md`): goals (§1), client (§3, §4.1–4.3) and build order (§11) describe an Angular 22 single-page app in `src/client/` with the same screens and behaviour; a native app later wraps it with Capacitor instead of MAUI Blazor Hybrid. The "as built" notes in §4.1 still describe the Blazor app until the migration steps replace them. |
 
 ---
 
 ## 1. Architecture Goals
 
 1. **Accurate duplicate detection** on real phone photos (the product's reason to exist).
-2. **C# / .NET end-to-end** where reasonable; ML behind interfaces so it can be swapped.
-3. **One UI codebase** for web, Android and iOS: a PWA in the MVP, native apps later.
+2. **C# / .NET for the backend**; ML behind interfaces so it can be swapped. The web client is TypeScript (Angular, ADR-13).
+3. **One UI codebase** for web, Android and iOS: a PWA in the MVP, native apps later by wrapping the same app (Capacitor).
 4. **Photos are optional**: every feature must work for items with no photo (falling back to name matching).
 5. **Cheap to run** on Azure at hobby scale; able to grow into a multi-user product.
 6. **Simple first**: a modular monolith, not microservices.
@@ -259,14 +260,16 @@ flowchart TB
 
 ## 4. Container / Component View
 
-### 4.1 Client: one Blazor UI for all platforms
+### 4.1 Client: one Angular UI for all platforms
 
-**Recommendation:** Blazor, with shared components in a Razor Class Library.
+**Decision (ADR-13, v0.34):** an **Angular 22** single-page app in `src/client/` (standalone components, signals, zoneless), replacing the Blazor WebAssembly app built in plan steps 15–17 and 21. The screens and behaviour stay the same; the steps are in `05-angular-migration-plan.md`.
 
-- **Web + Android (MVP):** Blazor WebAssembly, installable as a **PWA**. This is the Android client for the MVP: the user installs it to the home screen. Camera capture works in mobile browsers (`<input type="file" accept="image/*" capture="environment">`).
-- **Native Android (Phase 2) / iOS (Phase 3):** **.NET MAUI Blazor Hybrid** hosts the *same* Razor components natively, adding native camera, file system and offline storage. Building the UI as a Razor Class Library from day one makes this a packaging step rather than a rewrite.
-- Keep platform-specific code (camera, file picking) behind small interfaces such as `ICameraService`, with a browser implementation now and a MAUI implementation later.
-- Result: C# everywhere, one UI codebase, no JavaScript framework to learn.
+- **Web + Android:** the Angular app, installable as a **PWA** (Angular service worker). This is the Android client: the user installs it to the home screen. Camera capture works in mobile browsers (`<input type="file" accept="image/*" capture="environment">`).
+- **Native Android / iOS (later):** **Capacitor** wraps the same Angular app, adding native camera and file access through plugins.
+- Keep platform-specific code (camera, file picking) behind small services such as `CameraService`, with a browser implementation now and a Capacitor implementation later.
+- The client talks to the API over HTTP only and keeps its own copies of the API's data shapes.
+
+*Until the migration is finished, the "as built" notes below describe the Blazor app (`SugarBags.UI`, `SugarBags.Web`); the migration steps rewrite them.*
 
 **As built (plan step 15):**
 - `SugarBags.UI` holds the router (`Routes`), layout, pages, the typed `SugarBagsApiClient` and `ICameraService`; it does not reference the server projects and keeps its own copies of the API's data shapes. `SugarBags.Web` holds only the host: `Program.cs`, `index.html`, the PWA files and `BrowserCameraService` (a small script that opens a file input with `capture="environment"`; it is loaded with the page, because browsers open a picker only straight after a tap).
@@ -296,15 +299,15 @@ flowchart TB
 - Creating an item from a check cannot set the photo's side yet (the API takes `side` only with an uploaded photo); the side can be set when adding further photos.
 - **Several photos:** the check uses only the first photo. Further photos are added on the details step (each cropped the same way) and uploaded one by one with `POST /api/items/{id}/photos` after the item is saved; they have no side. If one fails, the item stays saved and the page offers to try the remaining photos again, so the item is not created twice.
 
-*Alternative considered:* React/Next.js + React Native — larger ecosystem and more polished mobile UI, but two languages and two UI codebases. Choose this only if UI polish becomes more important than staying in C#.
+*Alternatives considered:* Blazor WebAssembly with MAUI Blazor Hybrid (ADR-05, used for the MVP; one C# codebase, but replaced by ADR-13). React/Next.js + React Native — larger ecosystem, but two UI codebases.
 
 ### 4.2 Backend: modular monolith
 
 ```mermaid
 flowchart TB
     subgraph Clients
-        WEB[Blazor WASM PWA<br/>web + Android, MVP]
-        MAUI[.NET MAUI Blazor Hybrid<br/>Android Phase 2, iOS Phase 3]
+        WEB[Angular PWA<br/>web + Android]
+        MAUI[Capacitor wrapper of the same app<br/>native Android / iOS, later]
     end
 
     subgraph Backend["ASP.NET Core API — Azure Container Apps"]
@@ -362,9 +365,9 @@ SugarBags.sln
 │  ├─ SugarBags.Infrastructure/      EF Core, Blob, Queue, OCR clients
 │  ├─ SugarBags.Vision/              ONNX embedder, OpenCV crop & SIFT verifier
 │  ├─ SugarBags.Worker/              background indexing (can run in-process at first)
-│  ├─ SugarBags.UI/                  Razor Class Library — shared components
-│  ├─ SugarBags.Web/                 Blazor WASM PWA host
-│  └─ SugarBags.Mobile/              .NET MAUI Blazor Hybrid (Phase 2, not created in MVP)
+│  ├─ client/                        Angular PWA (ADR-13); a Capacitor wrapper later
+│  ├─ SugarBags.UI/                  Blazor components (removed in migration step NG10)
+│  └─ SugarBags.Web/                 Blazor WASM PWA host (removed in migration step NG10)
 ├─ tools/
 │  └─ SugarBags.Eval/                console app: Recall@K evaluation on test set
 ├─ models/                           dinov2-small.onnx (via Git LFS or downloaded at build)
@@ -710,7 +713,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 | ADR-02 | Self-hosted ONNX models in .NET, not a paid vision API | No per-call cost, no lock-in, works offline-capable later, stays in C# | Need GPU-class models |
 | ADR-03 | Modular monolith on Container Apps | Lowest cost and complexity for one developer | Multiple teams / heavy ML load |
 | ADR-04 | PostgreSQL + pgvector + pg_trgm (hosting: see ADR-09) | One store for relational, vector and fuzzy text search | >1M vectors |
-| ADR-05 | Blazor WASM PWA for MVP (web + Android); MAUI Blazor Hybrid for native Android (Phase 2) and iOS (Phase 3) | One C# UI codebase; PWA avoids app-store work in the MVP | PWA limitations (camera, offline) block usage |
+| ADR-05 | *Superseded by ADR-13.* Blazor WASM PWA for MVP (web + Android); MAUI Blazor Hybrid for native Android (Phase 2) and iOS (Phase 3) | One C# UI codebase; PWA avoids app-store work in the MVP | PWA limitations (camera, offline) block usage |
 | ADR-06 | Human-in-the-loop final decision; optimize for recall | Similar designs make fully automatic decisions unreliable | Never, for this domain |
 | ADR-07 | Crop/perspective normalization before matching | Background & perspective are the dominant error sources | — |
 | ADR-08 | Photos optional; per-pair matching mode with name-only fallback, capped at "Similar" | Many items will lack photos (no bulk import); a name alone cannot prove identical design | Bulk import is added or photo coverage is near 100% |
@@ -718,6 +721,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 | ADR-10 | Container images in **GitHub Container Registry** (public image); Azure Container Registry Basic as fallback | Saves ~5 USD/month; the image is built in GitHub Actions anyway; Container Apps can pull from any registry | Repository/image must be private and exceeds the free quota, GitHub changes pricing, or managed-identity auth is wanted |
 | ADR-11 | Database strings as **Container Apps secrets**, storage through a **managed identity**; no Key Vault | One service less to pay for and look after; only two secrets | More secrets, several apps sharing them, or rotation rules |
 | ADR-12 | **At most one API replica**, which applies migrations at startup | Simplest safe option for one user | More users (checks share the processors): then migrate in a separate deployment step |
+| ADR-13 | **Angular 22 SPA** (TypeScript) for the web app instead of Blazor WebAssembly, with the same screens; native apps later by wrapping it with **Capacitor** | Owner's choice of front-end technology; larger ecosystem and tooling for the web client; one UI codebase is kept through Capacitor; the API is unchanged | Capacitor cannot give what a native app needs, or the client grows beyond what one SPA can hold |
 
 ---
 
@@ -751,7 +755,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 4. Blazor PWA: grid with placeholders, name filter and "without photo" filter, add-item flow (photo optional, with the "front side first" hint) and crop tool, candidate list, side-by-side compare. Verify it installs and the camera works on Android.
 5. Auth (Entra External ID), deployment pipeline (GitHub Actions builds and pushes the image to ghcr.io, then deploys to Container Apps), and the nightly `pg_dump` backup job (test a restore once).
 6. Phase 1.1: decision logging, threshold tuning.
-7. Phase 2: native Android app (MAUI Blazor Hybrid), browsing by country (FR-17; done in the PWA in v0.33).
+7. Phase 2: native Android app (Capacitor around the Angular app, ADR-13), browsing by country (FR-17; done in the PWA in v0.33).
 8. Phase 3: iOS app; re-evaluate import/export.
 
 **Tip:** put both documents in `/docs` and add a `CLAUDE.md` at the repo root that points to them, states the conventions (C#, .NET 10, Minimal APIs, EF Core, modular monolith), and says "the duplicate detection pipeline is specified in docs/02-architecture.md §2". Claude Code reads `CLAUDE.md` automatically at the start of each session.
