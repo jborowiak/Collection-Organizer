@@ -1,5 +1,5 @@
 import { Environment } from './environment-type';
-import { environment as development } from './environment.development';
+import { development } from './environment-base';
 
 /**
  * `npm run start:dev-user`: the local API with `Auth:UseDevelopmentUser` on; no sign-in.

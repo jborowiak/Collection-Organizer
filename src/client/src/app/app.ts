@@ -3,12 +3,14 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   Injector,
   signal,
 } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AccountService } from './identity/account.service';
+import { SignInFlags } from './identity/sign-in-flags';
 import { NavLinks } from './layout/nav-links';
 import { PageError } from './layout/page-error';
 import { ErrorMessage } from './shared/error-message';
@@ -44,6 +46,15 @@ export class App {
   });
 
   constructor() {
+    // Remembers that someone has signed in here, so that the boot script starts the app instead of
+    // showing the landing page (architecture §4.1). Signing out removes it.
+    const flags = inject(SignInFlags);
+    effect(() => {
+      if (this.signedIn()) {
+        flags.rememberSignedIn();
+      }
+    });
+
     const subscription = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
         this.publicPage.set(isPublic(this.router.routerState.snapshot.root));

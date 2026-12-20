@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Plan for replacing the Blazor web app with an Angular app |
-| **Version** | 0.1 (draft, for review) |
+| **Version** | 0.2 (NG3: `msal-browser` with an own service instead of `msal-angular`; 0.1: first draft) |
 | **Related** | `02-architecture.md` (§3.1, §4.1, §8.3, ADR-05), `03-mvp-plan.md` (steps 15–17, 21, 24), `04-domain-plan.md` |
 
 ---
@@ -20,7 +20,7 @@ The web app at `https://sucrology.app` is an **Angular** single-page app with th
 | **Replace the whole app, side by side.** The Angular app is built in a new folder (`src/client/`) while the Blazor app keeps running in production; the deployment switches in one step (NG8) | A single-page app cannot be split between two frameworks at the same address without iframes or micro-frontends, which would cost more than the ~3,500 lines being ported |
 | **Angular 22** (stable in December 2026: 22.3.x; works with the installed Node 26): standalone components, signals, zoneless change detection, built-in control flow (`@if`, `@for`), the `@angular/build` (esbuild) builder, **Vitest** for unit tests | The defaults of a new Angular workspace; no NgModules, no zone.js |
 | **Reactive forms** for the item and people forms | Stable; signal forms are still experimental |
-| **Sign-in with `@azure/msal-angular` + `@azure/msal-browser`** (MIT): redirect, `localStorage` cache, `domain_hint=Google` | Blazor's MSAL package is a wrapper around the same `msal-browser`, so sign-in works the same way (architecture §3.1) |
+| **Sign-in with `@azure/msal-browser`** (MIT) and a small own service and HTTP interceptor: redirect, `localStorage` cache, `domain_hint=Google`. *Changed in NG3 (v0.2): not `@azure/msal-angular`, whose package does not say which Angular versions it supports, and whose guard and interceptor would have to be bent to the app's rules (once per tab, after sign-out, sign in again when the token expires)* | Blazor's MSAL package is a wrapper around the same `msal-browser`, so sign-in works the same way (architecture §3.1) |
 | **Keep the redirect addresses** `/authentication/login-callback` and `/authentication/logout-callback` as Angular routes | No change in Entra or Google: the registered SPA redirect URIs stay valid |
 | **Keep the API contract unchanged** | The API already serves a browser app from another origin (CORS for `sucrology.app` and `https://localhost:7100`) |
 | **Hand-written TypeScript models** (`api/models.ts`) mirroring `ApiModels.cs`, and one `ApiClient` service with the same error messages | Same approach as now ("the client keeps its own copies of the API's data shapes"); no code generator to maintain. Generating types from `/openapi/v1.json` (openapi-typescript) is an option for later |
@@ -54,7 +54,7 @@ ADR-05 chose Blazor for **one C# UI codebase**, so that a native Android/iOS app
 |---|---|---|---|---|
 | NG1 | Record the decision in the documents | Claude Code | S | ☑ |
 | NG2 | Angular workspace, layout and API client | Claude Code | M | ☑ |
-| NG3 | Sign-in with MSAL | Claude Code | M | ☐ |
+| NG3 | Sign-in with MSAL | Claude Code | M | ☑ |
 | NG4 | Collection, item details and people | Claude Code | L | ☐ |
 | NG5 | Add item, photo capture and duplicate check | Claude Code | L | ☐ |
 | NG6 | Landing page, PWA and service worker hand-over | Claude Code | M | ☐ |
@@ -99,9 +99,9 @@ Ask for a step with: *"Read `CLAUDE.md` and `docs/05-angular-migration-plan.md`,
 
 **Docs:** architecture §3.1, §4.1 ("Landing page"); MVP plan step 21
 
-1. `@azure/msal-angular` and `@azure/msal-browser`; check that the chosen version supports the Angular major from NG2 (if not, pin Angular to one it supports and write that down).
+1. `@azure/msal-browser` with an own `MsalAccountService` (see Decisions, changed in v0.2).
 2. Configuration: external-tenant authority, web client ID, scope `api://<api-client-id>/access_as_user`, **redirect** login, `cacheLocation: localStorage`, `redirectUri: /authentication/login-callback`, `postLogoutRedirectUri: /authentication/logout-callback`, `domainHint` from the settings.
-3. The access token goes **only to the API address** (`MsalInterceptor` with a `protectedResourceMap` of the API address only). When no token can be had silently, the user is sent to sign in, except after "Sign out" in another tab (then the page reloads) — as `ApiTokenHandler` and `SignInAgain` do now.
+3. The access token goes **only to the API address** (an HTTP interceptor that checks the address). When no token can be had silently, the user is sent to sign in, except after "Sign out" in another tab (then the page reloads) — as `ApiTokenHandler` and `SignInAgain` do now.
 4. Port the behaviour of `BrowserAccountActions` exactly: automatic sign-in **once per tab** (`sessionStorage` `sugarbags.autoSignInTried`), not after **Sign out** (`localStorage` `sugarbags.signedOut`) until **Sign in** is pressed; `sugarbags.signedIn` set while signed in (`SignedInHint`) and removed on sign-out; after sign-out the landing page shows.
 5. Routes `/sign-in` (sign in, then open the collection), `/authentication/login-callback`, `/authentication/logout-callback`; `SignInPrompt` on pages that need sign-in; the user's name and "Sign out" in the app bar.
 6. Unit tests for the once-per-tab and signed-out rules.
@@ -207,7 +207,7 @@ Every row must work in Angular before NG8.
 | `MainLayout`, `NavLinks`, `Routes`, `NotFound` | layout component, `app.routes.ts` | NG2 |
 | `ErrorMessage`, `LoadingIndicator`, `PhotoPlaceholder`, `TierBadge`, `ConfirmDialog` | shared components | NG2 |
 | `Home` | home page | NG2 |
-| `SignIn.cs` (`BrowserAccountActions`, `ApiTokenHandler`, `DevelopmentSignIn`), `IAccountActions` | `AccountService` (MSAL and development user), `MsalInterceptor` | NG2, NG3 |
+| `SignIn.cs` (`BrowserAccountActions`, `ApiTokenHandler`, `DevelopmentSignIn`), `IAccountActions` | `AccountService` (MSAL and development user), `apiTokenInterceptor` | NG2, NG3 |
 | `Authentication.razor`, `SignInPage`, `SignedInHint`, `SignInPrompt` | callback routes, `/sign-in`, signed-in hint, sign-in prompt | NG3 |
 | `Collection`, `InfiniteScroll`, `scroll.js`, `CollectionBrowseState` | collection page, scroll directive, browse-state service | NG4 |
 | `ItemDetail`, `ItemFields`, `ItemForm`, `PersonPicker`, `PhotoViewer`, `zoom.js` | item page, item form, person picker, photo viewer, zoom directive | NG4 |
@@ -225,7 +225,7 @@ Every row must work in Angular before NG8.
 | Risk | Mitigation |
 |---|---|
 | Installed apps keep the cached Blazor app | Clean-up worker at the old address (NG6), tested before release; reinstall as the fallback (NG9) |
-| `msal-angular` does not support the newest Angular major yet | Pin Angular to the newest major it supports (NG3) |
+| An MSAL update changes its redirect handling | `msal-browser` is pinned to an exact version; update it on purpose and test sign-in |
 | Users have to sign in again (different cache entries) | Accepted: one sign-in, Google usually remembers the account |
 | Behaviour lost in translation (scroll restore, linked zoom, corner magnifier, retries) | Parity checklist above; screen tests (NG7); acceptance test on a real phone (NG9) |
 | Corner or cut-out geometry differs slightly from the Blazor version | Unit tests with fixed examples (NG5); the server's matching does not depend on the browser's cut-out, only the comparison view does |
