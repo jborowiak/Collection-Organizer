@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Plan for replacing the Blazor web app with an Angular app |
-| **Version** | 0.3 (NG4: own form model instead of reactive forms; 0.2, NG3: `msal-browser` with an own service instead of `msal-angular`; 0.1: first draft) |
+| **Version** | 0.4 (NG6: the app as a separate chunk, no critical-CSS inlining; 0.3, NG4: own form model instead of reactive forms; 0.2, NG3: `msal-browser` with an own service instead of `msal-angular`; 0.1: first draft) |
 | **Related** | `02-architecture.md` (§3.1, §4.1, §8.3, ADR-05), `03-mvp-plan.md` (steps 15–17, 21, 24), `04-domain-plan.md` |
 
 ---
@@ -57,7 +57,7 @@ ADR-05 chose Blazor for **one C# UI codebase**, so that a native Android/iOS app
 | NG3 | Sign-in with MSAL | Claude Code | M | ☑ |
 | NG4 | Collection, item details and people | Claude Code | L | ☑ |
 | NG5 | Add item, photo capture and duplicate check | Claude Code | L | ☑ |
-| NG6 | Landing page, PWA and service worker hand-over | Claude Code | M | ☐ |
+| NG6 | Landing page, PWA and service worker hand-over | Claude Code | M | ☑ |
 | NG7 | Screen tests (Playwright) | Claude Code | M | ☐ |
 | NG8 | Build and deploy the Angular app | Claude Code | S | ☐ |
 | NG9 | Release and acceptance test | You | S | ☐ |
@@ -140,7 +140,7 @@ Ask for a step with: *"Read `CLAUDE.md` and `docs/05-angular-migration-plan.md`,
 **Docs:** architecture §4.1 ("Landing page"), §8.3; `04-domain-plan.md`
 
 1. Move the landing page from `src/SugarBags.Web/wwwroot/index.html` into the Angular `index.html` unchanged (texts, `h1`, JSON-LD, `canonical`, Open Graph), with `landing.css`, the fonts, icons, `robots.txt`, `sitemap.xml` and `manifest.webmanifest` in `public/`.
-2. `boot.js` keeps choosing; `main.ts` calls `bootstrapApplication` only when the page has the `app` class, so guests download no app code beyond the small boot script (check the network tab).
+2. `boot.js` keeps choosing; `main.ts` calls `bootstrapApplication` only when the page has the `app` class, so guests download no app code beyond the small boot script (check the network tab). *As built (v0.4):* `main.ts` imports the app (`start.ts`) dynamically, so the app is a separate chunk and guests load only a ~100-byte `main.js`; critical-CSS inlining is off (`inlineCritical: false`) so the styles load at once, as with Blazor.
 3. `@angular/service-worker` with `ngsw-config.json` (app shell cached; API calls and photo links **never** cached), registered only for the app.
 4. **Clean-up worker** at `/service-worker.js`: on install and activate it deletes the `offline-cache-*` caches, unregisters itself and reloads its open pages, so installed Blazor apps switch to Angular at their next start. It stays until NG10 plus a few months.
 5. `staticwebapp.config.json` in `public/`: navigation fallback to `index.html` with exclusions for the Angular output (hashed `*.js`, `*.css`, `media/`, `ngsw*.json`, `ngsw-worker.js`), `no-cache` for `index.html`, `service-worker.js`, `ngsw-worker.js` and `ngsw.json`.

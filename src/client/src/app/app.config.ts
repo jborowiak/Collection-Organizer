@@ -3,11 +3,13 @@ import {
   ApplicationConfig,
   ErrorHandler,
   inject,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { environment } from '../environments/environment';
 import { API_ADDRESS, apiAddress } from './api/api-client';
 import { routes } from './app.routes';
@@ -36,6 +38,12 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       const account = inject(AccountService);
       return account instanceof MsalAccountService ? account.start() : undefined;
+    }),
+    // Installable and quick to start (§8.3). Only the app's files are kept; API answers and photos
+    // never are. Not in development, where it would hide changes.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
     }),
   ],
 };

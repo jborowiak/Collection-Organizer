@@ -1,0 +1,27 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": [ "/media/*", "/css/*", "/js/*", "/fonts/*", "/*.{png,svg,ico,json,webmanifest,js,css,txt,xml,woff2}" ]
+  },
+  "mimeTypes": {
+    ".webmanifest": "application/manifest+json"
+  },
+  "routes": [
+    {
+      "route": "/index.html",
+      "headers": { "cache-control": "no-cache" }
+    },
+    {
+      "route": "/service-worker.js",
+      "headers": { "cache-control": "no-cache" }
+    },
+    {
+      "route": "/ngsw-worker.js",
+      "headers": { "cache-control": "no-cache" }
+    },
+    {
+      "route": "/ngsw.json",
+      "headers": { "cache-control": "no-cache" }
+    }
+  ]
+}

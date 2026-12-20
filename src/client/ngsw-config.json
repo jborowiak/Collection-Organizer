@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/favicon.png",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js",
+          "/css/*.css",
+          "/js/*.js",
+          "!/service-worker.js"
+        ]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/fonts/*.woff2", "/*.png", "/*.svg", "/media/**"]
+      }
+    }
+  ]
+}
