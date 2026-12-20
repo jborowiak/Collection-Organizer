@@ -1,0 +1,103 @@
+/* The app's global styles (Bootstrap is loaded before this file, see angular.json). */
+
+:root {
+  --sb-primary: #0e6e6e;
+  --sb-primary-dark: #0a5454;
+  --sb-accent: #f2a541;
+  --sb-muted: #5f6b6b;
+  --sb-border: #dde3e3;
+  --sb-background: #f6f8f8;
+  /* Bootstrap's own colours follow the app's. */
+  --bs-primary: var(--sb-primary);
+  --bs-primary-rgb: 14, 110, 110;
+  --bs-link-color: var(--sb-primary);
+  --bs-link-color-rgb: 14, 110, 110;
+  --bs-link-hover-color: var(--sb-primary-dark);
+  --bs-link-hover-color-rgb: 10, 84, 84;
+}
+
+html,
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--sb-background);
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin-bottom: 1rem;
+}
+
+h1:focus {
+  outline: none;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--sb-primary);
+  --bs-btn-border-color: var(--sb-primary);
+  --bs-btn-hover-bg: var(--sb-primary-dark);
+  --bs-btn-hover-border-color: var(--sb-primary-dark);
+  --bs-btn-active-bg: var(--sb-primary-dark);
+  --bs-btn-active-border-color: var(--sb-primary-dark);
+  --bs-btn-disabled-bg: var(--sb-primary);
+  --bs-btn-disabled-border-color: var(--sb-primary);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--sb-primary);
+  --bs-btn-border-color: var(--sb-primary);
+  --bs-btn-hover-bg: var(--sb-primary);
+  --bs-btn-hover-border-color: var(--sb-primary);
+  --bs-btn-active-bg: var(--sb-primary-dark);
+  --bs-btn-active-border-color: var(--sb-primary-dark);
+}
+
+.progress {
+  --bs-progress-bar-bg: var(--sb-accent);
+}
+
+.btn:focus-visible,
+.form-control:focus,
+.form-check-input:focus {
+  box-shadow:
+    0 0 0 0.1rem white,
+    0 0 0 0.25rem var(--sb-primary);
+}
+
+code {
+  color: #c02d76;
+}
+
+/* Shown while the app starts (index.html), as the Blazor app did. */
+.loading-progress {
+  position: absolute;
+  display: block;
+  width: 8rem;
+  height: 8rem;
+  inset: 20vh 0 auto 0;
+  margin: 0 auto 0 auto;
+}
+
+.loading-progress circle {
+  fill: none;
+  stroke: #e0e0e0;
+  stroke-width: 0.6rem;
+  transform-origin: 50% 50%;
+  transform: rotate(-90deg);
+}
+
+.loading-progress circle:last-child {
+  stroke: #0e6e6e;
+  stroke-dasharray: calc(3.141 * var(--load-percentage, 0%) * 0.8), 500%;
+  transition: stroke-dasharray 0.05s ease-in-out;
+}
+
+.loading-progress-text {
+  position: absolute;
+  text-align: center;
+  font-weight: bold;
+  inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
+}
+
+.loading-progress-text:after {
+  content: 'Loading';
+}

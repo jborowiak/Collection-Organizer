@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Sugar Bags logo: a stick-shaped sugar bag with sealed, zig-zag ends. Drawn for this project. -->
+  <g transform="rotate(-35 32 32)">
+    <path fill="#fff" d="M24 9 L26 6 L28 9 L30 6 L32 9 L34 6 L36 9 L38 6 L40 9 V55 L38 58 L36 55 L34 58 L32 55 L30 58 L28 55 L26 58 L24 55 Z"/>
+    <rect x="24" y="19" width="16" height="7" fill="#f2a541"/>
+    <rect x="27" y="31" width="10" height="2.5" rx="1" fill="#0e6e6e" opacity="0.55"/>
+    <rect x="27" y="37" width="10" height="2.5" rx="1" fill="#0e6e6e" opacity="0.55"/>
+    <rect x="27" y="43" width="6" height="2.5" rx="1" fill="#0e6e6e" opacity="0.55"/>
+  </g>
+</svg>

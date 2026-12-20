@@ -61,6 +61,22 @@ Open <https://localhost:7100>. The home page shows how many bags the collection 
 
 To have something to browse, add made-up items (`-- seed`) and import photos (`-- import`, see below). The app is a PWA: in Chrome or Edge, the install icon in the address bar (or the menu's "Install app") adds it like an installed program. To try it on a phone-sized screen, use the browser's device toolbar (F12, then Ctrl+Shift+M). During development the service worker caches nothing, so changes show on reload.
 
+### The Angular web app (being built)
+
+The Blazor app is being replaced by an Angular app in `src/client/` ([`docs/05-angular-migration-plan.md`](docs/05-angular-migration-plan.md)). It needs Node.js 22.22, 24.15 or 26 and runs on the same address, so start **either** it **or** the Blazor app:
+
+```bash
+cd src/client
+npm install                # once, and after package.json changes
+npm start                  # https://localhost:7100, signing in (exports the .NET development certificate to .certs/ first)
+npm run start:dev-user     # https://localhost:7100 without sign-in; the API needs Auth:UseDevelopmentUser=true
+npm test                   # unit tests (Vitest)
+npm run lint               # ESLint
+npm run build              # production build into dist/client/browser
+```
+
+Its settings are in `src/client/src/environments/` (`environment.ts` for the published app, `environment.development.ts` for `npm start`).
+
 ```bash
 docker compose exec postgres psql -U sugarbags -d sugarbags   # SQL prompt
 docker compose down                                           # stop, keep the data
