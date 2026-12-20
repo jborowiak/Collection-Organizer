@@ -15,7 +15,7 @@ Requires the .NET 10 SDK. Some tests start their own database and storage emulat
 
 ## Run locally
 
-Requires Docker Desktop (running) and the embedding model (`tools/get-model.ps1` or `tools/get-model.sh`, once). Local development uses its own database and storage emulator; it never touches the deployed data.
+Requires Docker Desktop (running), Node.js 22.22, 24.15 or 26, and the embedding model (`tools/get-model.ps1` or `tools/get-model.sh`, once). Local development uses its own database and storage emulator; it never touches the deployed data.
 
 ```bash
 # 1. Start PostgreSQL (with pgvector) and Azurite (Azure Storage emulator)
@@ -24,9 +24,9 @@ docker compose up -d --wait
 # 2. Once per computer: trust the local HTTPS certificate
 dotnet dev-certs https --trust
 
-# 3. Run the API (https://localhost:7200) and, in a second terminal, the Web app (https://localhost:7100)
+# 3. Run the API (https://localhost:7200) and, in a second terminal, the web app (https://localhost:7100)
 dotnet run --project src/SugarBags.Api --launch-profile https
-dotnet run --project src/SugarBags.Web --launch-profile https
+cd src/client && npm install && npm start
 ```
 
 At startup the API applies pending database migrations and creates missing storage containers and queues.
@@ -53,17 +53,13 @@ Your user and an empty collection are created on the first allowed sign-in.
 
 The browser stays signed in, and the app signs you in by itself when it can. After **Sign out** it waits until you press **Sign in**. On a shared device, also sign out of Google.
 
-**To work without sign-in** (development only), set `Auth:UseDevelopmentUser` to `true` in both `src/SugarBags.Api/appsettings.Development.json` and `src/SugarBags.Web/wwwroot/appsettings.Development.json`. Everything then runs as one fixed local user. The commands `seed` and `import` always add to that user's collection, so you see their items only this way.
+**To work without sign-in** (development only), set `Auth:UseDevelopmentUser` to `true` in `src/SugarBags.Api/appsettings.Development.json` (or the environment variable `Auth__UseDevelopmentUser=true`) and start the web app with `npm run start:dev-user`. Everything then runs as one fixed local user. The commands `seed` and `import` always add to that user's collection, so you see their items only this way.
 
 ## The web app
 
-Open <https://localhost:7100>. The home page shows how many bags the collection holds, read from the API, so the API must be running too. The app finds the API through `Api:BaseUrl` in `src/SugarBags.Web/wwwroot/appsettings.Development.json`; the API accepts calls only from the origins listed in its `Cors:AllowedOrigins`.
+The web app is an Angular app in `src/client/` (it replaced the Blazor app, [`docs/05-angular-migration-plan.md`](docs/05-angular-migration-plan.md)). Open <https://localhost:7100>. The home page shows how many bags the collection holds, read from the API, so the API must be running too. The app finds the API through `apiBaseUrl` in `src/client/src/environments/`; the API accepts calls only from the origins listed in its `Cors:AllowedOrigins`.
 
-To have something to browse, add made-up items (`-- seed`) and import photos (`-- import`, see below). The app is a PWA: in Chrome or Edge, the install icon in the address bar (or the menu's "Install app") adds it like an installed program. To try it on a phone-sized screen, use the browser's device toolbar (F12, then Ctrl+Shift+M). During development the service worker caches nothing, so changes show on reload.
-
-### The Angular web app (being built)
-
-The Blazor app is being replaced by an Angular app in `src/client/` ([`docs/05-angular-migration-plan.md`](docs/05-angular-migration-plan.md)). It needs Node.js 22.22, 24.15 or 26 and runs on the same address, so start **either** it **or** the Blazor app:
+To have something to browse, add made-up items (`-- seed`) and import photos (`-- import`, see below). The app is a PWA: in Chrome or Edge, the install icon in the address bar (or the menu's "Install app") adds it like an installed program. To try it on a phone-sized screen, use the browser's device toolbar (F12, then Ctrl+Shift+M). During development there is no service worker, so changes show at once.
 
 ```bash
 cd src/client
@@ -128,7 +124,7 @@ Azure resources are described in [`infra/`](infra/README.md). GitHub Actions doe
 |---|---|---|
 | [`ci.yml`](.github/workflows/ci.yml) | Pull requests and branches other than `main`; called by the two below | Build and all tests |
 | [`deploy-api.yml`](.github/workflows/deploy-api.yml) | Push to `main` | Tests, builds the container image, pushes it to `ghcr.io/<owner>/sugarbags-api` (tagged with the commit ID), puts it into the Container App and waits for `/health` |
-| [`deploy-web.yml`](.github/workflows/deploy-web.yml) | Push to `main` | Tests, publishes the web app and uploads it to the Static Web App |
+| [`deploy-web.yml`](.github/workflows/deploy-web.yml) | Push to `main` | Tests, builds the Angular web app and uploads it to the Static Web App |
 
 Both can also be started by hand (**Actions → the workflow → Run workflow**).
 
@@ -150,7 +146,9 @@ Set under **Settings → Secrets and variables → Actions** (plan step 25).
 
 The database strings are **not** needed in GitHub: they are secrets of the Container App.
 
-The web app's production settings are in `src/SugarBags.Web/wwwroot/appsettings.Production.json` (the API's address) and `appsettings.json` (sign-in).
+The web app's production settings (the API's address and sign-in) are in `src/client/src/environments/environment-base.ts`; they are built into the app.
+
+**Going back to the Blazor app** (possible until migration step NG10): `git revert <the "Step NG8" commit>` and `git push`; the workflow then publishes `src/SugarBags.Web` again. Sign-in, data and photos are not affected.
 
 ### The container image
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.34 (draft) |
+| **Version** | 0.35 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -46,6 +46,7 @@
 | 0.32 | Landing page for guests at `sucrology.app` (§4.1, "Landing page"): plain HTML in `index.html` that search engines can read; the app starts only for a browser that has signed in before, or on any other address. New `/sign-in` address; after signing out the landing page shows. A user who is not signed in is no longer sent to sign in automatically at `/` in a browser where nobody has signed in yet (§3.1). |
 | 0.33 | Country is chosen from a list (§6): `ITEM.Country` replaced by `ITEM.CountryCode` (ISO 3166-1 alpha-2); new project `SugarBags.Countries` with the list and English names, used by the API (validation) and the UI (dropdowns, display), prepared for translations; `GET /api/countries`, `country` filter on `GET /api/items` (§7). Existing country text was dropped in the migration. |
 | 0.34 | **Angular instead of Blazor** for the web app (new ADR-13, supersedes ADR-05; `05-angular-migration-plan.md`): goals (§1), client (§3, §4.1–4.3) and build order (§11) describe an Angular 22 single-page app in `src/client/` with the same screens and behaviour; a native app later wraps it with Capacitor instead of MAUI Blazor Hybrid. The "as built" notes in §4.1 still describe the Blazor app until the migration steps replace them. |
+| 0.35 | The Angular app is built and deployed (migration step NG8): §4.1 "as built" and "Landing page" describe it (environments, `CameraService`, the app as a separate chunk for signed-in browsers only, Angular service worker and the clean-up worker for installed Blazor apps); §8.3 describes the web deployment and how to go back to Blazor until NG10. |
 
 ---
 
@@ -269,18 +270,19 @@ flowchart TB
 - Keep platform-specific code (camera, file picking) behind small services such as `CameraService`, with a browser implementation now and a Capacitor implementation later.
 - The client talks to the API over HTTP only and keeps its own copies of the API's data shapes.
 
-*Until the migration is finished, the "as built" notes below describe the Blazor app (`SugarBags.UI`, `SugarBags.Web`); the migration steps rewrite them.*
+*The notes below describe the Angular app (NG2–NG8). The Blazor projects `SugarBags.UI` and `SugarBags.Web` stay in the repository, unused, until NG10.*
 
-**As built (plan step 15):**
-- `SugarBags.UI` holds the router (`Routes`), layout, pages, the typed `SugarBagsApiClient` and `ICameraService`; it does not reference the server projects and keeps its own copies of the API's data shapes. `SugarBags.Web` holds only the host: `Program.cs`, `index.html`, the PWA files and `BrowserCameraService` (a small script that opens a file input with `capture="environment"`; it is loaded with the page, because browsers open a picker only straight after a tap).
-- The web app finds the API through **`Api:BaseUrl`** in `wwwroot/appsettings.{Environment}.json` (empty: the web app's own origin). The API accepts browser calls only from the origins in **`Cors:AllowedOrigins`** (a list; in Azure the environment variable `Cors__AllowedOrigins__0`). Both must be set for production in plan steps 22–24.
-- Layout is mobile first: app bar on top and the two main destinations ("Collection", "Add item") in a bar at the bottom, within reach of the thumb (NFR-06); from 768 px wide they move into the app bar.
-- `staticwebapp.config.json` rewrites unknown paths to `index.html`, so that links into the app work on Azure Static Web Apps.
+**As built (plan step 15, Angular since NG2):**
+- `src/client/src/app/` holds the routes (`app.routes.ts`), the shell (`app.ts`), pages, the typed `ApiClient` (`api/`, its own copies of the API's data shapes) and `CameraService` (`camera/`: a file input with `capture="environment"`, opened directly in the tap handler because browsers open a picker only straight after a tap). It talks to the API over HTTP only.
+- The web app finds the API through **`apiBaseUrl`** in `src/environments/` (chosen at build time: `environment.ts` for the published app, `environment.development.ts` for `npm start`, `environment.dev-user.ts` for `npm run start:dev-user`). The API accepts browser calls only from the origins in **`Cors:AllowedOrigins`** (a list; in Azure the environment variable `Cors__AllowedOrigins__0`).
+- Layout is mobile first: app bar on top and the two main destinations ("Collection", "Add item") in a bar at the bottom, within reach of the thumb (NFR-06); from 768 px wide they move into the app bar. Styles are Bootstrap 5.3.3 plus `styles.css` and component styles; the screens are pixel-identical to the Blazor app's.
+- `public/staticwebapp.config.json` rewrites unknown paths to `index.html`, so that links into the app work on Azure Static Web Apps, and keeps `index.html` and the service-worker files from being cached by the browser.
+- **Service worker:** Angular's `ngsw-worker.js` (`ngsw-config.json`) keeps the app's own files only, never API answers or photos; it is registered only when the app starts. `public/service-worker.js` is a clean-up worker that replaces the Blazor app's worker in installed apps: it deletes the `offline-cache-*` caches, removes itself and reloads the page (until a few months after NG10).
 
 **Landing page:**
-- Guests at `/` see a landing page (what the app does, how it works, what sucrology is, FAQ, **Sign in**). It is **plain HTML in `index.html`**, not a Razor page: the app has no server rendering, so this is the only way search engines read it, and it shows at once. It belongs to the web host only, not to `SugarBags.UI`, because a native app has no use for it. Its styles are in `css/landing.css`, scoped to `#landing`; the heading font (Bricolage Grotesque, SIL OFL) is served from `fonts/`, not from Google.
-- `js/boot.js` runs before the page is drawn. At `/`, with no `sugarbags.signedIn` in `localStorage`, it shows the landing page and **does not start Blazor** (it is loaded with `autostart="false"`) nor register the service worker, so guests download almost nothing. Otherwise it hides the landing page and starts the app. Without scripts the landing page shows.
-- The web app's root component `App` wraps `Routes` and adds `SignedInHint`, which sets `sugarbags.signedIn` whenever a user is signed in; **Sign out** removes it, and after signing out the page is loaded again so that the landing page shows. A user whose sign-in has expired still has the hint, so they get the app and its automatic sign-in (§3.1).
+- Guests at `/` see a landing page (what the app does, how it works, what sucrology is, FAQ, **Sign in**). It is **plain HTML in `src/client/src/index.html`**, not an Angular page: the app has no server rendering, so this is the only way search engines read it, and it shows at once. A native app has no use for it. Its styles are in `css/landing.css`, scoped to `#landing`; the heading font (Bricolage Grotesque, SIL OFL) is served from `fonts/`, not from Google.
+- `js/boot.js` runs before the page is drawn. At `/`, with no `sugarbags.signedIn` in `localStorage`, it shows the landing page (class `guest`); otherwise it hides it (class `app`). `main.ts` starts the app only with the class `app` and loads it as a separate chunk, so guests download a ~100-byte script besides `boot.js` and no service worker is registered for them. Without scripts the landing page shows.
+- The app's `SignInFlags` set `sugarbags.signedIn` whenever a user is signed in; **Sign out** removes it, and after signing out the page is loaded again so that the landing page shows. A user whose sign-in has expired still has the hint, so they get the app and its automatic sign-in (§3.1).
 - **Sign in** on the landing page opens `/sign-in`, which starts the app and signs in, then opens the collection (straight away when already signed in).
 - For search engines: one `h1`, a section per topic, title and description, `canonical` and Open Graph tags for `https://sucrology.app/`, JSON-LD (`WebSite`, `WebApplication`, `FAQPage`, kept in step with the visible FAQ), `robots.txt` and `sitemap.xml`.
 
@@ -288,14 +290,14 @@ flowchart TB
 - The list loads 60 items per page as the user scrolls (`IntersectionObserver`), and the browser skips laying out tiles far off screen (`content-visibility`), so long lists stay smooth (FR-12). Thumbnails load lazily.
 - The name filter asks the API once typing pauses (300 ms); accents and case are ignored by the API (FR-11).
 - `CollectionBrowseState` keeps filter, sort, loaded items and stats for the browser tab, so "back" from an item returns to the same tile. It is reused for 10 minutes only, because photo links expire after 15 (§7). The position is remembered as "which tile is at the top", not in pixels, because off-screen tiles have only estimated heights.
-- The item page shows the cropped photo when there is one (otherwise the original); tapping opens the **original** full screen with zoom: pinch or wheel, drag, double-tap (FR-14). The small scripts `scroll.js` and `zoom.js` live in `SugarBags.UI`, so a native app's web view can use them too.
+- The item page shows the cropped photo when there is one (otherwise the original); tapping opens the **original** full screen with zoom: pinch or wheel, drag, double-tap (FR-14). Scroll restoring (`collection/scroll-position.ts`) and zoom (`shared/zoom.ts`) are plain TypeScript, so a native app's web view uses them too.
 - Deleting asks for confirmation. Editing checks the API's limits in the form and shows the API's own field errors.
 
 **Adding an item and the duplicate check (plan step 17):**
-- `PhotoCapture` (used by "Add item" and by "Add photo" on an item) shows the front-side hint, takes or picks the photo, and sends a **1024-pixel copy** made in the browser to `detect-corners`: corners are shares of the photo, so the small copy gives the same answer much faster than the original. The four corners can be dragged (`corners.js`, with a magnifier above the finger); a crossed shape is put in order when let go.
-- The browser flattens the bag inside the corners the same way as the server (`photo.js`: perspective warp, long side horizontal, turned clockwise), for the comparison view; the previews show the cut-out as the bag stood in the photo.
+- `PhotoCapture` (used by "Add item" and by "Add photo" on an item) shows the front-side hint, takes or picks the photo, and sends a **1024-pixel copy** made in the browser to `detect-corners`: corners are shares of the photo, so the small copy gives the same answer much faster than the original. The four corners can be dragged (`CornerEditor`, with a magnifier above the finger); a crossed shape is put in order when let go.
+- The browser flattens the bag inside the corners the same way as the server (`camera/photo-tools.ts`: perspective warp, long side horizontal, turned clockwise), for the comparison view; the previews show the cut-out as the bag stood in the photo.
 - The check sends the **original photo with the corners**, so the server skips its own corner detection (about 0.7 s per check locally instead of 1–2.5 s). Corners found on the small copy can differ slightly from the server's own; on four test bags the correct bag got the same level either way, a look-alike sometimes one level different.
-- Both decision buttons record the decision at once (FR-30), so a "new" decision is kept even if the details are never saved. Saving after a check sends only `checkId`; saving without a check sends the photo and corners. The comparison shows cut-outs on both sides with linked zoom (`zoom.js`, `link`); a candidate without a photo shows its placeholder and details.
+- Both decision buttons record the decision at once (FR-30), so a "new" decision is kept even if the details are never saved. Saving after a check sends only `checkId`; saving without a check sends the photo and corners. The comparison shows cut-outs on both sides with linked zoom (`linkZoom`); a candidate without a photo shows its placeholder and details.
 - Creating an item from a check cannot set the photo's side yet (the API takes `side` only with an uploaded photo); the side can be set when adding further photos.
 - **Several photos:** the check uses only the first photo. Further photos are added on the details step (each cropped the same way) and uploaded one by one with `POST /api/items/{id}/photos` after the item is saved; they have no side. If one fails, the item stays saved and the page offers to try the remaining photos again, so the item is not created twice.
 
@@ -701,6 +703,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 - **Monitoring:** container logs go to Log Analytics (capped at 1 GB a day). The API sends requests, calls to other services (such as Blob Storage), logs, exceptions and metrics to **Application Insights** with Microsoft's OpenTelemetry package, only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set (so not in local development). Nothing is sampled away; `/health` requests and the indexing worker's queue polls are left out. **Not covered:** database queries as calls of their own, the timing of single indexing or matching steps, and errors in the browser.
 - **Regions:** everything in Germany West Central, near the database, except the Static Web App (East US 2: it is offered in few regions and West Europe took no new customers; its files are served worldwide).
 - **Own domain:** the web app moves to `sucrology.app` (DNS at Cloudflare, without its proxy; steps in `04-domain-plan.md`). The template's `webDomain` adds it to the API's allowed origins (`Cors__AllowedOrigins__1`); the Azure address stays allowed. The domain is connected to the Static Web App by hand, and the API keeps its Azure address.
+- **Web app:** the workflow `deploy-web.yml` runs the tests, builds the Angular app (`npm ci`, `npm run build`, production settings from `environment.ts`) and uploads `src/client/dist/client/browser` to the Static Web App with its deployment token. Until NG10 the Blazor app can be put back by reverting the commit "Step NG8" and pushing.
 - **Local development** uses Docker (PostgreSQL with pgvector, Azurite); Neon is only used by the deployed app. Fixed local ports: web `https://localhost:7100`, API `https://localhost:7200`, as registered for sign-in.
 
 ---

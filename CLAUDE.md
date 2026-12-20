@@ -2,7 +2,7 @@
 
 ## Project
 
-Sugar Bag Collection Organizer — a personal collection cataloguing app with a "check if I already have it" duplicate-detection feature based on photo matching (DINOv2 embeddings + SIFT geometric verification + fuzzy text), built as a web app / PWA over an ASP.NET Core Minimal API (the Blazor WASM app is being replaced by an Angular app, `docs/05-angular-migration-plan.md`), deployed to Azure Container Apps + Static Web Apps with a Neon PostgreSQL (pgvector) database.
+Sugar Bag Collection Organizer — a personal collection cataloguing app with a "check if I already have it" duplicate-detection feature based on photo matching (DINOv2 embeddings + SIFT geometric verification + fuzzy text), built as an Angular web app / PWA over an ASP.NET Core Minimal API (it replaced a Blazor WASM app, `docs/05-angular-migration-plan.md`), deployed to Azure Container Apps + Static Web Apps with a Neon PostgreSQL (pgvector) database.
 
 The documents in `docs/` are the source of truth:
 - `docs/01-requirements.md` — functional/non-functional requirements
@@ -67,8 +67,16 @@ dotnet run --project src/SugarBags.Api --launch-profile https -- import ../../te
 # Queue all photos for indexing again (the running API does the work)
 dotnet run --project src/SugarBags.Api --launch-profile https -- reindex
 
-# Run the Web app (https://localhost:7100)
-dotnet run --project src/SugarBags.Web --launch-profile https
+# Run the web app (https://localhost:7100; in src/client, after npm install)
+npm start
+# ... without sign-in (the API needs Auth:UseDevelopmentUser=true)
+npm run start:dev-user
+
+# Web app checks (in src/client): unit tests, lint, production build, screen tests (API running, dev-user mode)
+npm test
+npm run lint
+npm run build
+npm run e2e
 
 # Run the evaluation tool (once testdata/ exists — see step 3)
 dotnet run --project tools/SugarBags.Eval -- --data testdata
