@@ -58,7 +58,7 @@ ADR-05 chose Blazor for **one C# UI codebase**, so that a native Android/iOS app
 | NG4 | Collection, item details and people | Claude Code | L | ☑ |
 | NG5 | Add item, photo capture and duplicate check | Claude Code | L | ☑ |
 | NG6 | Landing page, PWA and service worker hand-over | Claude Code | M | ☑ |
-| NG7 | Screen tests (Playwright) | Claude Code | M | ☐ |
+| NG7 | Screen tests (Playwright) | Claude Code | M | ☑ |
 | NG8 | Build and deploy the Angular app | Claude Code | S | ☐ |
 | NG9 | Release and acceptance test | You | S | ☐ |
 | NG10 | Remove the Blazor projects | Claude Code | S | ☐ |

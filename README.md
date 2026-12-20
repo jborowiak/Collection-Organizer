@@ -77,6 +77,14 @@ npm run build              # production build into dist/client/browser
 
 Its settings are in `src/client/src/environments/` (`environment.ts` for the published app, `environment.development.ts` for `npm start`).
 
+**Screen tests** (Playwright, `src/client/e2e/`) run in Chromium on a desktop and a phone screen against the local API, which must run in development-user mode (Docker running; `Auth__UseDevelopmentUser=true`, e.g. as an environment variable before `dotnet run --project src/SugarBags.Api --launch-profile https`). They start `npm run start:dev-user` themselves, or use the one already running, and delete the items they create. They do not run in CI yet.
+
+```bash
+cd src/client
+npx playwright install chromium   # once
+npm run e2e
+```
+
 ```bash
 docker compose exec postgres psql -U sugarbags -d sugarbags   # SQL prompt
 docker compose down                                           # stop, keep the data

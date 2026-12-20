@@ -47,7 +47,8 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Tune the match limits from real decisions
 - [ ] Better feature matching for glossy or crumpled bags
 - [ ] Send app errors and timings to Azure monitoring
-- [ ] Automated tests for the screens
+- [x] Automated tests for the screens
+- [ ] Run the screen tests in CI (needs the API, model and database there)
 - [ ] Add logging to the backend
 - [ ] Add proper tests
 
