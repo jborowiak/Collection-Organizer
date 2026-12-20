@@ -63,7 +63,41 @@
       }
     </section>
 
-    <!-- add-photo -->
+    @if (!addingPhoto()) {
+      <button type="button" class="btn btn-outline-primary btn-lg add-photo-button" (click)="addingPhoto.set(true)">Add photo</button>
+    } @else {
+      <section class="add-photo" aria-label="Add a photo">
+        <h2>Add a photo</h2>
+        @if (newPhoto(); as newPhoto) {
+          <img class="new-cut-out" [src]="newPhoto.cutOutUrl" alt="The new photo, cut out" />
+          <fieldset class="sides">
+            <legend>Side of the bag (optional)</legend>
+            @for (choice of sideChoices; track choice.label) {
+              <label class="side">
+                <input type="radio" name="side" [checked]="newSide() === choice.side" (change)="newSide.set(choice.side)" />
+                {{ choice.label }}
+              </label>
+            }
+          </fieldset>
+          @if (addPhotoError(); as addPhotoError) {
+            <app-error-message [message]="addPhotoError" />
+          }
+
+          <div class="form-buttons">
+            <button type="button" class="btn btn-outline-secondary btn-lg" (click)="cancelAddPhoto()" [disabled]="uploading()">Cancel</button>
+            <button type="button" class="btn btn-primary btn-lg" (click)="savePhoto()" [disabled]="uploading()">
+              @if (uploading()) {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              }
+              Save photo
+            </button>
+          </div>
+        } @else {
+          <app-photo-capture (captured)="newPhoto.set($event)" />
+          <button type="button" class="btn btn-link" (click)="cancelAddPhoto()">Cancel</button>
+        }
+      </section>
+    }
 
     <dl class="details">
       @for (detail of details(); track detail[0]) {

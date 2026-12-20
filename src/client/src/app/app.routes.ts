@@ -1,4 +1,5 @@
 import { Routes, UrlMatchResult, UrlSegment } from '@angular/router';
+import { AddItem } from './pages/add-item';
 import { Authentication } from './pages/authentication';
 import { Collection } from './pages/collection';
 import { Home } from './pages/home';
@@ -20,6 +21,7 @@ export function itemMatcher(segments: UrlSegment[]): UrlMatchResult | null {
 export const routes: Routes = [
   { path: '', component: Home, title: 'Sugar Bags' },
   { path: 'collection', component: Collection, title: 'Collection · Sugar Bags' },
+  { path: 'add', component: AddItem, title: 'Add item · Sugar Bags' },
   { matcher: itemMatcher, component: ItemDetail },
   { path: 'people', component: People, title: 'People · Sugar Bags' },
   { path: 'sign-in', component: SignInPage, title: 'Sign in', data: { public: true } },

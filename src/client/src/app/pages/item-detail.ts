@@ -2,8 +2,10 @@ import { Component, computed, effect, inject, input, OnDestroy, signal, untracke
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { ApiClient } from '../api/api-client';
-import { ApiError, apiMessage } from '../api/api-error';
+import { ApiError, apiMessage, firstFieldError } from '../api/api-error';
 import { ItemDetails, PhotoDetails, PhotoSide } from '../api/models';
+import { CapturedBag, releaseBag, toUpload } from '../camera/camera.service';
+import { PhotoCapture } from '../camera/photo-capture';
 import { PhotoPreviews } from '../camera/photo-previews';
 import { CollectionBrowseState } from '../collection/collection-browse-state';
 import { ItemFields } from '../collection/item-fields';
@@ -18,7 +20,7 @@ import { PhotoViewer } from '../shared/photo-viewer';
 
 @Component({
   selector: 'app-item-detail',
-  imports: [RouterLink, ConfirmDialog, ErrorMessage, ItemFields, LoadingIndicator, PhotoPlaceholder, PhotoViewer],
+  imports: [RouterLink, ConfirmDialog, ErrorMessage, ItemFields, LoadingIndicator, PhotoCapture, PhotoPlaceholder, PhotoViewer],
   templateUrl: './item-detail.html',
   styleUrl: './item-detail.css',
 })
@@ -44,6 +46,18 @@ export class ItemDetail implements OnDestroy {
   protected readonly photoToDelete = signal<PhotoDetails | null>(null);
   protected readonly deleting = signal(false);
   protected readonly viewerIndex = signal<number | null>(null);
+
+  protected readonly sideChoices: readonly { side: PhotoSide | null; label: string }[] = [
+    { side: 'Front', label: 'Front' },
+    { side: 'Back', label: 'Back' },
+    { side: 'Other', label: 'Other' },
+    { side: null, label: 'Not set' },
+  ];
+  protected readonly addingPhoto = signal(false);
+  protected readonly newPhoto = signal<CapturedBag | null>(null);
+  protected readonly newSide = signal<PhotoSide | null>(null);
+  protected readonly addPhotoError = signal<string | null>(null);
+  protected readonly uploading = signal(false);
 
   protected readonly originals = computed(() => this.item()?.photos.map((p) => p.originalUrl) ?? []);
 
@@ -74,6 +88,30 @@ export class ItemDetail implements OnDestroy {
 
   ngOnDestroy(): void {
     this.previews.release(this.id());
+    this.cancelAddPhoto();
+  }
+
+  protected async savePhoto(): Promise<void> {
+    this.uploading.set(true);
+    this.addPhotoError.set(null);
+    try {
+      this.item.set(await this.api.addPhoto(this.id(), toUpload(this.newPhoto()!), this.newSide()));
+      // The item's thumbnail may change, so the list loads again.
+      this.state.clear();
+      this.cancelAddPhoto();
+    } catch (e) {
+      this.addPhotoError.set(firstFieldError(e) ?? apiMessage(e));
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  protected cancelAddPhoto(): void {
+    releaseBag(this.newPhoto());
+    this.newPhoto.set(null);
+    this.newSide.set(null);
+    this.addPhotoError.set(null);
+    this.addingPhoto.set(false);
   }
 
   /** Until the server has made its own cut-out, show the one the browser made (never the original with its background). */

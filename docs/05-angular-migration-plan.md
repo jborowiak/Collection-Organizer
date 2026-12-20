@@ -56,7 +56,7 @@ ADR-05 chose Blazor for **one C# UI codebase**, so that a native Android/iOS app
 | NG2 | Angular workspace, layout and API client | Claude Code | M | ☑ |
 | NG3 | Sign-in with MSAL | Claude Code | M | ☑ |
 | NG4 | Collection, item details and people | Claude Code | L | ☑ |
-| NG5 | Add item, photo capture and duplicate check | Claude Code | L | ☐ |
+| NG5 | Add item, photo capture and duplicate check | Claude Code | L | ☑ |
 | NG6 | Landing page, PWA and service worker hand-over | Claude Code | M | ☐ |
 | NG7 | Screen tests (Playwright) | Claude Code | M | ☐ |
 | NG8 | Build and deploy the Angular app | Claude Code | S | ☐ |

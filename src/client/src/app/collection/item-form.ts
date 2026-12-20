@@ -42,8 +42,9 @@ export class ItemForm {
     ) as Record<ItemField, FieldState>;
   }
 
-  static empty(): ItemForm {
-    return new ItemForm({ name: '', description: '', countryCode: '', city: '', yearAcquired: '', tags: '', from: '' });
+  /** @param name Filled in, but not marked as changed. */
+  static empty(name = ''): ItemForm {
+    return new ItemForm({ name, description: '', countryCode: '', city: '', yearAcquired: '', tags: '', from: '' });
   }
 
   static of(item: ItemDetails): ItemForm {
@@ -112,6 +113,11 @@ export class ItemForm {
         this.fields[field].messages.update((current) => [...current, ...messages]);
       }
     }
+  }
+
+  /** A message from outside the field's own checks; it goes when the field is changed or checked again. */
+  addError(field: ItemField, message: string): void {
+    this.fields[field].messages.update((current) => [...current, message]);
   }
 
   private check(field: ItemField): string[] {
