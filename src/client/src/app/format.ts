@@ -11,10 +11,10 @@ export function formatNumber(value: number): string {
  * before the sign ("45 %").
  */
 export function formatPercent(share: number): string {
-  return formatNumber(Math.round(share * 100)) + ' %';
+  return formatNumber(Math.round(share * 100)) + ' %';
 }
 
-/** A date without the time, in the browser's short format (.NET "d"). */
+/** A date without the time, in the browser's short format with a four-digit year (.NET "d"). */
 export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'short' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }).format(new Date(iso));
 }

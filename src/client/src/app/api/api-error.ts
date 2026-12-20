@@ -14,7 +14,18 @@ export class ApiError extends Error {
   }
 }
 
-/** The message of an {@link ApiError}, or a general one for anything else. */
-export function errorMessage(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
+/**
+ * The message of an {@link ApiError}. Anything else is unexpected and is thrown again, so that it
+ * reaches the page's error handler (as Blazor pages caught only ApiException).
+ */
+export function apiMessage(e: unknown): string {
+  if (e instanceof ApiError) {
+    return e.message;
+  }
+  throw e;
+}
+
+/** The first field error of an API error, e.g. "Another person has this name."; null if none. */
+export function firstFieldError(e: unknown): string | null {
+  return e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? null) : null;
 }

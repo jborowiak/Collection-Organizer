@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { toTop } from './collection/scroll-position';
 import { AccountService } from './identity/account.service';
 import { SignInFlags } from './identity/sign-in-flags';
 import { NavLinks } from './layout/nav-links';
@@ -57,6 +58,9 @@ export class App {
 
     const subscription = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
+        // A new page starts at the top, as in the Blazor app; the collection page then restores
+        // its own place (collection/scroll-position.ts).
+        toTop();
         this.publicPage.set(isPublic(this.router.routerState.snapshot.root));
         this.pageError.failed.set(false);
         afterNextRender(() => focusHeading(), { injector: this.injector });

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Plan for replacing the Blazor web app with an Angular app |
-| **Version** | 0.2 (NG3: `msal-browser` with an own service instead of `msal-angular`; 0.1: first draft) |
+| **Version** | 0.3 (NG4: own form model instead of reactive forms; 0.2, NG3: `msal-browser` with an own service instead of `msal-angular`; 0.1: first draft) |
 | **Related** | `02-architecture.md` (§3.1, §4.1, §8.3, ADR-05), `03-mvp-plan.md` (steps 15–17, 21, 24), `04-domain-plan.md` |
 
 ---
@@ -19,7 +19,7 @@ The web app at `https://sucrology.app` is an **Angular** single-page app with th
 | **No visual changes.** Every screen, text, colour, size and layout stays as it is now; differences found during a step are fixed in that step | Requested by the owner: the migration changes the technology, not the app |
 | **Replace the whole app, side by side.** The Angular app is built in a new folder (`src/client/`) while the Blazor app keeps running in production; the deployment switches in one step (NG8) | A single-page app cannot be split between two frameworks at the same address without iframes or micro-frontends, which would cost more than the ~3,500 lines being ported |
 | **Angular 22** (stable in December 2026: 22.3.x; works with the installed Node 26): standalone components, signals, zoneless change detection, built-in control flow (`@if`, `@for`), the `@angular/build` (esbuild) builder, **Vitest** for unit tests | The defaults of a new Angular workspace; no NgModules, no zone.js |
-| **Reactive forms** for the item and people forms | Stable; signal forms are still experimental |
+| **A small own form model** for the item form (`collection/item-form.ts`), plain bindings for the people form. *Changed in NG4 (v0.3): not reactive forms* | It reproduces Blazor's `EditForm` exactly: a field is checked when it changes, all on submit, the API's field errors stay until the field changes, and the classes `valid`/`modified`/`invalid` give the same green and red outlines |
 | **Sign-in with `@azure/msal-browser`** (MIT) and a small own service and HTTP interceptor: redirect, `localStorage` cache, `domain_hint=Google`. *Changed in NG3 (v0.2): not `@azure/msal-angular`, whose package does not say which Angular versions it supports, and whose guard and interceptor would have to be bent to the app's rules (once per tab, after sign-out, sign in again when the token expires)* | Blazor's MSAL package is a wrapper around the same `msal-browser`, so sign-in works the same way (architecture §3.1) |
 | **Keep the redirect addresses** `/authentication/login-callback` and `/authentication/logout-callback` as Angular routes | No change in Entra or Google: the registered SPA redirect URIs stay valid |
 | **Keep the API contract unchanged** | The API already serves a browser app from another origin (CORS for `sucrology.app` and `https://localhost:7100`) |
@@ -55,7 +55,7 @@ ADR-05 chose Blazor for **one C# UI codebase**, so that a native Android/iOS app
 | NG1 | Record the decision in the documents | Claude Code | S | ☑ |
 | NG2 | Angular workspace, layout and API client | Claude Code | M | ☑ |
 | NG3 | Sign-in with MSAL | Claude Code | M | ☑ |
-| NG4 | Collection, item details and people | Claude Code | L | ☐ |
+| NG4 | Collection, item details and people | Claude Code | L | ☑ |
 | NG5 | Add item, photo capture and duplicate check | Claude Code | L | ☐ |
 | NG6 | Landing page, PWA and service worker hand-over | Claude Code | M | ☐ |
 | NG7 | Screen tests (Playwright) | Claude Code | M | ☐ |

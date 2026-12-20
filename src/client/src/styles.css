@@ -63,6 +63,19 @@ h1:focus {
     0 0 0 0.25rem var(--sb-primary);
 }
 
+/* Form validation, as Blazor's EditForm showed it (collection/item-form.ts adds the classes). */
+.valid.modified:not([type='checkbox']) {
+  outline: 1px solid #26b050;
+}
+
+.invalid {
+  outline: 1px solid red;
+}
+
+.validation-message {
+  color: red;
+}
+
 code {
   color: #c02d76;
 }

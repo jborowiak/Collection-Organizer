@@ -1,0 +1,78 @@
+<div class="heading">
+  <h1>Collection</h1>
+  @let total = state.total();
+  @if (total !== null) {
+    <span class="total">{{ formatNumber(total) }} {{ total === 1 ? 'item' : 'items' }}</span>
+  }
+</div>
+
+@if (stats(); as stats) {
+  @if (stats.itemCount > 0) {
+    <!-- Photo coverage, so that items without a photo can be completed over time (FR-16). -->
+    <div class="coverage">
+      <span>{{ formatPercent(stats.shareWithPhotos) }} of your collection has photos</span>
+      <div class="progress" role="progressbar" aria-label="Items with a photo"
+           [attr.aria-valuenow]="coveragePercent()" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" [style.width.%]="coveragePercent()"></div>
+      </div>
+    </div>
+  }
+}
+
+<div class="filters">
+  <input type="search" class="form-control form-control-lg" placeholder="Filter by name" aria-label="Filter by name"
+         [value]="state.name()" (input)="onNameInput($event)" autocomplete="off" />
+  <div class="filter-row">
+    <div class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" role="switch" id="without-photo"
+             [checked]="state.withoutPhotoOnly()" (change)="onWithoutPhotoChanged($event)" />
+      <label class="form-check-label" for="without-photo">Only items without photo</label>
+    </div>
+    <select class="form-select" aria-label="Country" (change)="onCountryChanged($event)">
+      <option value="" [selected]="state.country() === null">All countries</option>
+      @for (count of state.countries() ?? []; track count.code) {
+        <option [value]="count.code ?? noCountry" [selected]="(count.code ?? noCountry) === state.country()">{{ countryLabel(count) }}</option>
+      }
+    </select>
+    <select class="form-select" aria-label="Sort" (change)="onSortChanged($event)">
+      <option value="Newest" [selected]="state.sort() === 'Newest'">Newest first</option>
+      <option value="Oldest" [selected]="state.sort() === 'Oldest'">Oldest first</option>
+      <option value="Name" [selected]="state.sort() === 'Name'">Name A–Z</option>
+    </select>
+  </div>
+</div>
+
+@if (state.total() === 0) {
+  @if (isFiltered()) {
+    <p class="empty">No items match your filter.</p>
+  } @else {
+    <p class="empty">Your collection is empty.</p>
+    <a class="btn btn-primary btn-lg" routerLink="/add">Add item</a>
+  }
+}
+
+<div class="grid" #grid>
+  @for (item of state.items(); track item.id) {
+    <a class="tile" [routerLink]="['/items', item.id]" [attr.data-id]="item.id">
+      <div class="thumb">
+        @if (item.thumbnailUrl) {
+          <img [src]="item.thumbnailUrl" alt="" loading="lazy" decoding="async" />
+        } @else {
+          <app-photo-placeholder [processing]="item.photoCount > 0" />
+        }
+      </div>
+      <span class="name">{{ item.name }}</span>
+    </a>
+  }
+</div>
+
+@if (error(); as error) {
+  <app-error-message [message]="error" [retryable]="true" (retry)="retry()" />
+} @else if (loading()) {
+  <app-loading-indicator text="Loading items…" />
+}
+
+@if (error() === null && state.hasMore()) {
+  <!-- Asks for more whenever it comes near the screen. -->
+  <div class="sentinel" aria-hidden="true" [appInfiniteScroll]="loadMore"></div>
+}

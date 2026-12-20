@@ -7,7 +7,7 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { environment } from '../environments/environment';
 import { API_ADDRESS, apiAddress } from './api/api-client';
 import { routes } from './app.routes';
@@ -23,7 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideZonelessChangeDetection(),
     provideBrowserGlobalErrorListeners(),
     { provide: ErrorHandler, useClass: PageErrorHandler },
-    provideRouter(routes),
+    provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withFetch(), withInterceptors([apiTokenInterceptor])),
     { provide: API_ADDRESS, useValue: apiAddress(environment.apiBaseUrl, location.origin) },
     { provide: SignInFlags, useFactory: () => new SignInFlags(localStorage, sessionStorage) },
