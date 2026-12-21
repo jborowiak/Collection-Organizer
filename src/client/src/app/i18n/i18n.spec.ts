@@ -36,6 +36,25 @@ describe('I18n', () => {
     expect(i18n.t({ key: 'errors.gone', text: 'Fallback.' })).toBe('This no longer exists. Please reload the page.');
   });
 
+  it('has the Polish plural forms', async () => {
+    await i18n.use('pl');
+    expect(i18n.t('collection.total', { count: 1 })).toBe('1 saszetka');
+    expect(i18n.t('collection.total', { count: 3 })).toBe('3 saszetki');
+    expect(i18n.t('collection.total', { count: 5 })).toBe('5 saszetek');
+    expect(i18n.t('collection.total', { count: 22 })).toBe('22 saszetki');
+    expect(i18n.t('collection.total', { count: 12 })).toBe('12 saszetek');
+    expect(i18n.t('collection.total', { count: 10000 })).toBe('10\u00a0000 saszetek');
+  });
+
+  it('writes numbers, percentages and dates in the language', async () => {
+    expect(i18n.number(10000)).toBe('10,000');
+    expect(i18n.date('2026-12-21T12:00:00Z')).toBe('12/21/2026');
+    await i18n.use('pl');
+    expect(i18n.number(10000)).toBe('10\u00a0000');
+    expect(i18n.percent(0.45)).toBe('45 %');
+    expect(i18n.date('2026-12-21T12:00:00Z')).toBe('21.12.2026');
+  });
+
   it('switches the language, remembers it and sets <html lang>', async () => {
     await i18n.use('pl');
     expect(i18n.language()).toBe('pl');

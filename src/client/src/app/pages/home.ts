@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ApiClient } from '../api/api-client';
 import { ApiError } from '../api/api-error';
 import { CollectionStats } from '../api/models';
-import { formatNumber, formatPercent } from '../format';
+import { I18n } from '../i18n/i18n';
 import { Message } from '../i18n/message';
 import { TPipe } from '../i18n/t.pipe';
 import { ErrorMessage } from '../shared/error-message';
@@ -24,12 +24,12 @@ import { LoadingIndicator } from '../shared/loading-indicator';
       } @else {
         <section class="stats" [attr.aria-label]="'home.summary' | t">
           <div class="stat">
-            <span class="value">{{ formatNumber(stats.itemCount) }}</span>
+            <span class="value">{{ i18n.number(stats.itemCount) }}</span>
             <span class="label">{{ 'home.bags' | t: { count: stats.itemCount } }}</span>
           </div>
           <div class="stat">
-            <span class="value">{{ formatPercent(stats.shareWithPhotos) }}</span>
-            <span class="label">{{ 'home.withPhoto' | t: { number: formatNumber(stats.itemsWithPhotos) } }}</span>
+            <span class="value">{{ i18n.percent(stats.shareWithPhotos) }}</span>
+            <span class="label">{{ 'home.withPhoto' | t: { number: i18n.number(stats.itemsWithPhotos) } }}</span>
           </div>
         </section>
 
@@ -103,8 +103,7 @@ export class Home {
   protected readonly stats = signal<CollectionStats | null>(null);
   protected readonly error = signal<Message | null>(null);
   protected readonly percent = computed(() => Math.round((this.stats()?.shareWithPhotos ?? 0) * 100));
-  protected readonly formatNumber = formatNumber;
-  protected readonly formatPercent = formatPercent;
+  protected readonly i18n = inject(I18n);
 
   constructor() {
     void this.load();

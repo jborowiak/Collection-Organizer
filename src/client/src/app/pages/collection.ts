@@ -6,7 +6,6 @@ import { CountryCount, ItemSort, NO_COUNTRY } from '../api/models';
 import { CollectionBrowseState } from '../collection/collection-browse-state';
 import { forgetScroll, restoreScroll, toTop, trackScroll } from '../collection/scroll-position';
 import { CountryList } from '../countries/country-list';
-import { formatNumber, formatPercent } from '../format';
 import { I18n } from '../i18n/i18n';
 import { Message } from '../i18n/message';
 import { TPipe } from '../i18n/t.pipe';
@@ -30,12 +29,17 @@ export class Collection implements OnDestroy {
   private readonly grid = viewChild.required<ElementRef<HTMLElement>>('grid');
 
   protected readonly stats = signal(this.state.stats());
-  private readonly i18n = inject(I18n);
+  protected readonly i18n = inject(I18n);
   protected readonly error = signal<Message | null>(null);
   protected readonly loading = signal(false);
   protected readonly noCountry = NO_COUNTRY;
-  protected readonly formatNumber = formatNumber;
-  protected readonly formatPercent = formatPercent;
+
+  /** The countries of the items in the language's order (the API sends the English one); those without a country last. */
+  protected readonly countries = computed(() => {
+    const order = new Map(CountryList.all(this.i18n.language()).map((c, i) => [c.code, i]));
+    const rank = (code: string | null) => (code === null ? Infinity : (order.get(code) ?? Infinity));
+    return [...(this.state.countries() ?? [])].sort((a, b) => rank(a.code) - rank(b.code));
+  });
 
   protected readonly isFiltered = computed(
     () => this.state.name().trim() !== '' || this.state.withoutPhotoOnly() || this.state.country() !== null,
@@ -119,8 +123,8 @@ export class Collection implements OnDestroy {
   }
 
   protected countryLabel(count: CountryCount): string {
-    const name = count.code === null ? this.i18n.t('collection.countryNotSet') : (CountryList.name(count.code) ?? count.code);
-    return this.i18n.t('collection.countryOption', { name, number: formatNumber(count.count) });
+    const name = count.code === null ? this.i18n.t('collection.countryNotSet') : (CountryList.name(count.code, this.i18n.language()) ?? count.code);
+    return this.i18n.t('collection.countryOption', { name, number: this.i18n.number(count.count) });
   }
 
   private async loadStats(): Promise<void> {

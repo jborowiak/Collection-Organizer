@@ -3,6 +3,7 @@ import { ApiClient } from '../api/api-client';
 import { apiMessage } from '../api/api-error';
 import { ItemDetails, MatchedItem } from '../api/models';
 import { CountryList } from '../countries/country-list';
+import { I18n } from '../i18n/i18n';
 import { Message, say } from '../i18n/message';
 import { TPipe } from '../i18n/t.pipe';
 import { ErrorMessage } from '../shared/error-message';
@@ -210,6 +211,7 @@ export class CompareView implements OnDestroy {
   readonly candidate = input.required<MatchedItem>();
 
   private readonly api = inject(ApiClient);
+  private readonly i18n = inject(I18n);
   private readonly newFrame = viewChild<ElementRef<HTMLElement>>('newFrame');
   private readonly candidateFrame = viewChild<ElementRef<HTMLElement>>('candidateFrame');
   private zooms: Zoom[] = [];
@@ -230,7 +232,7 @@ export class CompareView implements OnDestroy {
     return [
       ['fields.description', item.description],
       ['fields.from', item.from],
-      ['fields.country', CountryList.name(item.countryCode)],
+      ['fields.country', CountryList.name(item.countryCode, this.i18n.language())],
       ['fields.city', item.city],
       ['fields.year', item.yearAcquired == null ? null : String(item.yearAcquired)],
       ['fields.tags', item.tags],

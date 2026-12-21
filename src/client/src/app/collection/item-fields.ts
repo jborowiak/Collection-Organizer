@@ -1,5 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { CountryList } from '../countries/country-list';
+import { I18n } from '../i18n/i18n';
 import { TPipe } from '../i18n/t.pipe';
 import { ItemField, ItemForm } from './item-form';
 import { PersonPicker } from './person-picker';
@@ -39,7 +40,7 @@ import { PersonPicker } from './person-picker';
         <label for="country" class="form-label">{{ 'fields.country' | t }}</label>
         <select id="country" class="form-select" [class]="f.cssClass('countryCode')" (change)="onChange('countryCode', $event)">
           <option value="" [selected]="f.value('countryCode') === ''">{{ 'fields.countryNotSet' | t }}</option>
-          @for (country of countries; track country.code) {
+          @for (country of countries(); track country.code) {
             <option [value]="country.code" [selected]="f.value('countryCode') === country.code">{{ country.name }}</option>
           }
         </select>
@@ -99,7 +100,8 @@ import { PersonPicker } from './person-picker';
 export class ItemFields {
   readonly form = input.required<ItemForm>();
 
-  protected readonly countries = CountryList.all();
+  private readonly i18n = inject(I18n);
+  protected readonly countries = computed(() => CountryList.all(this.i18n.language()));
 
   protected onChange(field: ItemField, event: Event): void {
     this.form().set(field, (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value);

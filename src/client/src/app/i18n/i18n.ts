@@ -1,6 +1,7 @@
 import { EnvironmentProviders, inject, Injectable, isDevMode, signal } from '@angular/core';
 import { provideTransloco, Translation, TranslocoLoader, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
+import { formatDate, formatNumber, formatPercent } from '../format';
 import { chooseLanguage, DEFAULT_LANGUAGE, Language, LANGUAGE_KEY, LANGUAGES } from './language';
 import { Message, Params } from './message';
 
@@ -69,11 +70,26 @@ export class I18n {
     const count = values['count'];
     if (typeof count === 'number' && this.has(`${key}.other`, language)) {
       const form = new Intl.PluralRules(language).select(count);
-      const shown = { ...values, count: new Intl.NumberFormat(language).format(count) };
+      const shown = { ...values, count: formatNumber(count, language) };
       const formKey = this.has(`${key}.${form}`, language) ? `${key}.${form}` : `${key}.other`;
       return this.transloco.translate(formKey, shown, language);
     }
     return this.transloco.translate(key, values, language);
+  }
+
+  /** A whole number with thousands separators, in the current language. */
+  number(value: number): string {
+    return formatNumber(value, this.current());
+  }
+
+  /** A share (0..1) as a whole percentage, in the current language. */
+  percent(share: number): string {
+    return formatPercent(share, this.current());
+  }
+
+  /** A date without the time, in the current language's short format. */
+  date(iso: string): string {
+    return formatDate(iso, this.current());
   }
 
   /** Whether the key has a text, or a group of plural forms, in the language. */

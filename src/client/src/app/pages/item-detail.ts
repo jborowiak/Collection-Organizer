@@ -11,7 +11,7 @@ import { CollectionBrowseState } from '../collection/collection-browse-state';
 import { ItemFields } from '../collection/item-fields';
 import { ItemForm } from '../collection/item-form';
 import { CountryList } from '../countries/country-list';
-import { formatDate } from '../format';
+import { I18n } from '../i18n/i18n';
 import { Message } from '../i18n/message';
 import { TPipe } from '../i18n/t.pipe';
 import { ConfirmDialog } from '../shared/confirm-dialog';
@@ -34,6 +34,7 @@ export class ItemDetail implements OnDestroy {
   protected readonly state = inject(CollectionBrowseState);
   private readonly previews = inject(PhotoPreviews);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18n);
 
   protected readonly item = signal<ItemDetails | null>(null);
   protected readonly notFound = signal(false);
@@ -73,11 +74,11 @@ export class ItemDetail implements OnDestroy {
     return [
       ['fields.description', item.description],
       ['fields.from', item.from],
-      ['fields.country', CountryList.name(item.countryCode)],
+      ['fields.country', CountryList.name(item.countryCode, this.i18n.language())],
       ['fields.city', item.city],
       ['fields.year', item.yearAcquired == null ? null : String(item.yearAcquired)],
       ['fields.tags', item.tags],
-      ['fields.added', formatDate(item.createdAt)],
+      ['fields.added', this.i18n.date(item.createdAt)],
     ].filter((d): d is [string, string] => d[1] != null && d[1].trim() !== '');
   });
 

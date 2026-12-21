@@ -10,7 +10,7 @@
   @if (stats.itemCount > 0) {
     <!-- Photo coverage, so that items without a photo can be completed over time (FR-16). -->
     <div class="coverage">
-      <span>{{ 'collection.coverage' | t: { percent: formatPercent(stats.shareWithPhotos) } }}</span>
+      <span>{{ 'collection.coverage' | t: { percent: i18n.percent(stats.shareWithPhotos) } }}</span>
       <div class="progress" role="progressbar" [attr.aria-label]="'common.itemsWithPhoto' | t"
            [attr.aria-valuenow]="coveragePercent()" aria-valuemin="0" aria-valuemax="100">
         <div class="progress-bar" [style.width.%]="coveragePercent()"></div>
@@ -30,7 +30,7 @@
     </div>
     <select class="form-select" [attr.aria-label]="'collection.country' | t" (change)="onCountryChanged($event)">
       <option value="" [selected]="state.country() === null">{{ 'collection.allCountries' | t }}</option>
-      @for (count of state.countries() ?? []; track count.code) {
+      @for (count of countries(); track count.code) {
         <option [value]="count.code ?? noCountry" [selected]="(count.code ?? noCountry) === state.country()">{{ countryLabel(count) }}</option>
       }
     </select>
