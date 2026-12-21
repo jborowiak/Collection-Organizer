@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Product & Technical Requirements |
-| **Version** | 0.10 (draft) |
+| **Version** | 0.11 (draft) |
 | **Status** | For review |
 | **Related** | `02-architecture.md` |
 
@@ -21,6 +21,7 @@
 | 0.8 | Removed at the owner's request, kept only as ideas (`ideas.md`): soft delete of items (FR-05), the "copies owned" counter (FR-27) and reading the text on the bag (OCR, FR-33). Deleting an item is permanent. |
 | 0.9 | Several photos can be added to a new item before saving it (FR-20, §6.1); the check uses the first. |
 | 0.10 | **Browse by country** (FR-17) moved forward into the PWA: the country is chosen from a fixed list (ISO 3166-1 codes, English names, plus Kosovo) instead of typed, and the collection page filters by country, including items with none. Existing free-text countries were dropped, not converted. |
+| 0.11 | New FR-60: the interface in **English and Polish**, chosen from the browser's languages and switchable (`06-polish-language-plan.md`). |
 
 ---
 
@@ -138,6 +139,12 @@ Not part of the MVP; the existing collection is entered via the normal "Add item
 |---|---|---|
 | FR-50 | The collection is private and requires sign-in. In the MVP only the owner's account may use the app; other accounts are refused even if they can sign in. | M |
 | FR-51 | The data model supports multiple users/collections from day one (even if only one user exists). | M |
+
+### 4.6 Languages
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-60 | The interface (app and landing page) is available in **English and Polish**. On the first visit it follows the browser's preferred languages, otherwise English; the user can switch at any time without reloading, and the choice is remembered. Numbers, dates and country names follow the chosen language. The user's own data (names, descriptions, people) is not translated. | S |
 
 ---
 

@@ -9,7 +9,8 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Fix login
 - [ ] Different forms of display: gallery, list, details
 - [ ] Add dark mode
-- [ ] Add Polish lanugage version
+- [x] Add Polish language version (`06-polish-language-plan.md`)
+- [ ] Save the chosen language on the user's profile
 - [x] Country should be selected from dropdown
 
 ## Before adding the real collection
@@ -34,7 +35,7 @@ Mark a finished idea by changing `[ ]` to `[x]`.
 - [ ] Bulk upload, import and export
 - [ ] iOS app (Capacitor)
 - [x] Landing page for sucrology.app: about, contact, etc.
-- [ ] Landing page: contact details, pricing answer in the FAQ, Polish version
+- [ ] Landing page: contact details, pricing answer in the FAQ
 - [ ] Community, e.g. make a collection public (to be decided)
 - [x] SEO: make the landing page easy to find in search engines
 - [x] Register sucrology.app in Google Search Console and send the sitemap

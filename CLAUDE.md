@@ -10,6 +10,7 @@ The documents in `docs/` are the source of truth:
 - `docs/03-mvp-plan.md` — the step-by-step implementation plan (this is the plan you are executing)
 - `docs/04-domain-plan.md` — the plan for the `sucrology.app` domain (done)
 - `docs/05-angular-migration-plan.md` — the plan for replacing the Blazor web app with Angular (steps NG1–NG10; the same rules apply, commits are named `Step NGn: <title>`)
+- `docs/06-polish-language-plan.md` — the plan for the Polish language version (steps L1–L7; the same rules apply, commits are named `Step Ln: <title>`)
 - `docs/ideas.md` — the user's list of ideas for the future; keep it a short checklist (one line per idea, `- [ ]` open, `- [x]` done)
 
 ## Communication
@@ -23,6 +24,7 @@ The documents in `docs/` are the source of truth:
 - EF Core with **Npgsql** + **pgvector** (`Pgvector.EntityFrameworkCore`) for the `vector(384)` column. No HNSW index (architecture §8.1) — brute-force cosine search via SQL.
 - **Modular monolith**: `Domain ← Application ← Infrastructure/Vision/Worker ← Api`. Don't add new cross-layer references that invert this.
 - **Web client** (`src/client/`): Angular 22, TypeScript strict mode, standalone components, signals, zoneless, built-in control flow; `npm` with a committed `package-lock.json`. It talks to the API over HTTP only. **No visual changes** compared with the Blazor app during the migration. Until step NG10 the Blazor projects (`SugarBags.UI ← SugarBags.Web`) still exist.
+- **Languages:** English and Polish (Transloco). No interface text is written directly in templates or code: every text has a key in both `public/i18n/en.json` and `public/i18n/pl.json`.
 - npm packages need the same licence check as NuGet packages (NFR-12).
 - ML/vision behind interfaces: `IImageEmbedder`, `IGeometricVerifier`. Implementations live in `SugarBags.Vision` / `SugarBags.Infrastructure`.
 - **OpenCvSharp4** for image work (not Emgu CV). Prefer OpenCvSharp over ImageSharp.

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.35 (draft) |
+| **Version** | 0.36 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -47,6 +47,7 @@
 | 0.33 | Country is chosen from a list (§6): `ITEM.Country` replaced by `ITEM.CountryCode` (ISO 3166-1 alpha-2); new project `SugarBags.Countries` with the list and English names, used by the API (validation) and the UI (dropdowns, display), prepared for translations; `GET /api/countries`, `country` filter on `GET /api/items` (§7). Existing country text was dropped in the migration. |
 | 0.34 | **Angular instead of Blazor** for the web app (new ADR-13, supersedes ADR-05; `05-angular-migration-plan.md`): goals (§1), client (§3, §4.1–4.3) and build order (§11) describe an Angular 22 single-page app in `src/client/` with the same screens and behaviour; a native app later wraps it with Capacitor instead of MAUI Blazor Hybrid. The "as built" notes in §4.1 still describe the Blazor app until the migration steps replace them. |
 | 0.35 | The Angular app is built and deployed (migration step NG8): §4.1 "as built" and "Landing page" describe it (environments, `CameraService`, the app as a separate chunk for signed-in browsers only, Angular service worker and the clean-up worker for installed Blazor apps); §8.3 describes the web deployment and how to go back to Blazor until NG10. |
+| 0.36 | **English and Polish** (requirements FR-60, new ADR-14, `06-polish-language-plan.md`): runtime translation with Transloco, language chosen from the saved choice or the browser's languages (§4.1 "Languages"); the API's error messages get stable codes that the client translates (§7). The "as built" notes are added by the plan's steps. |
 
 ---
 
@@ -300,6 +301,12 @@ flowchart TB
 - Both decision buttons record the decision at once (FR-30), so a "new" decision is kept even if the details are never saved. Saving after a check sends only `checkId`; saving without a check sends the photo and corners. The comparison shows cut-outs on both sides with linked zoom (`linkZoom`); a candidate without a photo shows its placeholder and details.
 - Creating an item from a check cannot set the photo's side yet (the API takes `side` only with an uploaded photo); the side can be set when adding further photos.
 - **Several photos:** the check uses only the first photo. Further photos are added on the details step (each cropped the same way) and uploaded one by one with `POST /api/items/{id}/photos` after the item is saved; they have no side. If one fails, the item stays saved and the page offers to try the remaining photos again, so the item is not created twice.
+
+**Languages (ADR-14, `06-polish-language-plan.md`):**
+- The interface is in English and Polish, translated at run time with **Transloco**: one build, one service worker, and switching needs no reload. Texts live in `public/i18n/en.json` and `pl.json` (keys grouped by screen, plurals in ICU MessageFormat); no interface text is written directly in templates or code.
+- The language is the saved choice (`localStorage` key `language`), else the first `pl` or `en` entry of the browser's `navigator.languages`, else English. `js/boot.js` (landing page) and the app's `LanguageService` use the same rule; changing it sets `<html lang>`.
+- Numbers, dates and country names (`Intl.DisplayNames`) follow the chosen language. The user's own data is not translated.
+- The API stays language-neutral: its error messages carry stable codes, which the client translates, falling back to the API's English text (§7).
 
 *Alternatives considered:* Blazor WebAssembly with MAUI Blazor Hybrid (ADR-05, used for the MVP; one C# codebase, but replaced by ADR-13). React/Next.js + React Native — larger ecosystem, but two UI codebases.
 
@@ -592,7 +599,7 @@ Conventions of the catalog endpoints:
 - `sort` is `newest` (default), `oldest` or `name`; `pageSize` is at most 100 (default 30). Metadata filters (FR-13) are not implemented yet.
 - Creating an item and adding a photo take a **form** (`multipart/form-data`), so that a photo can come along: the item's fields (`from` is the person's name), `photo`, `side`, `corners` (eight shares 0..1, comma-separated). `PUT` takes JSON and replaces all of the user's fields.
 - Photos are JPEG, PNG or WebP (checked by content) up to 20 MB. HEIC is not accepted.
-- Errors are `ProblemDetails`; validation errors list the fields. Another user's item or photo is answered like a missing one (404).
+- Errors are `ProblemDetails`; validation errors list the fields. Messages meant for the user are English and also carry stable codes for translation (added in `06-polish-language-plan.md`, step L4). Another user's item or photo is answered like a missing one (404).
 - In development the API describes itself at `/openapi/v1.json`, browsable at `/swagger`.
 
 Not in the MVP: `/api/export` and bulk import endpoints (FR-40..42, *Could*).
@@ -725,6 +732,7 @@ All resources are described in `infra/main.bicep`; the commands are in `infra/RE
 | ADR-11 | Database strings as **Container Apps secrets**, storage through a **managed identity**; no Key Vault | One service less to pay for and look after; only two secrets | More secrets, several apps sharing them, or rotation rules |
 | ADR-12 | **At most one API replica**, which applies migrations at startup | Simplest safe option for one user | More users (checks share the processors): then migrate in a separate deployment step |
 | ADR-13 | **Angular 22 SPA** (TypeScript) for the web app instead of Blazor WebAssembly, with the same screens; native apps later by wrapping it with **Capacitor** | Owner's choice of front-end technology; larger ecosystem and tooling for the web client; one UI codebase is kept through Capacitor; the API is unchanged | Capacitor cannot give what a native app needs, or the client grows beyond what one SPA can hold |
+| ADR-14 | **Runtime translation with Transloco** (English, Polish) instead of Angular's compile-time i18n; the API sends error codes, not translated text | One build, one deployment and one service worker; the language switches without a reload; the API stays language-neutral | Many languages, or startup time suffers from loading translations |
 
 ---
 
