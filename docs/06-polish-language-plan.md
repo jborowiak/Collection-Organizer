@@ -57,7 +57,7 @@ The web app at `https://sucrology.app` is available in **English and Polish**. I
 | L3 | Polish translation, formats and country names | Claude Code | M | ☑ |
 | L4 | API error codes | Claude Code | M | ☑ |
 | L5 | Landing page, page titles and PWA manifest | Claude Code | S | ☑ |
-| L6 | Screen tests in both languages | Claude Code | M | ☐ |
+| L6 | Screen tests in both languages | Claude Code | M | ☑ |
 | L7 | Review the Polish texts, release and acceptance test | You | S | ☐ |
 
 Do the steps in this order. After L2 the app looks exactly the same as before, except for the switcher. Polish becomes visible in L3.
@@ -131,6 +131,8 @@ Ask for a step with: *"Read `CLAUDE.md` and `docs/06-polish-language-plan.md`, t
 
 1. Add a Playwright project that runs the existing tests with `locale: 'pl-PL'`. Assertions use the translation files instead of hard-coded English text.
 2. Tests: a first visit follows the browser language. The switcher changes the language and is remembered. A Polish browser with a saved `en` choice shows English.
+
+*As done:* the Polish project is `desktop-pl` (the phone layout was checked by hand; a third full run would add about two minutes). `e2e/texts.ts` gives the tests the expected texts from `en.json` / `pl.json` and the landing texts from `index.html` / `js/landing-pl.js`; `e2e/languages.spec.ts` also checks that every `data-i18n*` key in `index.html` has a Polish text and the other way round.
 
 **Done when:** `npm run e2e` passes for both projects.
 

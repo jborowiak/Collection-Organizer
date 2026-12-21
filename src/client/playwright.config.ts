@@ -19,8 +19,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], locale: 'en-US' } },
+    { name: 'phone', use: { ...devices['Pixel 7'], locale: 'en-US' } },
+    // The same tests in Polish (docs/06-polish-language-plan.md, L6); the expected texts come from
+    // the translation files (e2e/texts.ts). The language tests choose their own browser language.
+    { name: 'desktop-pl', use: { ...devices['Desktop Chrome'], locale: 'pl-PL' }, testIgnore: /languages\.spec/ },
   ],
   webServer: {
     command: 'npm run start:dev-user',

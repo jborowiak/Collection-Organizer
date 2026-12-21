@@ -1,4 +1,5 @@
 import { APIRequestContext, expect, Page, request, TestInfo } from '@playwright/test';
+import { Text } from './texts';
 
 /** The local API in development-user mode: no token needed. */
 export const API = 'https://localhost:7200';
@@ -69,11 +70,11 @@ export async function drawBagPhoto(page: Page, seed: number): Promise<Buffer> {
 }
 
 /** Chooses the photo in the app's photo step and accepts the corners. */
-export async function choosePhoto(page: Page, photo: Buffer): Promise<void> {
+export async function choosePhoto(page: Page, text: Text, photo: Buffer): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Choose photo' }).click();
+  await page.getByRole('button', { name: text.of('capture.choose') }).click();
   await (await chooser).setFiles({ name: 'bag.jpg', mimeType: 'image/jpeg', buffer: photo });
-  const use = page.getByRole('button', { name: 'Use this photo' });
+  const use = page.getByRole('button', { name: text.of('capture.use') });
   await expect(use).toBeEnabled({ timeout: 60_000 });
   await use.click();
 }

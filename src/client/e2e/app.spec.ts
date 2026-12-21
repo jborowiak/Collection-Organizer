@@ -1,5 +1,6 @@
-import { APIRequestContext, expect, test } from '@playwright/test';
+import { APIRequestContext } from '@playwright/test';
 import { apiContext, choosePhoto, createItem, deleteItemsNamed, deletePeopleNamed, drawBagPhoto, uniqueName } from './helpers';
+import { expect, landingTexts, test } from './texts';
 
 let api: APIRequestContext;
 /** Names of the items a test made; deleted after it, whether it passed or not. */
@@ -25,125 +26,126 @@ test.afterEach(async () => {
   }
 });
 
-test('a guest sees the landing page', async ({ browser }) => {
+test('a guest sees the landing page', async ({ browser, text }) => {
   const guest = await browser.newPage();
   await guest.goto('/');
-  await expect(guest.getByRole('heading', { level: 1, name: /Know in seconds/ })).toBeVisible();
+  const heading = landingTexts(text.language)['heroTitle'];
+  await expect(guest.getByRole('heading', { level: 1, name: heading })).toBeVisible();
   await expect(guest.locator('#app')).toBeHidden();
   await guest.close();
 });
 
-test('home shows the stats', async ({ page }, info) => {
+test('home shows the stats', async ({ page, text }, info) => {
   const name = uniqueName(info, 'stats');
   made.push(name);
   await createItem(api, { name });
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Your collection' })).toBeVisible();
-  const summary = page.getByRole('region', { name: 'Collection summary' });
-  await expect(summary).toContainText(/sugar bags?/);
-  await expect(summary).toContainText('with a photo');
-  await page.getByRole('link', { name: 'Browse collection' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: text.of('home.title') })).toBeVisible();
+  const summary = page.getByRole('region', { name: text.of('home.summary') });
+  await expect(summary).toContainText(text.pattern('home.bags'));
+  await expect(summary).toContainText(text.pattern('home.withPhoto'));
+  await page.getByRole('link', { name: text.of('home.browse') }).click();
   await expect(page).toHaveURL(/\/collection$/);
 });
 
-test('browse, filter and open an item', async ({ page }, info) => {
+test('browse, filter and open an item', async ({ page, text }, info) => {
   const name = uniqueName(info, 'browse');
   made.push(name);
   await createItem(api, { name, city: 'Lisboa', countryCode: 'PT' });
 
   await page.goto('/collection');
-  await expect(page.getByRole('heading', { level: 1, name: 'Collection' })).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Filter by name' }).fill(name);
+  await expect(page.getByRole('heading', { level: 1, name: text.of('nav.collection') })).toBeVisible();
+  await page.getByRole('searchbox', { name: text.of('collection.filter') }).fill(name);
   const tile = page.locator('.tile', { hasText: name });
   await expect(tile).toHaveCount(1);
   await expect(page.locator('.tile')).toHaveCount(1);
 
   await tile.click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-  await expect(page.locator('.details')).toContainText('Portugal');
+  await expect(page.locator('.details')).toContainText(text.country('PT'));
   await expect(page.locator('.details')).toContainText('Lisboa');
-  await expect(page).toHaveTitle(`${name} · Sugar Bags`);
+  await expect(page).toHaveTitle(text.of('titles.item', { name }));
 
   // Back to the same filtered list.
-  await page.getByRole('link', { name: 'Collection' }).first().click();
-  await expect(page.getByRole('searchbox', { name: 'Filter by name' })).toHaveValue(name);
+  await page.getByRole('link', { name: text.of('nav.collection') }).first().click();
+  await expect(page.getByRole('searchbox', { name: text.of('collection.filter') })).toHaveValue(name);
 });
 
-test('edit and delete an item', async ({ page }, info) => {
+test('edit and delete an item', async ({ page, text }, info) => {
   const name = uniqueName(info, 'edit');
   made.push(name, name + ' changed');
   const id = await createItem(api, { name });
 
   await page.goto(`/items/${id}`);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByLabel('Year acquired').fill('1700');
-  await page.getByLabel('Year acquired').blur();
-  await expect(page.getByText('A year from 1800.')).toBeVisible();
-  await page.getByLabel('Year acquired').fill('2020');
-  await page.getByLabel('Name').fill(name + ' changed');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: text.of('common.edit'), exact: true }).click();
+  await page.getByLabel(text.of('fields.year')).fill('1700');
+  await page.getByLabel(text.of('fields.year')).blur();
+  await expect(page.getByText(text.of('form.yearFrom', { min: 1800 }))).toBeVisible();
+  await page.getByLabel(text.of('fields.year')).fill('2020');
+  await page.getByLabel(text.of('fields.nameOptional')).fill(name + ' changed');
+  await page.getByRole('button', { name: text.of('common.save'), exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: name + ' changed' })).toBeVisible();
   await expect(page.locator('.details')).toContainText('2020');
 
-  await page.getByRole('button', { name: 'Delete item' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: text.of('item.deleteItem') }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: text.of('common.delete') }).click();
   await expect(page).toHaveURL(/\/collection$/);
   expect((await api.get(`/api/items/${id}`)).status()).toBe(404);
 });
 
-test('add an item with a photo: check, decide "new", save', async ({ page }, info) => {
+test('add an item with a photo: check, decide "new", save', async ({ page, text }, info) => {
   const name = uniqueName(info, 'photo');
   made.push(name);
 
   await page.goto('/add');
-  await expect(page.getByRole('heading', { level: 1, name: 'Add item' })).toBeVisible();
-  await choosePhoto(page, await drawBagPhoto(page, Date.now() % 1000));
+  await expect(page.getByRole('heading', { level: 1, name: text.of('add.titleAdd') })).toBeVisible();
+  await choosePhoto(page, text, await drawBagPhoto(page, Date.now() % 1000));
 
-  await expect(page.getByAltText('Your bag, cut out')).toBeVisible();
-  await page.getByLabel('Name (optional)').fill(name);
-  await page.getByRole('button', { name: 'Check if I already have it' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Do I already have it?' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /add to collection/i })).toBeEnabled({ timeout: 60_000 });
+  await expect(page.getByAltText(text.of('add.cutOutAlt'))).toBeVisible();
+  await page.getByLabel(text.of('fields.nameOptional')).fill(name);
+  await page.getByRole('button', { name: text.of('add.check') }).click();
+  await expect(page.getByRole('heading', { level: 1, name: text.of('add.titleCheck') })).toBeVisible();
+  await expect(page.getByRole('button', { name: text.pattern('add.markNew', 'add.addToCollection') })).toBeEnabled({ timeout: 60_000 });
 
   // A candidate, if there is one, can be compared first.
   const candidates = page.locator('.candidate');
   if ((await candidates.count()) > 0) {
     await candidates.first().click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Compare' })).toBeVisible();
-    await expect(page.getByText('Your new bag')).toBeVisible();
-    await page.getByRole('button', { name: 'All results' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: text.of('add.titleCompare') })).toBeVisible();
+    await expect(page.getByText(text.of('compare.yourNew'))).toBeVisible();
+    await page.getByRole('button', { name: text.of('add.allResults') }).click();
   }
 
-  await page.getByRole('button', { name: /add to collection/i }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'New item' })).toBeVisible();
-  await expect(page.getByLabel('Name (optional)')).toHaveValue(name);
-  await page.getByRole('button', { name: 'Save to collection' }).click();
+  await page.getByRole('button', { name: text.pattern('add.markNew', 'add.addToCollection') }).click();
+  await expect(page.getByRole('heading', { level: 1, name: text.of('add.titleDetails') })).toBeVisible();
+  await expect(page.getByLabel(text.of('fields.nameOptional'))).toHaveValue(name);
+  await page.getByRole('button', { name: text.of('add.saveToCollection') }).click();
 
   await expect(page).toHaveURL(/\/items\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await expect(page.locator('.photo')).toHaveCount(1);
 });
 
-test('a check by name only', async ({ page }, info) => {
+test('a check by name only', async ({ page, text }, info) => {
   const name = uniqueName(info, 'name only');
   made.push(name);
   await createItem(api, { name });
 
   await page.goto('/add');
-  await page.getByRole('button', { name: 'Skip photo' }).click();
-  await expect(page.getByText('No photo', { exact: true })).toBeVisible();
-  await page.getByLabel('Name').fill(name);
-  await page.getByRole('button', { name: 'Check if I already have it' }).click();
+  await page.getByRole('button', { name: text.of('capture.skip') }).click();
+  await expect(page.getByText(text.of('add.noPhoto'), { exact: true })).toBeVisible();
+  await page.getByLabel(text.of('fields.name'), { exact: true }).fill(name);
+  await page.getByRole('button', { name: text.of('add.check') }).click();
 
   const candidate = page.locator('.candidate', { hasText: name });
   await expect(candidate).toBeVisible({ timeout: 60_000 });
-  await expect(candidate).toContainText('Matched by name only — no photo');
-  await page.getByRole('button', { name: "It's a duplicate — don't add" }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Already in your collection' })).toBeVisible();
+  await expect(candidate).toContainText(text.of('match.nameOnly'));
+  await page.getByRole('button', { name: text.of('add.markDuplicate') }).click();
+  await expect(page.getByRole('heading', { level: 1, name: text.of('add.titleDuplicate') })).toBeVisible();
 });
 
-test('rename a person', async ({ page }, info) => {
+test('rename a person', async ({ page, text }, info) => {
   const name = uniqueName(info, 'person');
   const person = uniqueName(info, 'From');
   made.push(name);
@@ -151,11 +153,11 @@ test('rename a person', async ({ page }, info) => {
 
   try {
     await page.goto('/people');
-    await page.getByRole('button', { name: `Edit ${person}` }).click();
-    await page.getByLabel('Name').fill(person + ' renamed');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('button', { name: text.of('people.editPerson', { name: person }) }).click();
+    await page.getByLabel(text.of('fields.name'), { exact: true }).fill(person + ' renamed');
+    await page.getByRole('button', { name: text.of('common.save'), exact: true }).click();
     await expect(page.locator('.people')).toContainText(person + ' renamed');
-    await expect(page.getByRole('button', { name: `Remove ${person} renamed` })).toBeDisabled();
+    await expect(page.getByRole('button', { name: text.of('people.removePerson', { name: person + ' renamed' }) })).toBeDisabled();
   } finally {
     await deleteItemsNamed(api, name);
     await deletePeopleNamed(api, person);
