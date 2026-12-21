@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SugarBags.Application;
 using SugarBags.Application.Catalog;
 using SugarBags.Application.DuplicateDetection;
 using SugarBags.Application.Vision;
@@ -54,7 +55,7 @@ public static class DuplicateCheckEndpoints
         var (photo, errors) = await ReadPhotoAsync(form?.Photo, null, cancellationToken);
         if (photo is null)
         {
-            return TypedResults.ValidationProblem(errors);
+            return Problems.Validation(errors);
         }
 
         try
@@ -79,10 +80,10 @@ public static class DuplicateCheckEndpoints
         [FromForm] DuplicateCheckForm? form, IDuplicateCheckService checks, CancellationToken cancellationToken)
     {
         var name = form?.Name;
-        var errors = new Dictionary<string, string[]>();
+        var errors = new Dictionary<string, UserMessage[]>();
         if (name?.Trim().Length > Item.NameMaxLength || name?.Contains('\0') == true)
         {
-            errors["name"] = [$"At most {Item.NameMaxLength} characters."];
+            errors["name"] = [UserMessage.TooLong(Item.NameMaxLength)];
         }
 
         NewPhoto? photo = null;
@@ -96,12 +97,12 @@ public static class DuplicateCheckEndpoints
         }
         else if (string.IsNullOrWhiteSpace(name))
         {
-            errors["photo"] = ["Send a photo, a name or both."];
+            errors["photo"] = [UserMessage.PhotoOrName];
         }
 
         if (errors.Count > 0)
         {
-            return TypedResults.ValidationProblem(errors);
+            return Problems.Validation(errors);
         }
 
         try
@@ -122,18 +123,14 @@ public static class DuplicateCheckEndpoints
             .FirstOrDefault(n => n.Equals(request.Decision?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (name is null)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["decision"] = [$"One of {string.Join(", ", Enum.GetNames<CheckDecision>())}."],
-            });
+            return Problems.Validation("decision", UserMessage.OneOf("decisionInvalid", Enum.GetNames<CheckDecision>()));
         }
 
         return await checks.DecideAsync(id, Enum.Parse<CheckDecision>(name), request.ItemId, cancellationToken) switch
         {
             DecisionOutcome.Saved => TypedResults.NoContent(),
             DecisionOutcome.CheckNotFound => TypedResults.NotFound(),
-            _ => TypedResults.ValidationProblem(
-                new Dictionary<string, string[]> { ["itemId"] = ["There is no such item."] }),
+            _ => Problems.Validation("itemId", UserMessage.NoSuchItem),
         };
     }
 
@@ -143,7 +140,7 @@ public static class DuplicateCheckEndpoints
         var (photo, errors) = await ReadPhotoAsync(form?.Photo, form?.Corners, cancellationToken);
         if (photo is null)
         {
-            return TypedResults.ValidationProblem(errors);
+            return Problems.Validation(errors);
         }
 
         try
@@ -156,12 +153,12 @@ public static class DuplicateCheckEndpoints
         }
     }
 
-    private static async Task<(NewPhoto? Photo, Dictionary<string, string[]> Errors)> ReadPhotoAsync(
+    private static async Task<(NewPhoto? Photo, Dictionary<string, UserMessage[]> Errors)> ReadPhotoAsync(
         IFormFile? file, string? corners, CancellationToken cancellationToken)
     {
         if (file is null)
         {
-            return (null, new Dictionary<string, string[]> { ["photo"] = ["A photo is required."] });
+            return (null, new Dictionary<string, UserMessage[]> { ["photo"] = [UserMessage.PhotoRequired] });
         }
 
         var errors = CatalogValidation.CheckPhoto(
@@ -170,5 +167,5 @@ public static class DuplicateCheckEndpoints
     }
 
     private static ValidationProblem Unusable(UnusablePhotoException exception) =>
-        TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["photo"] = [exception.Message] });
+        Problems.Validation("photo", exception.Reason);
 }

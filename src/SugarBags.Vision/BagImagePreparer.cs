@@ -1,4 +1,5 @@
 using OpenCvSharp;
+using SugarBags.Application;
 using SugarBags.Application.Vision;
 
 namespace SugarBags.Vision;
@@ -19,7 +20,7 @@ public sealed class BagImagePreparer(ICornerDetector? detector) : IBagImagePrepa
         catch (Exception exception) when (exception is ArgumentException or OpenCVException)
         {
             throw new UnusablePhotoException(
-                corners is null ? "The photo could not be read." : "The photo or its corners could not be used.",
+                corners is null ? UserMessage.PhotoUnreadable : UserMessage.PhotoOrCornersUnusable,
                 exception);
         }
     }

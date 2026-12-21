@@ -20,7 +20,7 @@ public sealed record NewPhoto(byte[] Content, PhotoFormat Format, PhotoSide? Sid
 
 /// <param name="ItemId">The new item, or null when it was not created.</param>
 /// <param name="CheckError">Why the duplicate check could not be used.</param>
-public sealed record CreateItemResult(Guid? ItemId, string? CheckError = null);
+public sealed record CreateItemResult(Guid? ItemId, UserMessage? CheckError = null);
 
 public enum ItemSort
 {

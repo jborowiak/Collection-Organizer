@@ -1,8 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { literal, Message, say } from '../i18n/message';
-import { ApiError } from './api-error';
+import { Message, Params, say } from '../i18n/message';
+import { ApiError, coded, ErrorCode } from './api-error';
 import {
   CheckDecision,
   CheckResult,
@@ -30,7 +30,12 @@ export function apiAddress(apiBaseUrl: string, origin: string): string {
 interface Problem {
   title?: string | null;
   detail?: string | null;
+  /** The code and values of `detail`, for translating it. */
+  code?: string | null;
+  values?: Params | null;
   errors?: Record<string, string[]> | null;
+  /** Per field, the code and values of each of `errors`. */
+  codes?: Record<string, ErrorCode[]> | null;
   accountId?: string | null;
 }
 
@@ -238,9 +243,9 @@ export function toApiError(response: HttpErrorResponse): ApiError {
   } else if (Object.keys(errors).length > 0) {
     message = say('errors.correctFields');
   } else if (problem?.detail?.trim()) {
-    message = literal(problem.detail);
+    message = coded(problem.detail, problem);
   } else {
     message = say('errors.status', { status: response.status });
   }
-  return new ApiError(message, response.status, errors);
+  return new ApiError(message, response.status, errors, problem?.codes ?? {});
 }

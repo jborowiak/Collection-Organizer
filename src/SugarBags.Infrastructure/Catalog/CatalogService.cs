@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using SugarBags.Application;
 using SugarBags.Application.Catalog;
 using SugarBags.Application.Identity;
 using SugarBags.Application.Indexing;
@@ -142,13 +143,13 @@ public sealed partial class CatalogService(
             check = await context.DuplicateChecks.SingleOrDefaultAsync(c => c.Id == checkId, cancellationToken);
             if (check is null)
             {
-                return new CreateItemResult(null, "There is no such check.");
+                return new CreateItemResult(null, UserMessage.NoSuchCheck);
             }
 
             // Otherwise a repeated request would add the same bag twice.
             if (check.Decision == CheckDecision.New && check.ResultItemId is not null)
             {
-                return new CreateItemResult(null, "An item was already created from this check.");
+                return new CreateItemResult(null, UserMessage.CheckAlreadyUsed);
             }
 
             if (check.QueryBlob is not null)
@@ -156,7 +157,7 @@ public sealed partial class CatalogService(
                 photo = await QueryPhotoAsync(check, cancellationToken);
                 if (photo is null)
                 {
-                    return new CreateItemResult(null, "The photo of this check is no longer stored; send it again.");
+                    return new CreateItemResult(null, UserMessage.CheckPhotoGone);
                 }
             }
         }

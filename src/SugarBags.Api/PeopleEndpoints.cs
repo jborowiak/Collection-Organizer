@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using SugarBags.Application;
 using SugarBags.Application.Catalog;
 
 namespace SugarBags.Api;
@@ -27,14 +28,14 @@ public static class PeopleEndpoints
         var errors = CatalogValidation.CheckPersonName(request.Name);
         if (errors.Count > 0)
         {
-            return TypedResults.ValidationProblem(errors);
+            return Problems.Validation(errors);
         }
 
         return await people.RenameAsync(id, request.Name!, cancellationToken) switch
         {
             PersonOutcome.Done => TypedResults.NoContent(),
             PersonOutcome.NotFound => TypedResults.NotFound(),
-            _ => Conflict("Another person already has this name."),
+            _ => Problems.Conflict(UserMessage.PersonNameTaken),
         };
     }
 
@@ -44,9 +45,6 @@ public static class PeopleEndpoints
         {
             PersonOutcome.Done => TypedResults.NoContent(),
             PersonOutcome.NotFound => TypedResults.NotFound(),
-            _ => Conflict("This person cannot be removed while items are connected to them."),
+            _ => Problems.Conflict(UserMessage.PersonInUse),
         };
-
-    private static ProblemHttpResult Conflict(string detail) =>
-        TypedResults.Problem(detail, statusCode: StatusCodes.Status409Conflict);
 }

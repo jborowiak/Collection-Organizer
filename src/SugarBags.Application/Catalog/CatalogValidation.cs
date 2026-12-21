@@ -11,17 +11,17 @@ public static class CatalogValidation
     public const int LongTextMaxLength = 4000;
     public const int EarliestYear = 1800;
 
-    public static Dictionary<string, string[]> Check(ItemInput input)
+    public static Dictionary<string, UserMessage[]> Check(ItemInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var errors = new Dictionary<string, string[]>();
+        var errors = new Dictionary<string, UserMessage[]>();
 
         // The name is optional: a bag with a photo needs none. An empty name is stored as "".
         void Length(string field, string? value, int max)
         {
             if (value?.Trim().Length > max)
             {
-                errors[field] = [$"At most {max} characters."];
+                errors[field] = [UserMessage.TooLong(max)];
             }
         }
 
@@ -40,40 +40,40 @@ public static class CatalogValidation
         {
             if (value?.Contains('\0') == true)
             {
-                errors[field] = ["Contains a character that is not allowed."];
+                errors[field] = [UserMessage.CharacterNotAllowed];
             }
         }
 
         if (input.CountryCode is not null && !CountryList.IsValid(input.CountryCode))
         {
-            errors["countryCode"] = ["Choose a country from the list."];
+            errors["countryCode"] = [UserMessage.UnknownCountry];
         }
 
         // One year of tolerance for time zones around New Year.
         var latest = DateTime.UtcNow.Year + 1;
         if (input.YearAcquired is { } year && (year < EarliestYear || year > latest))
         {
-            errors["yearAcquired"] = [$"A year from {EarliestYear} to {latest}."];
+            errors["yearAcquired"] = [UserMessage.YearOutOfRange(EarliestYear, latest)];
         }
 
         return errors;
     }
 
     /// <summary>A person's new name.</summary>
-    public static Dictionary<string, string[]> CheckPersonName(string? name)
+    public static Dictionary<string, UserMessage[]> CheckPersonName(string? name)
     {
-        var errors = new Dictionary<string, string[]>();
+        var errors = new Dictionary<string, UserMessage[]>();
         if (string.IsNullOrWhiteSpace(name))
         {
-            errors["name"] = ["A name is required."];
+            errors["name"] = [UserMessage.NameRequired];
         }
         else if (name.Trim().Length > Person.NameMaxLength)
         {
-            errors["name"] = [$"At most {Person.NameMaxLength} characters."];
+            errors["name"] = [UserMessage.TooLong(Person.NameMaxLength)];
         }
         else if (name.Contains('\0'))
         {
-            errors["name"] = ["Contains a character that is not allowed."];
+            errors["name"] = [UserMessage.CharacterNotAllowed];
         }
 
         return errors;
@@ -82,21 +82,21 @@ public static class CatalogValidation
     /// <summary>Reads the optional fields sent with a photo.</summary>
     /// <param name="side">"Front", "Back", "Other" or nothing.</param>
     /// <param name="corners">Eight comma-separated shares (0..1), or nothing.</param>
-    public static Dictionary<string, string[]> CheckPhoto(
+    public static Dictionary<string, UserMessage[]> CheckPhoto(
         byte[] content, string? side, string? corners, out NewPhoto? photo)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var errors = new Dictionary<string, string[]>();
+        var errors = new Dictionary<string, UserMessage[]>();
         photo = null;
 
         var format = content.Length <= PhotoFile.MaxBytes ? PhotoFile.Check(content) : null;
         if (content.Length > PhotoFile.MaxBytes)
         {
-            errors["photo"] = [$"The photo is larger than {PhotoFile.MaxBytes / (1024 * 1024)} MB."];
+            errors["photo"] = [UserMessage.PhotoTooLarge(PhotoFile.MaxBytes / (1024 * 1024))];
         }
         else if (format is null)
         {
-            errors["photo"] = ["The photo must be a JPEG, PNG or WebP image."];
+            errors["photo"] = [UserMessage.PhotoType];
         }
 
         PhotoSide? parsedSide = null;
@@ -107,7 +107,7 @@ public static class CatalogValidation
                 .FirstOrDefault(n => n.Equals(side.Trim(), StringComparison.OrdinalIgnoreCase));
             if (name is null)
             {
-                errors["side"] = [$"One of {string.Join(", ", Enum.GetNames<PhotoSide>())}."];
+                errors["side"] = [UserMessage.OneOf("sideInvalid", Enum.GetNames<PhotoSide>())];
             }
             else
             {
@@ -133,7 +133,7 @@ public static class CatalogValidation
             }
             else
             {
-                errors["corners"] = ["Eight numbers from 0 to 1, separated by commas: x and y of four points."];
+                errors["corners"] = [UserMessage.CornersInvalid];
             }
         }
 

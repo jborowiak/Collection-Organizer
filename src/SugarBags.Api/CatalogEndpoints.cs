@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SugarBags.Application;
 using SugarBags.Application.Catalog;
 using SugarBags.Countries;
 
@@ -76,7 +77,7 @@ public static class CatalogEndpoints
         int page = 1,
         int pageSize = ItemQuery.DefaultPageSize)
     {
-        var errors = new Dictionary<string, string[]>();
+        var errors = new Dictionary<string, UserMessage[]>();
         var order = ItemSort.Newest;
         if (!string.IsNullOrWhiteSpace(sort))
         {
@@ -89,32 +90,32 @@ public static class CatalogEndpoints
             }
             else
             {
-                errors["sort"] = ["One of newest, oldest, name."];
+                errors["sort"] = [UserMessage.OneOf("sortInvalid", ["newest", "oldest", "name"])];
             }
         }
 
         if (page < 1)
         {
-            errors["page"] = ["At least 1."];
+            errors["page"] = [UserMessage.PageInvalid];
         }
 
         if (pageSize is < 1 or > ItemQuery.MaxPageSize)
         {
-            errors["pageSize"] = [$"From 1 to {ItemQuery.MaxPageSize}."];
+            errors["pageSize"] = [UserMessage.PageSizeInvalid(ItemQuery.MaxPageSize)];
         }
 
         if (country is not null && country != ItemQuery.NoCountry && !CountryList.IsValid(country))
         {
-            errors["country"] = [$"A country code or {ItemQuery.NoCountry}."];
+            errors["country"] = [UserMessage.CountryFilterInvalid(ItemQuery.NoCountry)];
         }
 
         if (name?.Length > Domain.Item.NameMaxLength || name?.Contains('\0') == true)
         {
-            errors["name"] = [$"At most {Domain.Item.NameMaxLength} characters."];
+            errors["name"] = [UserMessage.TooLong(Domain.Item.NameMaxLength)];
         }
 
         return errors.Count > 0
-            ? TypedResults.ValidationProblem(errors)
+            ? Problems.Validation(errors)
             : TypedResults.Ok(await catalog.ListAsync(
                 new ItemQuery(name, hasPhoto, order, page, pageSize, country), cancellationToken));
     }
@@ -133,7 +134,7 @@ public static class CatalogEndpoints
         NewPhoto? photo = null;
         if (form.Photo is not null && form.CheckId is not null)
         {
-            errors["checkId"] = ["Send a photo or a check, not both."];
+            errors["checkId"] = [UserMessage.PhotoOrCheck];
         }
         else if (form.Photo is not null)
         {
@@ -147,14 +148,13 @@ public static class CatalogEndpoints
 
         if (errors.Count > 0)
         {
-            return TypedResults.ValidationProblem(errors);
+            return Problems.Validation(errors);
         }
 
         var result = await catalog.CreateAsync(input, photo, form.CheckId, cancellationToken);
         if (result.ItemId is not { } id)
         {
-            return TypedResults.ValidationProblem(
-                new Dictionary<string, string[]> { ["checkId"] = [result.CheckError!] });
+            return Problems.Validation("checkId", result.CheckError!);
         }
 
         var created = await catalog.GetAsync(id, cancellationToken);
@@ -167,7 +167,7 @@ public static class CatalogEndpoints
         var errors = CatalogValidation.Check(input);
         if (errors.Count > 0)
         {
-            return TypedResults.ValidationProblem(errors);
+            return Problems.Validation(errors);
         }
 
         return await catalog.UpdateAsync(id, input, cancellationToken)
@@ -184,15 +184,14 @@ public static class CatalogEndpoints
     {
         if (form?.Photo is null)
         {
-            return TypedResults.ValidationProblem(
-                new Dictionary<string, string[]> { ["photo"] = ["A photo is required."] });
+            return Problems.Validation("photo", UserMessage.PhotoRequired);
         }
 
         var errors = CatalogValidation.CheckPhoto(
             await Uploads.ReadAsync(form.Photo, cancellationToken), form.Side, form.Corners, out var photo);
         if (errors.Count > 0)
         {
-            return TypedResults.ValidationProblem(errors);
+            return Problems.Validation(errors);
         }
 
         if (await catalog.AddPhotoAsync(id, photo!, cancellationToken) is null)

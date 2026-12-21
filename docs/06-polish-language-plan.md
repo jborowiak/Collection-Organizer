@@ -55,7 +55,7 @@ The web app at `https://sucrology.app` is available in **English and Polish**. I
 | L1 | Record the decision in the documents | Claude Code | S | ☑ |
 | L2 | Transloco, language service and English texts | Claude Code | L | ☑ |
 | L3 | Polish translation, formats and country names | Claude Code | M | ☑ |
-| L4 | API error codes | Claude Code | M | ☐ |
+| L4 | API error codes | Claude Code | M | ☑ |
 | L5 | Landing page, page titles and PWA manifest | Claude Code | S | ☐ |
 | L6 | Screen tests in both languages | Claude Code | M | ☐ |
 | L7 | Review the Polish texts, release and acceptance test | You | S | ☐ |

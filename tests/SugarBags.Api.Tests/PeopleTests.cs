@@ -89,8 +89,9 @@ public sealed class PeopleTests(ApiFixture fixture)
         var person = (await FindAsync(user, name))!;
         var url = $"/api/people/{person.Id}";
 
-        Assert.Equal(HttpStatusCode.Conflict,
-            (await user.Client.PutAsJsonAsync(url, new { name = other.ToLowerInvariant() })).StatusCode);
+        using var taken = await user.Client.PutAsJsonAsync(url, new { name = other.ToLowerInvariant() });
+        Assert.Equal(HttpStatusCode.Conflict, taken.StatusCode);
+        await ProblemAsserts.HasCodeAsync(taken, "personNameTaken");
         Assert.Equal(HttpStatusCode.BadRequest,
             (await user.Client.PutAsJsonAsync(url, new { name = "  " })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,
@@ -115,7 +116,9 @@ public sealed class PeopleTests(ApiFixture fixture)
         var person = (await FindAsync(user, name))!;
         var url = $"/api/people/{person.Id}";
 
-        Assert.Equal(HttpStatusCode.Conflict, (await user.Client.DeleteAsync(url)).StatusCode);
+        using var inUse = await user.Client.DeleteAsync(url);
+        Assert.Equal(HttpStatusCode.Conflict, inUse.StatusCode);
+        await ProblemAsserts.HasCodeAsync(inUse, "personInUse");
         Assert.NotNull(await FindAsync(user, name));
 
         Assert.Equal(HttpStatusCode.NoContent, (await user.Client.DeleteAsync($"/api/items/{item.Id}")).StatusCode);

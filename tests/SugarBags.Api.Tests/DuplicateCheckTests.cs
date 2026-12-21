@@ -54,6 +54,7 @@ public class DuplicateCheckTests(IndexingFixture fixture)
         var body = await response.Content.ReadAsStringAsync();
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{(int)response.StatusCode}: {body}");
         Assert.Contains($"\"{field}\":", body);
+        ProblemAsserts.FieldHasCodes(body, field);
     }
 
     [Fact]

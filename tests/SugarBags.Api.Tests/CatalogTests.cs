@@ -388,6 +388,10 @@ public class CatalogTests(ApiFixture fixture)
         if (field is not null)
         {
             Assert.Contains($"\"{field}\":", body);
+            if (body.Contains("\"errors\":", StringComparison.Ordinal) && !body.Contains("\"$.", StringComparison.Ordinal))
+            {
+                ProblemAsserts.FieldHasCodes(body, field);
+            }
         }
     }
 }

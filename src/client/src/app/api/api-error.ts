@@ -1,4 +1,15 @@
-import { literal, Message } from '../i18n/message';
+import { Message, Params } from '../i18n/message';
+
+/** The API's code for one of its messages, with the values in it (architecture §7). */
+export interface ErrorCode {
+  code?: string | null;
+  values?: Params | null;
+}
+
+/** The API's English text, translated by its code when the translation files know it (`errors.<code>`). */
+export function coded(text: string, code: ErrorCode | null | undefined): Message {
+  return code?.code ? { key: `errors.${code.code}`, params: code.values ?? undefined, text } : { text };
+}
 
 /** The API could not be reached or refused the request. The message can be shown to the user. */
 export class ApiError extends Error {
@@ -6,11 +17,13 @@ export class ApiError extends Error {
    * @param detail What to tell the user.
    * @param status Null when no answer came at all.
    * @param errors Validation errors per field, named as in the API (e.g. "name"), in the API's words; empty otherwise.
+   * @param codes The codes of `errors`, in the same order.
    */
   constructor(
     readonly detail: Message,
     readonly status: number | null = null,
     readonly errors: Readonly<Record<string, string[]>> = {},
+    readonly codes: Readonly<Record<string, ErrorCode[]>> = {},
   ) {
     super(detail.text ?? detail.key);
     this.name = 'ApiError';
@@ -18,7 +31,9 @@ export class ApiError extends Error {
 
   /** The field errors, ready to show. */
   fieldErrors(): Readonly<Record<string, Message[]>> {
-    return Object.fromEntries(Object.entries(this.errors).map(([field, texts]) => [field, texts.map(literal)]));
+    return Object.fromEntries(
+      Object.entries(this.errors).map(([field, texts]) => [field, texts.map((text, i) => coded(text, this.codes[field]?.[i]))]),
+    );
   }
 }
 

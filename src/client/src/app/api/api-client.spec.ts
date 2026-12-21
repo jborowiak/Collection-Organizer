@@ -86,6 +86,22 @@ describe('ApiClient', () => {
     expect((await failWith(409, { detail: 'Another person has this name.' })).detail).toEqual({ text: 'Another person has this name.' });
   });
 
+  it("translates the problem's detail by its code", async () => {
+    const error = await failWith(409, { detail: 'Another person already has this name.', code: 'personNameTaken', values: null });
+    expect(error.detail).toEqual({ key: 'errors.personNameTaken', text: 'Another person already has this name.' });
+  });
+
+  it('translates field errors by their codes, keeping the text for unknown ones', async () => {
+    const error = await failWith(400, {
+      errors: { name: ['At most 200 characters.'], city: ['Old API text.'] },
+      codes: { name: [{ code: 'tooLong', values: { max: 200 } }] },
+    });
+    expect(error.fieldErrors()).toEqual({
+      name: [{ key: 'errors.tooLong', params: { max: 200 }, text: 'At most 200 characters.' }],
+      city: [{ text: 'Old API text.' }],
+    });
+  });
+
   it('falls back to the status code', async () => {
     expect((await failWith(500, 'oops')).detail).toEqual({ key: 'errors.status', params: { status: 500 } });
   });
