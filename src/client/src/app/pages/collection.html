@@ -1,8 +1,8 @@
 <div class="heading">
-  <h1>Collection</h1>
+  <h1>{{ 'nav.collection' | t }}</h1>
   @let total = state.total();
   @if (total !== null) {
-    <span class="total">{{ formatNumber(total) }} {{ total === 1 ? 'item' : 'items' }}</span>
+    <span class="total">{{ 'collection.total' | t: { count: total } }}</span>
   }
 </div>
 
@@ -10,8 +10,8 @@
   @if (stats.itemCount > 0) {
     <!-- Photo coverage, so that items without a photo can be completed over time (FR-16). -->
     <div class="coverage">
-      <span>{{ formatPercent(stats.shareWithPhotos) }} of your collection has photos</span>
-      <div class="progress" role="progressbar" aria-label="Items with a photo"
+      <span>{{ 'collection.coverage' | t: { percent: formatPercent(stats.shareWithPhotos) } }}</span>
+      <div class="progress" role="progressbar" [attr.aria-label]="'common.itemsWithPhoto' | t"
            [attr.aria-valuenow]="coveragePercent()" aria-valuemin="0" aria-valuemax="100">
         <div class="progress-bar" [style.width.%]="coveragePercent()"></div>
       </div>
@@ -20,34 +20,34 @@
 }
 
 <div class="filters">
-  <input type="search" class="form-control form-control-lg" placeholder="Filter by name" aria-label="Filter by name"
+  <input type="search" class="form-control form-control-lg" [placeholder]="'collection.filter' | t" [attr.aria-label]="'collection.filter' | t"
          [value]="state.name()" (input)="onNameInput($event)" autocomplete="off" />
   <div class="filter-row">
     <div class="form-check form-switch">
       <input class="form-check-input" type="checkbox" role="switch" id="without-photo"
              [checked]="state.withoutPhotoOnly()" (change)="onWithoutPhotoChanged($event)" />
-      <label class="form-check-label" for="without-photo">Only items without photo</label>
+      <label class="form-check-label" for="without-photo">{{ 'collection.withoutPhoto' | t }}</label>
     </div>
-    <select class="form-select" aria-label="Country" (change)="onCountryChanged($event)">
-      <option value="" [selected]="state.country() === null">All countries</option>
+    <select class="form-select" [attr.aria-label]="'collection.country' | t" (change)="onCountryChanged($event)">
+      <option value="" [selected]="state.country() === null">{{ 'collection.allCountries' | t }}</option>
       @for (count of state.countries() ?? []; track count.code) {
         <option [value]="count.code ?? noCountry" [selected]="(count.code ?? noCountry) === state.country()">{{ countryLabel(count) }}</option>
       }
     </select>
-    <select class="form-select" aria-label="Sort" (change)="onSortChanged($event)">
-      <option value="Newest" [selected]="state.sort() === 'Newest'">Newest first</option>
-      <option value="Oldest" [selected]="state.sort() === 'Oldest'">Oldest first</option>
-      <option value="Name" [selected]="state.sort() === 'Name'">Name A–Z</option>
+    <select class="form-select" [attr.aria-label]="'collection.sort' | t" (change)="onSortChanged($event)">
+      <option value="Newest" [selected]="state.sort() === 'Newest'">{{ 'collection.newest' | t }}</option>
+      <option value="Oldest" [selected]="state.sort() === 'Oldest'">{{ 'collection.oldest' | t }}</option>
+      <option value="Name" [selected]="state.sort() === 'Name'">{{ 'collection.byName' | t }}</option>
     </select>
   </div>
 </div>
 
 @if (state.total() === 0) {
   @if (isFiltered()) {
-    <p class="empty">No items match your filter.</p>
+    <p class="empty">{{ 'collection.noMatch' | t }}</p>
   } @else {
-    <p class="empty">Your collection is empty.</p>
-    <a class="btn btn-primary btn-lg" routerLink="/add">Add item</a>
+    <p class="empty">{{ 'collection.empty' | t }}</p>
+    <a class="btn btn-primary btn-lg" routerLink="/add">{{ 'nav.add' | t }}</a>
   }
 }
 
@@ -69,7 +69,7 @@
 @if (error(); as error) {
   <app-error-message [message]="error" [retryable]="true" (retry)="retry()" />
 } @else if (loading()) {
-  <app-loading-indicator text="Loading items…" />
+  <app-loading-indicator text="collection.loading" />
 }
 
 @if (error() === null && state.hasMore()) {

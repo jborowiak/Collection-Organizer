@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toTop } from './collection/scroll-position';
+import { LanguageSwitcher } from './i18n/language-switcher';
+import { TPipe } from './i18n/t.pipe';
 import { AccountService } from './identity/account.service';
 import { SignInFlags } from './identity/sign-in-flags';
 import { NavLinks } from './layout/nav-links';
@@ -24,7 +26,7 @@ import { SignInPrompt } from './shared/sign-in-prompt';
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, NavLinks, ErrorMessage, LoadingIndicator, SignInPrompt],
+  imports: [RouterOutlet, RouterLink, NavLinks, ErrorMessage, LanguageSwitcher, LoadingIndicator, SignInPrompt, TPipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

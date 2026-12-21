@@ -1,23 +1,24 @@
 import { Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { TPipe } from '../i18n/t.pipe';
 
 /** The main destinations; the shell shows them in the app bar or at the bottom, depending on the screen width. */
 @Component({
   selector: 'app-nav-links',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, TPipe],
   template: `
-    <nav class="nav-links" [class]="cssClass()" aria-label="Main">
+    <nav class="nav-links" [class]="cssClass()" [attr.aria-label]="'nav.main' | t">
       <a routerLink="/collection" routerLinkActive="active" class="nav-item">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
-        <span>Collection</span>
+        <span>{{ 'nav.collection' | t }}</span>
       </a>
       <a routerLink="/add" routerLinkActive="active" class="nav-item">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" /></svg>
-        <span>Add item</span>
+        <span>{{ 'nav.add' | t }}</span>
       </a>
       <a routerLink="/people" routerLinkActive="active" class="nav-item">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 10c4.4 0 8 2.2 8 5v1H4v-1c0-2.8 3.6-5 8-5z" /></svg>
-        <span>People</span>
+        <span>{{ 'nav.people' | t }}</span>
       </a>
     </nav>
   `,

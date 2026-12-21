@@ -24,7 +24,7 @@ The documents in `docs/` are the source of truth:
 - EF Core with **Npgsql** + **pgvector** (`Pgvector.EntityFrameworkCore`) for the `vector(384)` column. No HNSW index (architecture §8.1) — brute-force cosine search via SQL.
 - **Modular monolith**: `Domain ← Application ← Infrastructure/Vision/Worker ← Api`. Don't add new cross-layer references that invert this.
 - **Web client** (`src/client/`): Angular 22, TypeScript strict mode, standalone components, signals, zoneless, built-in control flow; `npm` with a committed `package-lock.json`. It talks to the API over HTTP only. **No visual changes** compared with the Blazor app during the migration. Until step NG10 the Blazor projects (`SugarBags.UI ← SugarBags.Web`) still exist.
-- **Languages:** English and Polish (Transloco). No interface text is written directly in templates or code: every text has a key in both `public/i18n/en.json` and `public/i18n/pl.json`.
+- **Languages:** English and Polish (Transloco). No interface text is written directly in templates or code: every text has a key in both `src/client/src/app/i18n/en.json` and `pl.json` (templates: the `t` pipe).
 - npm packages need the same licence check as NuGet packages (NFR-12).
 - ML/vision behind interfaces: `IImageEmbedder`, `IGeometricVerifier`. Implementations live in `SugarBags.Vision` / `SugarBags.Infrastructure`.
 - **OpenCvSharp4** for image work (not Emgu CV). Prefer OpenCvSharp over ImageSharp.

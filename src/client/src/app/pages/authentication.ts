@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TPipe } from '../i18n/t.pipe';
 import { AccountService } from '../identity/account.service';
 import { MsalAccountService } from '../identity/msal-account.service';
 
@@ -10,14 +11,14 @@ import { MsalAccountService } from '../identity/msal-account.service';
  */
 @Component({
   selector: 'app-authentication',
-  imports: [RouterLink],
+  imports: [RouterLink, TPipe],
   template: `
     @if (error) {
-      <h1>Sign-in did not work</h1>
+      <h1>{{ 'signIn.failed' | t }}</h1>
       <p>{{ error }}</p>
-      <a class="btn btn-primary btn-lg" routerLink="/">Try again</a>
+      <a class="btn btn-primary btn-lg" routerLink="/">{{ 'common.tryAgain' | t }}</a>
     } @else {
-      <p role="status">Signing in…</p>
+      <p role="status">{{ 'app.signingIn' | t }}</p>
     }
   `,
   styles: `

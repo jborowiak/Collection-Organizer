@@ -7,6 +7,9 @@ import { CollectionBrowseState } from '../collection/collection-browse-state';
 import { forgetScroll, restoreScroll, toTop, trackScroll } from '../collection/scroll-position';
 import { CountryList } from '../countries/country-list';
 import { formatNumber, formatPercent } from '../format';
+import { I18n } from '../i18n/i18n';
+import { Message } from '../i18n/message';
+import { TPipe } from '../i18n/t.pipe';
 import { ErrorMessage } from '../shared/error-message';
 import { InfiniteScroll } from '../shared/infinite-scroll';
 import { LoadingIndicator } from '../shared/loading-indicator';
@@ -17,7 +20,7 @@ const FILTER_DELAY_MS = 300;
 
 @Component({
   selector: 'app-collection',
-  imports: [RouterLink, ErrorMessage, InfiniteScroll, LoadingIndicator, PhotoPlaceholder],
+  imports: [RouterLink, ErrorMessage, InfiniteScroll, LoadingIndicator, PhotoPlaceholder, TPipe],
   templateUrl: './collection.html',
   styleUrl: './collection.css',
 })
@@ -27,7 +30,8 @@ export class Collection implements OnDestroy {
   private readonly grid = viewChild.required<ElementRef<HTMLElement>>('grid');
 
   protected readonly stats = signal(this.state.stats());
-  protected readonly error = signal<string | null>(null);
+  private readonly i18n = inject(I18n);
+  protected readonly error = signal<Message | null>(null);
   protected readonly loading = signal(false);
   protected readonly noCountry = NO_COUNTRY;
   protected readonly formatNumber = formatNumber;
@@ -115,8 +119,8 @@ export class Collection implements OnDestroy {
   }
 
   protected countryLabel(count: CountryCount): string {
-    const name = count.code === null ? 'Not set' : (CountryList.name(count.code) ?? count.code);
-    return `${name} (${formatNumber(count.count)})`;
+    const name = count.code === null ? this.i18n.t('collection.countryNotSet') : (CountryList.name(count.code) ?? count.code);
+    return this.i18n.t('collection.countryOption', { name, number: formatNumber(count.count) });
   }
 
   private async loadStats(): Promise<void> {
@@ -169,7 +173,7 @@ export class Collection implements OnDestroy {
         throw e;
       }
       if (generation === this.generation) {
-        this.error.set(e.message);
+        this.error.set(e.detail);
       }
       return false;
     } finally {

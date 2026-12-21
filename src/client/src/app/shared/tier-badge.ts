@@ -1,10 +1,12 @@
 import { Component, computed, input } from '@angular/core';
 import { ConfidenceTier } from '../api/models';
+import { TPipe } from '../i18n/t.pipe';
 
 /** The confidence level of a candidate (FR-23). */
 @Component({
   selector: 'app-tier-badge',
-  template: `<span class="tier" [class]="tier().toLowerCase()"><span class="dot" aria-hidden="true"></span>{{ text() }}</span>`,
+  imports: [TPipe],
+  template: `<span class="tier" [class]="tier().toLowerCase()"><span class="dot" aria-hidden="true"></span>{{ text() | t }}</span>`,
   styles: `
     :host {
       display: contents;
@@ -62,11 +64,11 @@ export class TierBadge {
   protected readonly text = computed(() => {
     switch (this.tier()) {
       case 'High':
-        return 'Very likely the same';
+        return 'match.high';
       case 'Medium':
-        return 'Similar';
+        return 'match.medium';
       default:
-        return 'Weak match';
+        return 'match.low';
     }
   });
 }

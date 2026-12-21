@@ -1,6 +1,7 @@
 import { signal, WritableSignal } from '@angular/core';
 import { ApiError } from '../api/api-error';
 import { ItemDetails, ItemInput } from '../api/models';
+import { Message, say } from '../i18n/message';
 
 const SHORT = 200;
 const LONG = 4000;
@@ -24,7 +25,7 @@ interface FieldState {
   /** The text as entered (the year as typed, too). */
   value: WritableSignal<string>;
   modified: WritableSignal<boolean>;
-  messages: WritableSignal<string[]>;
+  messages: WritableSignal<Message[]>;
 }
 
 /**
@@ -38,7 +39,7 @@ export class ItemForm {
 
   private constructor(values: Record<ItemField, string>) {
     this.fields = Object.fromEntries(
-      FIELDS.map((f) => [f, { value: signal(values[f]), modified: signal(false), messages: signal<string[]>([]) }]),
+      FIELDS.map((f) => [f, { value: signal(values[f]), modified: signal(false), messages: signal<Message[]>([]) }]),
     ) as Record<ItemField, FieldState>;
   }
 
@@ -63,7 +64,7 @@ export class ItemForm {
     return this.fields[field].value();
   }
 
-  messages(field: ItemField): string[] {
+  messages(field: ItemField): Message[] {
     return this.fields[field].messages();
   }
 
@@ -107,7 +108,7 @@ export class ItemForm {
 
   /** Shows the API's field errors next to the fields they belong to. */
   showServerErrors(error: ApiError): void {
-    for (const [key, messages] of Object.entries(error.errors)) {
+    for (const [key, messages] of Object.entries(error.fieldErrors())) {
       const field = FIELDS.find((f) => f.toLowerCase() === key.toLowerCase());
       if (field) {
         this.fields[field].messages.update((current) => [...current, ...messages]);
@@ -116,11 +117,11 @@ export class ItemForm {
   }
 
   /** A message from outside the field's own checks; it goes when the field is changed or checked again. */
-  addError(field: ItemField, message: string): void {
+  addError(field: ItemField, message: Message): void {
     this.fields[field].messages.update((current) => [...current, message]);
   }
 
-  private check(field: ItemField): string[] {
+  private check(field: ItemField): Message[] {
     const value = this.value(field);
     if (field === 'yearAcquired') {
       const text = value.trim();
@@ -128,14 +129,14 @@ export class ItemForm {
         return [];
       }
       if (!/^[+-]?\d+$/.test(text)) {
-        return ['Please enter a year, e.g. 2024.'];
+        return [say('form.year')];
       }
       const year = Number(text);
       // The API checks the upper end against the current year.
-      return year < YEAR_MIN || year > YEAR_MAX ? [`A year from ${YEAR_MIN}.`] : [];
+      return year < YEAR_MIN || year > YEAR_MAX ? [say('form.yearFrom', { min: YEAR_MIN })] : [];
     }
     const max = MAX_LENGTH[field];
-    return max !== undefined && value.length > max ? [`At most ${max} characters.`] : [];
+    return max !== undefined && value.length > max ? [say('form.maxLength', { max })] : [];
   }
 }
 

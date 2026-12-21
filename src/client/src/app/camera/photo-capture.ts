@@ -1,6 +1,8 @@
 import { Component, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { ApiClient } from '../api/api-client';
 import { ApiError, firstFieldError } from '../api/api-error';
+import { Message, say } from '../i18n/message';
+import { TPipe } from '../i18n/t.pipe';
 import { ErrorMessage } from '../shared/error-message';
 import { LoadingIndicator } from '../shared/loading-indicator';
 import { CameraService, CapturedBag, CapturedPhoto } from './camera.service';
@@ -17,13 +19,13 @@ type Stage = 'choose' | 'detecting' | 'adjust';
 /** Take or pick a photo, then set the bag's corners (FR-20, FR-21). Hands over a {@link CapturedBag}. */
 @Component({
   selector: 'app-photo-capture',
-  imports: [CornerEditor, ErrorMessage, LoadingIndicator],
+  imports: [CornerEditor, ErrorMessage, LoadingIndicator, TPipe],
   template: `
     @switch (stage()) {
       @case ('choose') {
         <p class="hint">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7.2 6H4v14h16V6h-3.2L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" /></svg>
-          {{ hint() }}
+          {{ hint() | t }}
         </p>
         @if (error(); as error) {
           <app-error-message [message]="error" />
@@ -31,36 +33,36 @@ type Stage = 'choose' | 'detecting' | 'adjust';
 
         <!-- Stay enabled while the picker is open: a browser that does not report "cancel" would otherwise leave them dead. -->
         <div class="buttons">
-          <button type="button" class="btn btn-primary btn-lg" (click)="getPhoto(true)">Take photo</button>
-          <button type="button" class="btn btn-outline-primary btn-lg" (click)="getPhoto(false)">Choose photo</button>
+          <button type="button" class="btn btn-primary btn-lg" (click)="getPhoto(true)">{{ 'capture.take' | t }}</button>
+          <button type="button" class="btn btn-outline-primary btn-lg" (click)="getPhoto(false)">{{ 'capture.choose' | t }}</button>
           @if (skippable()) {
-            <button type="button" class="btn btn-link" (click)="skip.emit()">Skip photo</button>
+            <button type="button" class="btn btn-link" (click)="skip.emit()">{{ 'capture.skip' | t }}</button>
           }
         </div>
       }
       @case ('detecting') {
-        <app-loading-indicator text="Finding the bag in the photo…" />
+        <app-loading-indicator text="capture.finding" />
       }
       @case ('adjust') {
         <p class="instructions">
           @if (found()) {
-            <span>Check the corners. Drag them onto the bag's corners if needed.</span>
+            <span>{{ 'capture.checkCorners' | t }}</span>
           } @else {
-            <span class="warn">The bag was not found automatically. Drag the corners onto the bag's corners.</span>
+            <span class="warn">{{ 'capture.notFound' | t }}</span>
           }
         </p>
         <app-corner-editor [photoUrl]="photoUrl()!" [corners]="corners" (cornersChange)="onCornersChanged($event)" />
 
         <div class="cut-out">
-          <span>The bag, cut out:</span>
+          <span>{{ 'capture.cutOut' | t }}</span>
           @if (cutOut(); as cutOut) {
-            <img [src]="cutOut.url" alt="The bag, cut out and straightened" />
+            <img [src]="cutOut.url" [alt]="'capture.cutOutAlt' | t" />
           }
         </div>
 
         <div class="buttons sticky-actions">
-          <button type="button" class="btn btn-outline-secondary btn-lg" (click)="retake()">Retake</button>
-          <button type="button" class="btn btn-primary btn-lg" (click)="use()" [disabled]="cutOut() === null">Use this photo</button>
+          <button type="button" class="btn btn-outline-secondary btn-lg" (click)="retake()">{{ 'capture.retake' | t }}</button>
+          <button type="button" class="btn btn-primary btn-lg" (click)="use()" [disabled]="cutOut() === null">{{ 'capture.use' | t }}</button>
         </div>
       }
     }
@@ -147,8 +149,8 @@ type Stage = 'choose' | 'detecting' | 'adjust';
   `,
 })
 export class PhotoCapture implements OnDestroy {
-  /** What to photograph, shown above the buttons. */
-  readonly hint = input('Photograph the front side of the bag.');
+  /** What to photograph, shown above the buttons: a key of the translation files. */
+  readonly hint = input('capture.hint');
   /** Shows a "Skip photo" button, which emits `skip`. */
   readonly skippable = input(false);
   /** Receives the photo and its corners; it then owns the photo's URLs. */
@@ -159,7 +161,7 @@ export class PhotoCapture implements OnDestroy {
   private readonly api = inject(ApiClient);
 
   protected readonly stage = signal<Stage>('choose');
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
   protected readonly photoUrl = signal<string | null>(null);
   protected readonly cutOut = signal<CutOut | null>(null);
   protected readonly found = signal(false);
@@ -177,11 +179,11 @@ export class PhotoCapture implements OnDestroy {
       return;
     }
     if (!TYPES.includes(photo.contentType)) {
-      this.error.set('Please use a JPEG, PNG or WebP photo.');
+      this.error.set(say('capture.wrongType'));
       return;
     }
     if (photo.content.size > MAX_BYTES) {
-      this.error.set('The photo is larger than 20 MB.');
+      this.error.set(say('capture.tooLarge'));
       return;
     }
 
@@ -195,7 +197,7 @@ export class PhotoCapture implements OnDestroy {
       // A small copy is enough to find the corners, and much quicker to send.
       small = await downscale(url, 1024);
     } catch {
-      this.fail('This photo cannot be shown. Please try another one.');
+      this.fail(say('capture.cannotShow'));
       return;
     }
 
@@ -261,7 +263,7 @@ export class PhotoCapture implements OnDestroy {
     }
   }
 
-  private fail(message: string): void {
+  private fail(message: Message): void {
     this.discard();
     this.error.set(message);
     this.stage.set('choose');

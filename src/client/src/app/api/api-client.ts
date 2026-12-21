@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { literal, Message, say } from '../i18n/message';
 import { ApiError } from './api-error';
 import {
   CheckDecision,
@@ -174,7 +175,7 @@ export class ApiClient {
   private async read<T>(method: string, path: string, body?: unknown): Promise<T> {
     const answer = await this.request<T>(method, path, body);
     if (answer == null) {
-      throw new ApiError('The server sent an empty answer.');
+      throw new ApiError(say('errors.empty'));
     }
     return answer;
   }
@@ -218,7 +219,7 @@ export function toApiError(response: HttpErrorResponse): ApiError {
   if (response.status === 0) {
     // In a browser this is all one learns about a server that is down, a missing network or a
     // refused cross-origin request.
-    return new ApiError('The server cannot be reached. Check your connection and try again.');
+    return new ApiError(say('errors.unreachable'));
   }
 
   const problem: Problem | null =
@@ -226,20 +227,20 @@ export function toApiError(response: HttpErrorResponse): ApiError {
       ? (response.error as Problem)
       : null;
   const errors = problem?.errors ?? {};
-  let message: string;
+  let message: Message;
   if (response.status === 401) {
-    message = 'Your sign-in was not accepted. Sign out and sign in again.';
+    message = say('errors.signInRejected');
   } else if (response.status === 403 && problem?.accountId?.trim()) {
     // The id lets the owner add the account to the API's list.
-    message = `This account is not allowed to use this app. Account ID: ${problem.accountId}`;
+    message = say('errors.accountNotAllowed', { id: problem.accountId });
   } else if (response.status === 404) {
-    message = 'This no longer exists. Please reload the page.';
+    message = say('errors.gone');
   } else if (Object.keys(errors).length > 0) {
-    message = 'Please correct the marked fields.';
+    message = say('errors.correctFields');
   } else if (problem?.detail?.trim()) {
-    message = problem.detail;
+    message = literal(problem.detail);
   } else {
-    message = `The server answered with an error (${response.status}). Please try again.`;
+    message = say('errors.status', { status: response.status });
   }
   return new ApiError(message, response.status, errors);
 }

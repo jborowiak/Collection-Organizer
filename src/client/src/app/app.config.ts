@@ -13,6 +13,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { environment } from '../environments/environment';
 import { API_ADDRESS, apiAddress } from './api/api-client';
 import { routes } from './app.routes';
+import { I18n, provideI18n } from './i18n/i18n';
 import { AccountService } from './identity/account.service';
 import { apiTokenInterceptor } from './identity/api-token.interceptor';
 import { DevelopmentAccountService } from './identity/development-account.service';
@@ -34,6 +35,9 @@ export const appConfig: ApplicationConfig = {
       provide: AccountService,
       useClass: environment.useDevelopmentUser ? DevelopmentAccountService : MsalAccountService,
     },
+    provideI18n(),
+    // The texts of the language to start with, before the first page is drawn.
+    provideAppInitializer(() => inject(I18n).start()),
     // Before the router starts, so that a sign-in returning from Entra is completed first.
     provideAppInitializer(() => {
       const account = inject(AccountService);

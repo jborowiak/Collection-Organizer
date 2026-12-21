@@ -1,10 +1,13 @@
-import { Component, ElementRef, input, OnDestroy, output, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, input, OnDestroy, output, viewChild } from '@angular/core';
+import { I18n } from '../i18n/i18n';
+import { TPipe } from '../i18n/t.pipe';
 import { ordered, Point, toPoints, toShares } from './photo-tools';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ZOOM = 2.5;
 const LOUPE_SIZE = 120;
-const LABELS = ['Top left corner', 'Top right corner', 'Bottom right corner', 'Bottom left corner'];
+/** Keys of the translation files, in the order of the corners. */
+const LABELS = ['corners.topLeft', 'corners.topRight', 'corners.bottomRight', 'corners.bottomLeft'];
 
 /**
  * The photo with four draggable corners, like a document scanner (FR-21). Positions are shares of
@@ -13,10 +16,11 @@ const LABELS = ['Top left corner', 'Top right corner', 'Bottom right corner', 'B
  */
 @Component({
   selector: 'app-corner-editor',
+  imports: [TPipe],
   template: `
     <div class="stage-wrap">
       <div class="stage" #stage>
-        <img [src]="photoUrl()" alt="Your photo; drag the corners onto the bag's corners" draggable="false" (load)="attach()" />
+        <img [src]="photoUrl()" [alt]="'corners.photoAlt' | t" draggable="false" (load)="attach()" />
       </div>
     </div>
   `,
@@ -139,6 +143,7 @@ export class CornerEditor implements OnDestroy {
   /** After each drag, with the corners in order again. */
   readonly cornersChange = output<number[]>();
 
+  private readonly i18n = inject(I18n);
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private dispose: (() => void) | null = null;
 
@@ -172,7 +177,7 @@ export class CornerEditor implements OnDestroy {
       const handle = document.createElement('div');
       handle.className = 'corner-handle';
       handle.setAttribute('role', 'slider');
-      handle.setAttribute('aria-label', label);
+      handle.setAttribute('aria-label', this.i18n.t(label));
       stage.append(handle);
       return handle;
     });

@@ -63,31 +63,31 @@ describe('ApiClient', () => {
   it('explains a server that cannot be reached', async () => {
     const answer = api.getStats();
     http.expectOne('https://api.test/api/stats').error(new ProgressEvent('error'));
-    await expect(answer).rejects.toThrow('The server cannot be reached. Check your connection and try again.');
+    await expect(answer).rejects.toMatchObject({ detail: { key: 'errors.unreachable' } });
   });
 
   it('explains a refused sign-in', async () => {
-    expect((await failWith(401, null)).message).toBe('Your sign-in was not accepted. Sign out and sign in again.');
+    expect((await failWith(401, null)).detail).toEqual({ key: 'errors.signInRejected' });
   });
 
   it('shows the account ID of an account that is not allowed', async () => {
     const error = await failWith(403, { accountId: 'abc-123' });
-    expect(error.message).toBe('This account is not allowed to use this app. Account ID: abc-123');
+    expect(error.detail).toEqual({ key: 'errors.accountNotAllowed', params: { id: 'abc-123' } });
   });
 
   it('asks to correct the marked fields and keeps the field errors', async () => {
     const error = await failWith(400, { title: 'Invalid', errors: { name: ['Too long.'] } });
-    expect(error.message).toBe('Please correct the marked fields.');
+    expect(error.detail).toEqual({ key: 'errors.correctFields' });
     expect(error.errors['name']).toEqual(['Too long.']);
     expect(error.status).toBe(400);
   });
 
   it("shows the problem's detail", async () => {
-    expect((await failWith(409, { detail: 'Another person has this name.' })).message).toBe('Another person has this name.');
+    expect((await failWith(409, { detail: 'Another person has this name.' })).detail).toEqual({ text: 'Another person has this name.' });
   });
 
   it('falls back to the status code', async () => {
-    expect((await failWith(500, 'oops')).message).toBe('The server answered with an error (500). Please try again.');
+    expect((await failWith(500, 'oops')).detail).toEqual({ key: 'errors.status', params: { status: 500 } });
   });
 
   it('sends the item fields, the check and the photo with corners as form fields', async () => {

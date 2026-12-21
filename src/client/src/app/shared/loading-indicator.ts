@@ -1,11 +1,13 @@
 import { Component, input } from '@angular/core';
+import { TPipe } from '../i18n/t.pipe';
 
 @Component({
   selector: 'app-loading-indicator',
+  imports: [TPipe],
   template: `
     <div class="loading" role="status">
       <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-      <span>{{ text() }}</span>
+      <span>{{ text() | t }}</span>
     </div>
   `,
   styles: `
@@ -23,5 +25,6 @@ import { Component, input } from '@angular/core';
   `,
 })
 export class LoadingIndicator {
-  readonly text = input('Loading…');
+  /** A key of the translation files. */
+  readonly text = input('common.loading');
 }

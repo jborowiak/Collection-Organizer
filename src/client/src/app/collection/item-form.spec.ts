@@ -1,5 +1,6 @@
 import { ApiError } from '../api/api-error';
 import { ItemDetails } from '../api/models';
+import { say } from '../i18n/message';
 import { ItemForm } from './item-form';
 
 const item: ItemDetails = {
@@ -26,7 +27,7 @@ describe('ItemForm', () => {
   it('checks a field when it changes and marks it modified', () => {
     const form = ItemForm.of(item);
     form.set('city', 'x'.repeat(201));
-    expect(form.messages('city')).toEqual(['At most 200 characters.']);
+    expect(form.messages('city')).toEqual([{ key: 'form.maxLength', params: { max: 200 } }]);
     expect(form.cssClass('city')).toBe('modified invalid');
 
     form.set('city', 'Graz');
@@ -36,9 +37,9 @@ describe('ItemForm', () => {
   it('checks the year like the Blazor form', () => {
     const form = ItemForm.empty();
     form.set('yearAcquired', '1799');
-    expect(form.messages('yearAcquired')).toEqual(['A year from 1800.']);
+    expect(form.messages('yearAcquired')).toEqual([{ key: 'form.yearFrom', params: { min: 1800 } }]);
     form.set('yearAcquired', '20.5');
-    expect(form.messages('yearAcquired')).toEqual(['Please enter a year, e.g. 2024.']);
+    expect(form.messages('yearAcquired')).toEqual([{ key: 'form.year' }]);
     form.set('yearAcquired', '');
     expect(form.messages('yearAcquired')).toEqual([]);
   });
@@ -68,8 +69,8 @@ describe('ItemForm', () => {
 
   it("shows the API's field errors until the field changes", () => {
     const form = ItemForm.of(item);
-    form.showServerErrors(new ApiError('Please correct the marked fields.', 400, { YearAcquired: ['Not in the future.'] }));
-    expect(form.messages('yearAcquired')).toEqual(['Not in the future.']);
+    form.showServerErrors(new ApiError(say('errors.correctFields'), 400, { YearAcquired: ['Not in the future.'] }));
+    expect(form.messages('yearAcquired')).toEqual([{ text: 'Not in the future.' }]);
     expect(form.cssClass('yearAcquired')).toBe('invalid');
 
     form.set('yearAcquired', '2021');

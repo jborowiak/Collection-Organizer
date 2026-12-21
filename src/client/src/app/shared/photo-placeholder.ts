@@ -1,10 +1,12 @@
 import { Component, computed, input } from '@angular/core';
+import { TPipe } from '../i18n/t.pipe';
 
 /** Stands in for a missing photo in lists and detail views (FR-07). */
 @Component({
   selector: 'app-photo-placeholder',
+  imports: [TPipe],
   template: `
-    <div class="placeholder-photo" [class.processing]="processing()" role="img" [attr.aria-label]="text()">
+    <div class="placeholder-photo" [class.processing]="processing()" role="img" [attr.aria-label]="text() | t">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         @if (processing()) {
           <path d="M12 4a8 8 0 1 0 8 8h-2a6 6 0 1 1-6-6V4z" />
@@ -12,7 +14,7 @@ import { Component, computed, input } from '@angular/core';
           <path d="M4 5h16v14H4zM6 7v8l4-4 3 3 2-2 3 3V7zM15.5 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z" />
         }
       </svg>
-      <span>{{ text() }}</span>
+      <span>{{ text() | t }}</span>
     </div>
   `,
   styles: `
@@ -55,5 +57,5 @@ export class PhotoPlaceholder {
   /** The item has a photo that is still being processed, rather than none. */
   readonly processing = input(false);
 
-  protected readonly text = computed(() => (this.processing() ? 'Photo being processed' : 'No photo'));
+  protected readonly text = computed(() => (this.processing() ? 'photo.processing' : 'photo.none'));
 }

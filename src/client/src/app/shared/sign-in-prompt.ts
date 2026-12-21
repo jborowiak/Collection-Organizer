@@ -1,20 +1,22 @@
 import { afterNextRender, Component, inject, signal } from '@angular/core';
+import { TPipe } from '../i18n/t.pipe';
 import { AccountService } from '../identity/account.service';
 
 /** Shown instead of a page to a user who is not signed in; tries signing in automatically once. */
 @Component({
   selector: 'app-sign-in-prompt',
+  imports: [TPipe],
   template: `
     <section class="sign-in">
       <img src="logo.svg" alt="" width="96" height="96" />
       <h1>Sugar Bags</h1>
       @if (signingIn()) {
-        <p role="status">Signing in…</p>
+        <p role="status">{{ 'app.signingIn' | t }}</p>
       } @else {
-        <p>Your collection is private. Sign in to see it.</p>
+        <p>{{ 'signIn.private' | t }}</p>
       }
       <!-- Stays available, in case the automatic sign-in gets stuck. -->
-      <button type="button" class="btn btn-primary btn-lg" (click)="account.signIn()">Sign in</button>
+      <button type="button" class="btn btn-primary btn-lg" (click)="account.signIn()">{{ 'signIn.button' | t }}</button>
     </section>
   `,
   styles: `

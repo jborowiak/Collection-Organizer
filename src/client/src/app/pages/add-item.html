@@ -1,4 +1,4 @@
-<h1>{{ title() }}</h1>
+<h1>{{ title() | t }}</h1>
 
 @switch (step()) {
   @case ('photo') {
@@ -8,19 +8,19 @@
   @case ('name') {
     <div class="chosen">
       @if (bag(); as bag) {
-        <img [src]="bag.cutOutUrl" alt="Your bag, cut out" />
-        <button type="button" class="btn btn-link" (click)="changePhoto()">Change photo</button>
+        <img [src]="bag.cutOutUrl" [alt]="'add.cutOutAlt' | t" />
+        <button type="button" class="btn btn-link" (click)="changePhoto()">{{ 'add.changePhoto' | t }}</button>
       } @else {
-        <span class="no-photo-note">No photo</span>
-        <button type="button" class="btn btn-link" (click)="changePhoto()">Add a photo</button>
+        <span class="no-photo-note">{{ 'add.noPhoto' | t }}</span>
+        <button type="button" class="btn btn-link" (click)="changePhoto()">{{ 'add.addPhoto' | t }}</button>
       }
     </div>
 
     <div class="field">
-      <label for="check-name" class="form-label">Name {{ bag() === null ? '' : '(optional)' }}</label>
+      <label for="check-name" class="form-label">{{ (bag() === null ? 'fields.name' : 'fields.nameOptional') | t }}</label>
       <input id="check-name" class="form-control form-control-lg" maxlength="200" autocomplete="off"
-             placeholder="e.g. Café Central" [value]="name()" (input)="name.set($any($event.target).value)" />
-      <div class="form-text">The name also finds bags in your collection that have no photo yet.</div>
+             [placeholder]="'add.namePlaceholder' | t" [value]="name()" (input)="name.set($any($event.target).value)" />
+      <div class="form-text">{{ 'add.nameHint' | t }}</div>
     </div>
 
     @if (error(); as error) {
@@ -29,14 +29,14 @@
 
     <div class="actions">
       <button type="button" class="btn btn-primary btn-lg check" [disabled]="!canCheck()" (click)="runCheck()">
-        Check if I already have it
+        {{ 'add.check' | t }}
       </button>
-      <button type="button" class="btn btn-link" [disabled]="!canCheck()" (click)="saveWithoutCheck()">Save without checking</button>
+      <button type="button" class="btn btn-link" [disabled]="!canCheck()" (click)="saveWithoutCheck()">{{ 'add.saveWithoutCheck' | t }}</button>
     </div>
   }
 
   @case ('checking') {
-    <app-loading-indicator text="Checking your collection…" />
+    <app-loading-indicator text="add.checking" />
   }
 
   @case ('results') {
@@ -44,11 +44,11 @@
     @if (candidates.length === 0) {
       <div class="none" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" /></svg>
-        No similar item found in your collection.
+        {{ 'add.noneFound' | t }}
       </div>
     } @else {
       <p class="lead-in">
-        {{ candidates.length === 1 ? '1 possible match' : candidates.length + ' possible matches' }}. Tap one to compare.
+        {{ 'add.matches' | t: { count: candidates.length } }}
       </p>
       <ul class="candidates">
         @for (candidate of candidates; track candidate.itemId) {
@@ -65,7 +65,7 @@
                 <span class="name">{{ candidate.name }}</span>
                 <app-tier-badge [tier]="candidate.tier" />
                 @if (candidate.matchMode === 'NameOnly') {
-                  <span class="name-only">Matched by name only — no photo</span>
+                  <span class="name-only">{{ 'match.nameOnly' | t }}</span>
                 }
               </span>
             </button>
@@ -78,14 +78,14 @@
       <app-error-message [message]="error" />
     }
 
-    <button type="button" class="btn btn-link change" (click)="backToName()">Change photo or name</button>
+    <button type="button" class="btn btn-link change" (click)="backToName()">{{ 'add.changePhotoOrName' | t }}</button>
 
     <div class="actions decision">
       @if (candidates.length > 0) {
-        <button type="button" class="btn btn-outline-danger btn-lg" [disabled]="busy()" (click)="markDuplicate(null)">It's a duplicate — don't add</button>
+        <button type="button" class="btn btn-outline-danger btn-lg" [disabled]="busy()" (click)="markDuplicate(null)">{{ 'add.markDuplicate' | t }}</button>
       }
       <button type="button" class="btn btn-primary btn-lg" [disabled]="busy()" (click)="markNew()">
-        {{ candidates.length > 0 ? "It's new — add to collection" : 'Add to collection' }}
+        {{ (candidates.length > 0 ? 'add.markNew' : 'add.addToCollection') | t }}
       </button>
     </div>
   }
@@ -93,7 +93,7 @@
   @case ('compare') {
     <button type="button" class="btn btn-link back" (click)="step.set('results')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5 8.4 12l7 7 1.4-1.4L11.2 12l5.6-5.6z" /></svg>
-      All results
+      {{ 'add.allResults' | t }}
     </button>
     <app-compare-view [newPhotoUrl]="bag()?.compareUrl ?? null" [candidate]="comparing()!" />
 
@@ -102,8 +102,8 @@
     }
 
     <div class="actions decision">
-      <button type="button" class="btn btn-outline-danger btn-lg" [disabled]="busy()" (click)="markDuplicate(comparing())">It's a duplicate — don't add</button>
-      <button type="button" class="btn btn-primary btn-lg" [disabled]="busy()" (click)="markNew()">It's new — add to collection</button>
+      <button type="button" class="btn btn-outline-danger btn-lg" [disabled]="busy()" (click)="markDuplicate(comparing())">{{ 'add.markDuplicate' | t }}</button>
+      <button type="button" class="btn btn-primary btn-lg" [disabled]="busy()" (click)="markNew()">{{ 'add.markNew' | t }}</button>
     </div>
   }
 
@@ -112,19 +112,19 @@
       <ul class="photos">
         @if (bag(); as bag) {
           <li>
-            <img [src]="bag.cutOutUrl" alt="First photo, cut out" />
+            <img [src]="bag.cutOutUrl" [alt]="'add.firstPhotoAlt' | t" />
           </li>
         }
         @for (photo of morePhotos(); track photo) {
           <li>
-            <img [src]="photo.cutOutUrl" alt="Additional photo, cut out" />
-            <button type="button" class="btn btn-link btn-sm" [disabled]="busy()" (click)="removePhoto(photo)">Remove</button>
+            <img [src]="photo.cutOutUrl" [alt]="'add.morePhotoAlt' | t" />
+            <button type="button" class="btn btn-link btn-sm" [disabled]="busy()" (click)="removePhoto(photo)">{{ 'common.remove' | t }}</button>
           </li>
         }
       </ul>
     }
     <button type="button" class="btn btn-outline-primary add-photo" [disabled]="busy()" (click)="step.set('morePhoto')">
-      {{ bag() === null && morePhotos().length === 0 ? 'Add a photo' : 'Add another photo' }}
+      {{ (bag() === null && morePhotos().length === 0 ? 'add.addPhoto' : 'add.addAnotherPhoto') | t }}
     </button>
 
     <form (submit)="save($event)">
@@ -139,46 +139,46 @@
           @if (busy()) {
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
           }
-          Save to collection
+          {{ 'add.saveToCollection' | t }}
         </button>
       </div>
     </form>
   }
 
   @case ('morePhoto') {
-    <app-photo-capture hint="Photograph another side, e.g. the back of the bag." (captured)="addMorePhoto($event)" />
-    <button type="button" class="btn btn-link change" (click)="step.set('details')">Back to the item</button>
+    <app-photo-capture hint="add.morePhotoHint" (captured)="addMorePhoto($event)" />
+    <button type="button" class="btn btn-link change" (click)="step.set('details')">{{ 'add.backToItem' | t }}</button>
   }
 
   @case ('photosFailed') {
     <div class="done" role="status">
       <p class="lead">
-        The item is saved, but {{ morePhotos().length === 1 ? '1 photo was' : morePhotos().length + ' photos were' }} not uploaded.
+        {{ 'add.notUploaded' | t: { count: morePhotos().length } }}
       </p>
     </div>
     @if (error(); as error) {
       <app-error-message [message]="error" />
     }
     <div class="actions">
-      <button type="button" class="btn btn-link" [disabled]="busy()" (click)="openSaved()">Open the item without them</button>
+      <button type="button" class="btn btn-link" [disabled]="busy()" (click)="openSaved()">{{ 'add.openWithout' | t }}</button>
       <button type="button" class="btn btn-primary btn-lg" [disabled]="busy()" (click)="uploadMorePhotos()">
         @if (busy()) {
           <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
         }
-        Try again
+        {{ 'common.tryAgain' | t }}
       </button>
     </div>
   }
 
   @case ('duplicate') {
     <div class="done" role="status">
-      <p class="lead">Not added: you already have this bag.</p>
+      <p class="lead">{{ 'add.notAdded' | t }}</p>
       @if (duplicateOf(); as duplicateOf) {
-        <a class="btn btn-outline-primary btn-lg" [routerLink]="['/items', duplicateOf.itemId]">Open "{{ duplicateOf.name }}"</a>
+        <a class="btn btn-outline-primary btn-lg" [routerLink]="['/items', duplicateOf.itemId]">{{ 'add.open' | t: { name: duplicateOf.name } }}</a>
       }
     </div>
     <div class="actions">
-      <button type="button" class="btn btn-primary btn-lg" (click)="reset()">Check another bag</button>
+      <button type="button" class="btn btn-primary btn-lg" (click)="reset()">{{ 'add.checkAnother' | t }}</button>
     </div>
   }
 }

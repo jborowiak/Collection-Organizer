@@ -12,6 +12,8 @@ import { ItemFields } from '../collection/item-fields';
 import { ItemForm } from '../collection/item-form';
 import { CountryList } from '../countries/country-list';
 import { formatDate } from '../format';
+import { Message } from '../i18n/message';
+import { TPipe } from '../i18n/t.pipe';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { ErrorMessage } from '../shared/error-message';
 import { LoadingIndicator } from '../shared/loading-indicator';
@@ -20,7 +22,7 @@ import { PhotoViewer } from '../shared/photo-viewer';
 
 @Component({
   selector: 'app-item-detail',
-  imports: [RouterLink, ConfirmDialog, ErrorMessage, ItemFields, LoadingIndicator, PhotoCapture, PhotoPlaceholder, PhotoViewer],
+  imports: [RouterLink, ConfirmDialog, ErrorMessage, ItemFields, LoadingIndicator, PhotoCapture, PhotoPlaceholder, PhotoViewer, TPipe],
   templateUrl: './item-detail.html',
   styleUrl: './item-detail.css',
 })
@@ -35,11 +37,11 @@ export class ItemDetail implements OnDestroy {
 
   protected readonly item = signal<ItemDetails | null>(null);
   protected readonly notFound = signal(false);
-  protected readonly loadError = signal<string | null>(null);
-  protected readonly actionError = signal<string | null>(null);
+  protected readonly loadError = signal<Message | null>(null);
+  protected readonly actionError = signal<Message | null>(null);
 
   protected readonly form = signal<ItemForm | null>(null);
-  protected readonly saveError = signal<string | null>(null);
+  protected readonly saveError = signal<Message | null>(null);
   protected readonly saving = signal(false);
 
   protected readonly confirmDelete = signal(false);
@@ -47,16 +49,17 @@ export class ItemDetail implements OnDestroy {
   protected readonly deleting = signal(false);
   protected readonly viewerIndex = signal<number | null>(null);
 
+  /** `label` is a key of the translation files. */
   protected readonly sideChoices: readonly { side: PhotoSide | null; label: string }[] = [
-    { side: 'Front', label: 'Front' },
-    { side: 'Back', label: 'Back' },
-    { side: 'Other', label: 'Other' },
-    { side: null, label: 'Not set' },
+    { side: 'Front', label: 'item.front' },
+    { side: 'Back', label: 'item.back' },
+    { side: 'Other', label: 'item.sideOther' },
+    { side: null, label: 'item.notSet' },
   ];
   protected readonly addingPhoto = signal(false);
   protected readonly newPhoto = signal<CapturedBag | null>(null);
   protected readonly newSide = signal<PhotoSide | null>(null);
-  protected readonly addPhotoError = signal<string | null>(null);
+  protected readonly addPhotoError = signal<Message | null>(null);
   protected readonly uploading = signal(false);
 
   protected readonly originals = computed(() => this.item()?.photos.map((p) => p.originalUrl) ?? []);
@@ -66,14 +69,15 @@ export class ItemDetail implements OnDestroy {
     if (!item) {
       return [];
     }
+    // Label keys of the translation files, and values.
     return [
-      ['Description', item.description],
-      ['From', item.from],
-      ['Country', CountryList.name(item.countryCode)],
-      ['City', item.city],
-      ['Year acquired', item.yearAcquired == null ? null : String(item.yearAcquired)],
-      ['Tags', item.tags],
-      ['Added', formatDate(item.createdAt)],
+      ['fields.description', item.description],
+      ['fields.from', item.from],
+      ['fields.country', CountryList.name(item.countryCode)],
+      ['fields.city', item.city],
+      ['fields.year', item.yearAcquired == null ? null : String(item.yearAcquired)],
+      ['fields.tags', item.tags],
+      ['fields.added', formatDate(item.createdAt)],
     ].filter((d): d is [string, string] => d[1] != null && d[1].trim() !== '');
   });
 
@@ -124,16 +128,17 @@ export class ItemDetail implements OnDestroy {
     return preview ?? photo.originalUrl;
   }
 
+  /** A key of the translation files. */
   protected sideText(side: PhotoSide | null): string {
     switch (side) {
       case 'Front':
-        return 'Front';
+        return 'item.front';
       case 'Back':
-        return 'Back';
+        return 'item.back';
       case 'Other':
-        return 'Other side';
+        return 'item.otherSide';
       default:
-        return 'Photo';
+        return 'item.photo';
     }
   }
 

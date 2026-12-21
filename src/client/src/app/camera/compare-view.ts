@@ -3,6 +3,8 @@ import { ApiClient } from '../api/api-client';
 import { apiMessage } from '../api/api-error';
 import { ItemDetails, MatchedItem } from '../api/models';
 import { CountryList } from '../countries/country-list';
+import { Message, say } from '../i18n/message';
+import { TPipe } from '../i18n/t.pipe';
 import { ErrorMessage } from '../shared/error-message';
 import { LoadingIndicator } from '../shared/loading-indicator';
 import { PhotoPlaceholder } from '../shared/photo-placeholder';
@@ -15,14 +17,14 @@ import { attachZoom, linkZoom, Zoom } from '../shared/zoom';
  */
 @Component({
   selector: 'app-compare-view',
-  imports: [ErrorMessage, LoadingIndicator, PhotoPlaceholder, TierBadge],
+  imports: [ErrorMessage, LoadingIndicator, PhotoPlaceholder, TierBadge, TPipe],
   template: `
     <div class="compare-head">
       <h2>{{ candidate().name }}</h2>
       <div class="labels">
         <app-tier-badge [tier]="candidate().tier" />
         @if (candidate().matchMode === 'NameOnly') {
-          <span class="name-only">Matched by name only — no photo</span>
+          <span class="name-only">{{ 'match.nameOnly' | t }}</span>
         }
       </div>
     </div>
@@ -33,21 +35,21 @@ import { attachZoom, linkZoom, Zoom } from '../shared/zoom';
       <div class="panes" [class.single]="newPhotoUrl() === null">
         @if (newPhotoUrl(); as newPhotoUrl) {
           <figure class="pane">
-            <figcaption>Your new bag</figcaption>
+            <figcaption>{{ 'compare.yourNew' | t }}</figcaption>
             <div class="frame" #newFrame>
-              <img [src]="newPhotoUrl" alt="Your new bag" draggable="false" />
+              <img [src]="newPhotoUrl" [alt]="'compare.yourNew' | t" draggable="false" />
             </div>
           </figure>
         }
 
         <figure class="pane">
           <figcaption>
-            In your collection
+            {{ 'compare.inCollection' | t }}
             @if (photos().length > 1) {
               <span class="photo-switch">
                 @for (photo of photos(); track $index; let index = $index) {
                   <button type="button" [class.current]="index === photoIndex()"
-                          [attr.aria-label]="'Photo ' + (index + 1)" (click)="showPhoto(index)">{{ index + 1 }}</button>
+                          [attr.aria-label]="'compare.photo' | t: { number: index + 1 }" (click)="showPhoto(index)">{{ index + 1 }}</button>
                 }
               </span>
             }
@@ -63,16 +65,16 @@ import { attachZoom, linkZoom, Zoom } from '../shared/zoom';
       </div>
 
       @if (photos().length > 0 && newPhotoUrl() !== null) {
-        <p class="tip">Pinch or scroll to zoom; both photos follow.</p>
+        <p class="tip">{{ 'compare.tip' | t }}</p>
       }
 
       <dl class="details">
         @for (detail of details(); track detail[0]) {
-          <div class="detail"><dt>{{ detail[0] }}</dt><dd>{{ detail[1] }}</dd></div>
+          <div class="detail"><dt>{{ detail[0] | t }}</dt><dd>{{ detail[1] }}</dd></div>
         }
       </dl>
     } @else {
-      <app-loading-indicator text="Loading…" />
+      <app-loading-indicator />
     }
   `,
   styles: `
@@ -213,7 +215,7 @@ export class CompareView implements OnDestroy {
   private zooms: Zoom[] = [];
 
   protected readonly item = signal<ItemDetails | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
   protected readonly photoIndex = signal(0);
 
   /** Cut-outs where they exist, so both sides show the bag alone. */
@@ -224,13 +226,14 @@ export class CompareView implements OnDestroy {
     if (!item) {
       return [];
     }
+    // Label keys of the translation files, and values.
     return [
-      ['Description', item.description],
-      ['From', item.from],
-      ['Country', CountryList.name(item.countryCode)],
-      ['City', item.city],
-      ['Year acquired', item.yearAcquired == null ? null : String(item.yearAcquired)],
-      ['Tags', item.tags],
+      ['fields.description', item.description],
+      ['fields.from', item.from],
+      ['fields.country', CountryList.name(item.countryCode)],
+      ['fields.city', item.city],
+      ['fields.year', item.yearAcquired == null ? null : String(item.yearAcquired)],
+      ['fields.tags', item.tags],
     ].filter((d): d is [string, string] => d[1] != null && d[1].trim() !== '');
   });
 
@@ -274,7 +277,7 @@ export class CompareView implements OnDestroy {
       const item = await this.api.getItem(this.candidate().itemId);
       this.item.set(item);
       if (item === null) {
-        this.error.set('This item no longer exists.');
+        this.error.set(say('item.gone'));
       }
     } catch (e) {
       this.error.set(apiMessage(e));

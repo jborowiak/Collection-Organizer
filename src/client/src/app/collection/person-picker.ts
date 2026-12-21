@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { ApiClient } from '../api/api-client';
 import { ApiError } from '../api/api-error';
 import { PersonSummary } from '../api/models';
+import { TPipe } from '../i18n/t.pipe';
 
 let nextListId = 0;
 
@@ -11,15 +12,16 @@ let nextListId = 0;
  */
 @Component({
   selector: 'app-person-picker',
+  imports: [TPipe],
   template: `
     <div class="picker">
       <div class="control">
         <input [id]="inputId()" type="text" class="form-control" [class]="cssClass()" [value]="value()"
                role="combobox" [attr.aria-expanded]="open() ? 'true' : 'false'" [attr.aria-controls]="listId"
-               autocomplete="off" maxlength="200" placeholder="Choose or type a name"
+               autocomplete="off" maxlength="200" [placeholder]="'person.placeholder' | t"
                (input)="onInput($event)" (focus)="open.set(true)" (click)="open.set(true)" (blur)="close()"
                (keydown.escape)="close()" />
-        <button type="button" class="toggle" tabindex="-1" aria-label="Show people"
+        <button type="button" class="toggle" tabindex="-1" [attr.aria-label]="'person.show' | t"
                 (mousedown)="$event.preventDefault()" (click)="open.set(!open())">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.5 12 15l5-5.5z" /></svg>
         </button>
@@ -37,10 +39,10 @@ let nextListId = 0;
       }
 
       @if (isNew()) {
-        <div class="form-text">“{{ text() }}” will be added to the list when you save.</div>
+        <div class="form-text">{{ 'person.willBeAdded' | t: { name: text() } }}</div>
       }
       @if (error()) {
-        <div class="form-text">The list could not be loaded; you can still type the name.</div>
+        <div class="form-text">{{ 'person.listFailed' | t }}</div>
       }
     </div>
   `,
@@ -127,7 +129,7 @@ export class PersonPicker {
   // Typing narrows the list; opening it again shows everyone.
   private readonly typing = signal(false);
   private readonly people = signal<PersonSummary[] | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal(false);
 
   protected readonly text = computed(() => this.value().trim());
 
@@ -176,7 +178,7 @@ export class PersonPicker {
       if (!(e instanceof ApiError)) {
         throw e;
       }
-      this.error.set(e.message);
+      this.error.set(true);
     }
   }
 }

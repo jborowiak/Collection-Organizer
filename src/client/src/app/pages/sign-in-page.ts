@@ -10,7 +10,7 @@ import { LoadingIndicator } from '../shared/loading-indicator';
 @Component({
   selector: 'app-sign-in-page',
   imports: [LoadingIndicator],
-  template: `<app-loading-indicator text="Signing in…" />`,
+  template: `<app-loading-indicator text="app.signingIn" />`,
   styles: `
     :host {
       display: contents;

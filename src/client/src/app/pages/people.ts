@@ -2,7 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { ApiClient } from '../api/api-client';
 import { apiMessage, firstFieldError } from '../api/api-error';
 import { PersonSummary } from '../api/models';
-import { formatNumber } from '../format';
+import { Message } from '../i18n/message';
+import { TPipe } from '../i18n/t.pipe';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { ErrorMessage } from '../shared/error-message';
 import { LoadingIndicator } from '../shared/loading-indicator';
@@ -10,10 +11,10 @@ import { LoadingIndicator } from '../shared/loading-indicator';
 /** The choices of the "From" field: rename them, or remove those no item is connected to (FR-09). */
 @Component({
   selector: 'app-people',
-  imports: [ConfirmDialog, ErrorMessage, LoadingIndicator],
+  imports: [ConfirmDialog, ErrorMessage, LoadingIndicator, TPipe],
   template: `
-    <h1>People</h1>
-    <p class="intro">The people your bags came from. New ones are added when you fill in “From” on a bag.</p>
+    <h1>{{ 'people.title' | t }}</h1>
+    <p class="intro">{{ 'people.intro' | t }}</p>
 
     @if (actionError(); as actionError) {
       <app-error-message [message]="actionError" />
@@ -23,46 +24,46 @@ import { LoadingIndicator } from '../shared/loading-indicator';
       <app-error-message [message]="loadError" [retryable]="true" (retry)="load()" />
     } @else if (people(); as people) {
       @if (people.length === 0) {
-        <p class="empty">No people yet.</p>
+        <p class="empty">{{ 'people.empty' | t }}</p>
       } @else {
         <ul class="people">
           @for (person of people; track person.id) {
             <li>
               @if (editing() === person.id) {
                 <form class="edit" (submit)="save($event)">
-                  <label class="visually-hidden" for="person-name">Name</label>
+                  <label class="visually-hidden" for="person-name">{{ 'fields.name' | t }}</label>
                   <input id="person-name" class="form-control" maxlength="200" autocomplete="off"
                          [value]="name()" (input)="name.set($any($event.target).value)" />
                   <div class="buttons">
-                    <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="cancelEdit()">Cancel</button>
-                    <button type="submit" class="btn btn-primary" [disabled]="busy() || name().trim() === ''">Save</button>
+                    <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="cancelEdit()">{{ 'common.cancel' | t }}</button>
+                    <button type="submit" class="btn btn-primary" [disabled]="busy() || name().trim() === ''">{{ 'common.save' | t }}</button>
                   </div>
                 </form>
               } @else {
                 <div class="who">
                   <span class="name">{{ person.name }}</span>
-                  <span class="count">{{ used(person.itemCount) }}</span>
+                  <span class="count">{{ used(person.itemCount) | t: { count: person.itemCount } }}</span>
                 </div>
                 <div class="buttons">
-                  <button type="button" class="btn btn-outline-primary" [attr.aria-label]="'Edit ' + person.name"
-                          (click)="startEdit(person)">Edit</button>
-                  <button type="button" class="btn btn-outline-danger" [attr.aria-label]="'Remove ' + person.name"
-                          [disabled]="person.itemCount > 0" (click)="toDelete.set(person)">Remove</button>
+                  <button type="button" class="btn btn-outline-primary" [attr.aria-label]="'people.editPerson' | t: { name: person.name }"
+                          (click)="startEdit(person)">{{ 'common.edit' | t }}</button>
+                  <button type="button" class="btn btn-outline-danger" [attr.aria-label]="'people.removePerson' | t: { name: person.name }"
+                          [disabled]="person.itemCount > 0" (click)="toDelete.set(person)">{{ 'common.remove' | t }}</button>
                 </div>
               }
             </li>
           }
         </ul>
         @if (anyUsed()) {
-          <p class="hint">A person can be removed only when no bag is connected to them.</p>
+          <p class="hint">{{ 'people.hint' | t }}</p>
         }
       }
     } @else {
-      <app-loading-indicator text="Loading people…" />
+      <app-loading-indicator text="people.loading" />
     }
 
-    <app-confirm-dialog [visible]="toDelete() !== null" [busy]="busy()" title="Remove this person?"
-                        [message]="'&quot;' + (toDelete()?.name ?? '') + '&quot; will be removed from the list.'" confirmText="Remove"
+    <app-confirm-dialog [visible]="toDelete() !== null" [busy]="busy()" [title]="'people.confirm' | t"
+                        [message]="'people.confirmText' | t: { name: toDelete()?.name ?? '' }" [confirmText]="'common.remove' | t"
                         (confirmed)="delete()" (cancelled)="toDelete.set(null)" />
   `,
   styles: `
@@ -144,8 +145,8 @@ export class People {
   private readonly api = inject(ApiClient);
 
   protected readonly people = signal<PersonSummary[] | null>(null);
-  protected readonly loadError = signal<string | null>(null);
-  protected readonly actionError = signal<string | null>(null);
+  protected readonly loadError = signal<Message | null>(null);
+  protected readonly actionError = signal<Message | null>(null);
   protected readonly editing = signal<string | null>(null);
   protected readonly name = signal('');
   protected readonly toDelete = signal<PersonSummary | null>(null);
@@ -159,8 +160,9 @@ export class People {
     return (this.people() ?? []).some((p) => p.itemCount > 0);
   }
 
+  /** A key of the translation files, for the number of bags. */
   protected used(count: number): string {
-    return count === 0 ? 'No bags' : count === 1 ? '1 bag' : `${formatNumber(count)} bags`;
+    return count === 0 ? 'people.noBags' : 'people.bags';
   }
 
   protected async load(): Promise<void> {

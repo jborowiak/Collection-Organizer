@@ -1,12 +1,15 @@
 import { Component, input, output } from '@angular/core';
+import { Message } from '../i18n/message';
+import { TPipe } from '../i18n/t.pipe';
 
 @Component({
   selector: 'app-error-message',
+  imports: [TPipe],
   template: `
     <div class="alert alert-warning error" role="alert">
-      <span>{{ message() }}</span>
+      <span>{{ message() | t }}</span>
       @if (retryable()) {
-        <button type="button" class="btn btn-outline-dark btn-sm" (click)="retry.emit()">Try again</button>
+        <button type="button" class="btn btn-outline-dark btn-sm" (click)="retry.emit()">{{ 'common.tryAgain' | t }}</button>
       }
     </div>
   `,
@@ -25,7 +28,8 @@ import { Component, input, output } from '@angular/core';
   `,
 })
 export class ErrorMessage {
-  readonly message = input.required<string>();
+  /** A key of the translation files, or a message. */
+  readonly message = input.required<string | Message>();
 
   /** When true, a "Try again" button emits `retry`. */
   readonly retryable = input(false);

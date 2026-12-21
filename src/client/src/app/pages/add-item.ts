@@ -11,6 +11,8 @@ import { revokeUrls } from '../camera/photo-tools';
 import { CollectionBrowseState } from '../collection/collection-browse-state';
 import { ItemFields } from '../collection/item-fields';
 import { ItemForm } from '../collection/item-form';
+import { Message, say } from '../i18n/message';
+import { TPipe } from '../i18n/t.pipe';
 import { ErrorMessage } from '../shared/error-message';
 import { LoadingIndicator } from '../shared/loading-indicator';
 import { PhotoPlaceholder } from '../shared/photo-placeholder';
@@ -21,7 +23,7 @@ type Step = 'photo' | 'name' | 'checking' | 'results' | 'compare' | 'details' | 
 /** The flow of requirements §6.1: photo (optional) → name → check → compare → decide → details. */
 @Component({
   selector: 'app-add-item',
-  imports: [RouterLink, CompareView, ErrorMessage, ItemFields, LoadingIndicator, PhotoCapture, PhotoPlaceholder, TierBadge],
+  imports: [RouterLink, CompareView, ErrorMessage, ItemFields, LoadingIndicator, PhotoCapture, PhotoPlaceholder, TierBadge, TPipe],
   templateUrl: './add-item.html',
   styleUrl: './add-item.css',
 })
@@ -40,7 +42,7 @@ export class AddItem implements OnDestroy {
   protected readonly comparing = signal<MatchedItem | null>(null);
   protected readonly duplicateOf = signal<MatchedItem | null>(null);
   protected readonly form = signal(ItemForm.empty());
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
   protected readonly busy = signal(false);
 
   /** Cut-outs of photos already sent, in upload order; the item page shows them while the server works. */
@@ -54,19 +56,19 @@ export class AddItem implements OnDestroy {
     switch (this.step()) {
       case 'results':
       case 'checking':
-        return 'Do I already have it?';
+        return 'add.titleCheck';
       case 'compare':
-        return 'Compare';
+        return 'add.titleCompare';
       case 'details':
-        return 'New item';
+        return 'add.titleDetails';
       case 'morePhoto':
-        return 'Add photo';
+        return 'add.titleMorePhoto';
       case 'photosFailed':
-        return 'Item saved';
+        return 'add.titlePhotosFailed';
       case 'duplicate':
-        return 'Already in your collection';
+        return 'add.titleDuplicate';
       default:
-        return 'Add item';
+        return 'add.titleAdd';
     }
   });
 
@@ -186,7 +188,7 @@ export class AddItem implements OnDestroy {
     const bag = this.bag();
     // The name is optional only for a bag with a photo; otherwise nothing would identify it.
     if (bag === null && form.value('name').trim() === '') {
-      form.addError('name', 'A name is required when there is no photo.');
+      form.addError('name', say('add.nameRequired'));
       return;
     }
 
@@ -205,7 +207,7 @@ export class AddItem implements OnDestroy {
       }
     } catch (e) {
       const message = apiMessage(e);
-      const errors = (e as ApiError).errors;
+      const errors = (e as ApiError).fieldErrors();
       this.error.set(errors['checkId']?.[0] ?? message);
       form.showServerErrors(e as ApiError);
       return;

@@ -1,16 +1,16 @@
 <a class="back" routerLink="/collection">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5 8.4 12l7 7 1.4-1.4L11.2 12l5.6-5.6z" /></svg>
-  Collection
+  {{ 'nav.collection' | t }}
 </a>
 
 @if (loadError(); as loadError) {
   <app-error-message [message]="loadError" [retryable]="true" (retry)="load()" />
 } @else if (notFound()) {
-  <h1>Item not found</h1>
-  <p>This item no longer exists. <a routerLink="/collection">Back to your collection</a>.</p>
+  <h1>{{ 'item.notFound' | t }}</h1>
+  <p>{{ 'item.gone' | t }} <a routerLink="/collection">{{ 'item.backToCollection' | t }}</a>.</p>
 } @else if (item(); as item) {
   @if (form(); as form) {
-    <h1>Edit item</h1>
+    <h1>{{ 'item.edit' | t }}</h1>
     <form class="edit" (submit)="save($event)">
       @if (saveError(); as saveError) {
         <app-error-message [message]="saveError" />
@@ -19,63 +19,63 @@
       <app-item-fields [form]="form" />
 
       <div class="form-buttons">
-        <button type="button" class="btn btn-outline-secondary btn-lg" (click)="cancelEdit()" [disabled]="saving()">Cancel</button>
+        <button type="button" class="btn btn-outline-secondary btn-lg" (click)="cancelEdit()" [disabled]="saving()">{{ 'common.cancel' | t }}</button>
         <button type="submit" class="btn btn-primary btn-lg" [disabled]="saving()">
           @if (saving()) {
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
           }
-          Save
+          {{ 'common.save' | t }}
         </button>
       </div>
     </form>
   } @else {
     <div class="title">
       <h1>{{ item.name }}</h1>
-      <button type="button" class="btn btn-outline-primary" (click)="startEdit()">Edit</button>
+      <button type="button" class="btn btn-outline-primary" (click)="startEdit()">{{ 'common.edit' | t }}</button>
     </div>
 
     @if (actionError(); as actionError) {
       <app-error-message [message]="actionError" />
     }
 
-    <section class="photos" aria-label="Photos">
+    <section class="photos" [attr.aria-label]="'item.photos' | t">
       @if (item.photos.length === 0) {
         <div class="no-photo"><app-photo-placeholder /></div>
       }
 
       @for (photo of item.photos; track photo.id; let index = $index) {
         <figure class="photo">
-          <button type="button" class="open" [attr.aria-label]="'Show photo ' + (index + 1) + ' full screen'" (click)="viewerIndex.set(index)">
-            <img [src]="shownUrl(photo, index)" [alt]="sideText(photo.side)" loading="lazy" />
+          <button type="button" class="open" [attr.aria-label]="'item.showFull' | t: { number: index + 1 }" (click)="viewerIndex.set(index)">
+            <img [src]="shownUrl(photo, index)" [alt]="sideText(photo.side) | t" loading="lazy" />
           </button>
           <figcaption>
             <span>
-              {{ sideText(photo.side) }}
+              {{ sideText(photo.side) | t }}
               @if (photo.status === 'Pending') {
-                <span class="status">&nbsp;· being processed</span>
+                <span class="status">&nbsp;· {{ 'item.processing' | t }}</span>
               } @else if (photo.status === 'Failed') {
-                <span class="status failed">&nbsp;· could not be processed; not used for duplicate checks</span>
+                <span class="status failed">&nbsp;· {{ 'item.failed' | t }}</span>
               }
             </span>
-            <button type="button" class="btn btn-link text-danger" (click)="photoToDelete.set(photo)">Delete photo</button>
+            <button type="button" class="btn btn-link text-danger" (click)="photoToDelete.set(photo)">{{ 'item.deletePhoto' | t }}</button>
           </figcaption>
         </figure>
       }
     </section>
 
     @if (!addingPhoto()) {
-      <button type="button" class="btn btn-outline-primary btn-lg add-photo-button" (click)="addingPhoto.set(true)">Add photo</button>
+      <button type="button" class="btn btn-outline-primary btn-lg add-photo-button" (click)="addingPhoto.set(true)">{{ 'item.addPhoto' | t }}</button>
     } @else {
-      <section class="add-photo" aria-label="Add a photo">
-        <h2>Add a photo</h2>
+      <section class="add-photo" [attr.aria-label]="'item.addAPhoto' | t">
+        <h2>{{ 'item.addAPhoto' | t }}</h2>
         @if (newPhoto(); as newPhoto) {
-          <img class="new-cut-out" [src]="newPhoto.cutOutUrl" alt="The new photo, cut out" />
+          <img class="new-cut-out" [src]="newPhoto.cutOutUrl" [alt]="'item.newCutOutAlt' | t" />
           <fieldset class="sides">
-            <legend>Side of the bag (optional)</legend>
+            <legend>{{ 'item.side' | t }}</legend>
             @for (choice of sideChoices; track choice.label) {
               <label class="side">
                 <input type="radio" name="side" [checked]="newSide() === choice.side" (change)="newSide.set(choice.side)" />
-                {{ choice.label }}
+                {{ choice.label | t }}
               </label>
             }
           </fieldset>
@@ -84,35 +84,35 @@
           }
 
           <div class="form-buttons">
-            <button type="button" class="btn btn-outline-secondary btn-lg" (click)="cancelAddPhoto()" [disabled]="uploading()">Cancel</button>
+            <button type="button" class="btn btn-outline-secondary btn-lg" (click)="cancelAddPhoto()" [disabled]="uploading()">{{ 'common.cancel' | t }}</button>
             <button type="button" class="btn btn-primary btn-lg" (click)="savePhoto()" [disabled]="uploading()">
               @if (uploading()) {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
               }
-              Save photo
+              {{ 'item.savePhoto' | t }}
             </button>
           </div>
         } @else {
           <app-photo-capture (captured)="newPhoto.set($event)" />
-          <button type="button" class="btn btn-link" (click)="cancelAddPhoto()">Cancel</button>
+          <button type="button" class="btn btn-link" (click)="cancelAddPhoto()">{{ 'common.cancel' | t }}</button>
         }
       </section>
     }
 
     <dl class="details">
       @for (detail of details(); track detail[0]) {
-        <div class="detail"><dt>{{ detail[0] }}</dt><dd>{{ detail[1] }}</dd></div>
+        <div class="detail"><dt>{{ detail[0] | t }}</dt><dd>{{ detail[1] }}</dd></div>
       }
     </dl>
 
-    <button type="button" class="btn btn-outline-danger btn-lg delete" (click)="confirmDelete.set(true)">Delete item</button>
+    <button type="button" class="btn btn-outline-danger btn-lg delete" (click)="confirmDelete.set(true)">{{ 'item.deleteItem' | t }}</button>
 
-    <app-confirm-dialog [visible]="confirmDelete()" [busy]="deleting()" title="Delete this item?"
-                        [message]="'&quot;' + item.name + '&quot; and its photos will be deleted permanently.'"
+    <app-confirm-dialog [visible]="confirmDelete()" [busy]="deleting()" [title]="'item.confirmDelete' | t"
+                        [message]="'item.confirmDeleteText' | t: { name: item.name }"
                         (confirmed)="deleteItem()" (cancelled)="confirmDelete.set(false)" />
 
-    <app-confirm-dialog [visible]="photoToDelete() !== null" [busy]="deleting()" title="Delete this photo?"
-                        message="The photo will be removed from this item." confirmText="Delete photo"
+    <app-confirm-dialog [visible]="photoToDelete() !== null" [busy]="deleting()" [title]="'item.confirmDeletePhoto' | t"
+                        [message]="'item.confirmDeletePhotoText' | t" [confirmText]="'item.deletePhoto' | t"
                         (confirmed)="deletePhoto()" (cancelled)="photoToDelete.set(null)" />
 
     @let shown = viewerIndex();
@@ -121,5 +121,5 @@
     }
   }
 } @else {
-  <app-loading-indicator text="Loading item…" />
+  <app-loading-indicator text="item.loading" />
 }

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Plan for adding a Polish version of the web app |
-| **Version** | 0.1 (first draft) |
+| **Version** | 0.2 (L2: translation files bundled in `src/app/i18n/` instead of `public/i18n/`; plurals with `Intl.PluralRules` instead of `transloco-messageformat`; switcher in the app bar; 0.1: first draft) |
 | **Related** | `02-architecture.md` (§4.1, §9), `05-angular-migration-plan.md`, `ideas.md` |
 
 ---
@@ -17,11 +17,11 @@ The web app at `https://sucrology.app` is available in **English and Polish**. I
 | Decision | Reason |
 |---|---|
 | **Runtime translation with Transloco** (`@jsverse/transloco`, MIT), not Angular's built-in compile-time i18n (`@angular/localize`) | Built-in i18n makes one build per language (`/en/`, `/pl/`). That means two deployments on Static Web Apps, a service worker per language, routing rules, screen tests per build, and a page reload to switch. Transloco keeps one build and switches instantly. It works with signals and zoneless change detection |
-| **Translations in JSON files**: `public/i18n/en.json` and `public/i18n/pl.json`, with keys grouped by screen (`collection.search`, `addItem.save`, …) | Easy to review and diff. They're loaded on demand, so only the active language is downloaded |
-| **Plurals and variables in ICU MessageFormat** (`@jsverse/transloco-messageformat`, MIT) | Polish has several plural forms (1 *torebka*, 2–4 *torebki*, 5+ *torebek*). A plain `count === 1 ? … : …` can't express them |
+| **Translations in JSON files**: `src/app/i18n/en.json` and `pl.json`, with keys grouped by screen (`collection.filter`, `add.check`, …), each built into its own chunk and loaded on demand. *Changed in L2 (v0.2): not `public/i18n/`* | Easy to review and diff; only the active language is downloaded. As build chunks they get hashed names (no stale copies after a release) and the service worker keeps them with the app's other scripts |
+| **Plurals as groups of forms** (`"total": { "one": …, "few": …, "many": …, "other": … }`), the form chosen with the browser's `Intl.PluralRules`. *Changed in L2 (v0.2): not ICU MessageFormat with `@jsverse/transloco-messageformat`, which builds functions with `new Function` at run time and would block a strict Content Security Policy (`ideas.md`)* | Polish has several plural forms (1 *torebka*, 2–4 *torebki*, 5+ *torebek*). A plain `count === 1 ? … : …` can't express them |
 | **Default language**: saved choice → `navigator.languages` → English (see "Choosing the language") | Respects the browser setting without guessing. IP-based location is wrong for travellers and for Poles abroad |
 | **Saved choice in `localStorage`** (key `language`) | Works for guests and signed-in users alike. Storing it on the user's profile is an option for later (`ideas.md`) |
-| **Language switcher in the navigation menu** (`EN` / `PL`) | The only visible change to existing screens |
+| **Language switcher in the app bar** (`EN` / `PL`), also before signing in. *Changed in L2 (v0.2): the bottom navigation on a phone has no room for it* | The only visible change to existing screens |
 | **Numbers, dates and percentages in the active language**: `format.ts` passes the active language to `Intl` instead of `undefined` | Today they follow the browser's language. After this change they follow the chosen language, so a Polish screen never shows English dates |
 | **Country names from `Intl.DisplayNames`** for the active language, sorted with `Intl.Collator`. `countries.json` keeps the codes and English names (the English names are still the fallback) | No second country list to maintain. Every current browser includes the Polish names |
 | **API error messages by code**: the API adds a stable `code` to its ProblemDetails and field errors (e.g. `person.nameTaken`). The client translates the code and shows the API's English text when it doesn't know the code | The API stays language-neutral and the contract only grows. An older client still works |
@@ -29,7 +29,7 @@ The web app at `https://sucrology.app` is available in **English and Polish**. I
 | **Landing page** (plain HTML in `index.html`): texts carry `data-i18n` attributes, and `js/boot.js` replaces them from a small built-in Polish dictionary when the language is Polish. `<html lang>` is set the same way | Guests still download no Angular, and the landing page keeps working without the app |
 | **Translations drafted by Claude Code, reviewed by you** before the release | Machine-drafted interface text needs a native speaker's check |
 
-**Licences (NFR-12):** Transloco, `transloco-messageformat` and its dependency `messageformat` are MIT. Check them again in L2 and record the versions that support Angular 22.
+**Licences (NFR-12):** `@jsverse/transloco` 8.4.1 (peer `@angular/core` ≥ 16) and its dependencies are MIT, except `argparse` (Python-2.0, permissive), which only its build-time configuration reader uses.
 
 **Cost:** none.
 
@@ -53,7 +53,7 @@ The web app at `https://sucrology.app` is available in **English and Polish**. I
 | # | Step | Who | Size | Done |
 |---|---|---|---|---|
 | L1 | Record the decision in the documents | Claude Code | S | ☑ |
-| L2 | Transloco, language service and English texts | Claude Code | L | ☐ |
+| L2 | Transloco, language service and English texts | Claude Code | L | ☑ |
 | L3 | Polish translation, formats and country names | Claude Code | M | ☐ |
 | L4 | API error codes | Claude Code | M | ☐ |
 | L5 | Landing page, page titles and PWA manifest | Claude Code | S | ☐ |
@@ -81,12 +81,12 @@ Ask for a step with: *"Read `CLAUDE.md` and `docs/06-polish-language-plan.md`, t
 
 **Docs:** this plan ("Decisions", "Choosing the language"); architecture §4.1
 
-1. Add `@jsverse/transloco` and `@jsverse/transloco-messageformat` (licence check, versions in the change log). Set them up in `app.config.ts` with available languages `en`, `pl` and fallback `en`. The loader reads `/i18n/{lang}.json`.
+1. Add `@jsverse/transloco` (licence check, version in the change log). Set it up in `app.config.ts` with available languages `en`, `pl` and fallback `en`. The loader imports `src/app/i18n/{lang}.json`.
 2. `i18n/language.service.ts`: detects the language as described above, exposes `language` as a signal, and has `use(lang)`, which saves the choice, sets `<html lang>` and switches Transloco. Write unit tests for the detection order.
-3. Move every interface text from the templates and TypeScript (pages, layout, shared, camera, collection, `api-client.ts` messages, confirm dialogs, `aria-label`, `title`, `placeholder`, `alt`) into `en.json`, and use the `transloco` pipe or directive. Texts with numbers use ICU plurals.
+3. Move every interface text from the templates and TypeScript (pages, layout, shared, camera, collection, `api-client.ts` messages, confirm dialogs, `aria-label`, `title`, `placeholder`, `alt`) into `en.json`, and use the `t` pipe. Texts with numbers use plural groups. Messages kept in signals (errors, validation) are `Message`s (a key with values, or the API's own text), translated when shown.
 4. `pl.json` starts as a copy of `en.json`, so every key exists. It's translated in L3.
-5. Add the switcher (`EN` / `PL`) to the navigation menu.
-6. Service worker: add `/i18n/*.json` to the prefetched asset group in `ngsw-config.json`, so both languages work offline.
+5. Add the switcher (`EN` / `PL`) to the app bar.
+6. Service worker: nothing to do, the translation chunks are `*.js` files that it already keeps (changed in v0.2).
 7. Unit test: `en.json` and `pl.json` have exactly the same keys.
 
 **Done when:** `npm test`, `npm run lint`, `npm run build` and `npm run e2e` pass. In English every screen looks as before (screenshots compared). A search for quoted English text in `src/app/**/*.html` finds nothing left to translate. The switcher changes `<html lang>` and is remembered after a reload.

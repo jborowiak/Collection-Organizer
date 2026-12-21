@@ -4,26 +4,29 @@
       <img src="logo.svg" alt="" width="32" height="32" />
       <span>Sugar Bags</span>
     </a>
-    @if (signedIn()) {
-      <div class="app-bar-end">
+    <div class="app-bar-end">
+      @if (signedIn()) {
         <app-nav-links cssClass="nav-top" />
+      }
+      <app-language-switcher />
+      @if (signedIn()) {
         <button type="button" class="sign-out" (click)="account.signOut()"
-                [title]="'Signed in as ' + (account.userName() ?? '')">Sign out</button>
-      </div>
-    }
+                [title]="'app.signedInAs' | t: { name: account.userName() ?? '' }">{{ 'app.signOut' | t }}</button>
+      }
+    </div>
   </header>
 
   <main class="content">
     @switch (view()) {
       @case ('signing-in') {
-        <app-loading-indicator text="Signing in…" />
+        <app-loading-indicator text="app.signingIn" />
       }
       @case ('sign-in') {
         <app-sign-in-prompt />
       }
       @default {
         @if (pageError.failed()) {
-          <app-error-message message="Something went wrong on this page." [retryable]="true" (retry)="recover()" />
+          <app-error-message message="app.pageFailed" [retryable]="true" (retry)="recover()" />
         } @else {
           <router-outlet />
         }

@@ -1,0 +1,235 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "tryAgain": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "remove": "Remove",
+    "itemsWithPhoto": "Items with a photo"
+  },
+  "language": {
+    "choose": "Language"
+  },
+  "app": {
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {{name}}",
+    "signingIn": "Signing in…",
+    "pageFailed": "Something went wrong on this page."
+  },
+  "nav": {
+    "main": "Main",
+    "collection": "Collection",
+    "add": "Add item",
+    "people": "People"
+  },
+  "signIn": {
+    "private": "Your collection is private. Sign in to see it.",
+    "button": "Sign in",
+    "failed": "Sign-in did not work"
+  },
+  "home": {
+    "title": "Your collection",
+    "empty": "Your collection is empty. Add your first sugar bag.",
+    "summary": "Collection summary",
+    "bags": {
+      "one": "sugar bag",
+      "other": "sugar bags"
+    },
+    "withPhoto": "with a photo ({{number}})",
+    "browse": "Browse collection",
+    "loading": "Loading your collection…"
+  },
+  "collection": {
+    "total": {
+      "one": "{{count}} item",
+      "other": "{{count}} items"
+    },
+    "coverage": "{{percent}} of your collection has photos",
+    "filter": "Filter by name",
+    "withoutPhoto": "Only items without photo",
+    "country": "Country",
+    "allCountries": "All countries",
+    "countryNotSet": "Not set",
+    "countryOption": "{{name}} ({{number}})",
+    "sort": "Sort",
+    "newest": "Newest first",
+    "oldest": "Oldest first",
+    "byName": "Name A–Z",
+    "noMatch": "No items match your filter.",
+    "empty": "Your collection is empty.",
+    "loading": "Loading items…"
+  },
+  "add": {
+    "titleAdd": "Add item",
+    "titleCheck": "Do I already have it?",
+    "titleCompare": "Compare",
+    "titleDetails": "New item",
+    "titleMorePhoto": "Add photo",
+    "titlePhotosFailed": "Item saved",
+    "titleDuplicate": "Already in your collection",
+    "cutOutAlt": "Your bag, cut out",
+    "changePhoto": "Change photo",
+    "noPhoto": "No photo",
+    "addPhoto": "Add a photo",
+    "addAnotherPhoto": "Add another photo",
+    "namePlaceholder": "e.g. Café Central",
+    "nameHint": "The name also finds bags in your collection that have no photo yet.",
+    "check": "Check if I already have it",
+    "saveWithoutCheck": "Save without checking",
+    "checking": "Checking your collection…",
+    "noneFound": "No similar item found in your collection.",
+    "matches": {
+      "one": "{{count}} possible match. Tap one to compare.",
+      "other": "{{count}} possible matches. Tap one to compare."
+    },
+    "changePhotoOrName": "Change photo or name",
+    "markDuplicate": "It's a duplicate — don't add",
+    "markNew": "It's new — add to collection",
+    "addToCollection": "Add to collection",
+    "allResults": "All results",
+    "firstPhotoAlt": "First photo, cut out",
+    "morePhotoAlt": "Additional photo, cut out",
+    "saveToCollection": "Save to collection",
+    "morePhotoHint": "Photograph another side, e.g. the back of the bag.",
+    "backToItem": "Back to the item",
+    "notUploaded": {
+      "one": "The item is saved, but {{count}} photo was not uploaded.",
+      "other": "The item is saved, but {{count}} photos were not uploaded."
+    },
+    "openWithout": "Open the item without them",
+    "notAdded": "Not added: you already have this bag.",
+    "open": "Open \"{{name}}\"",
+    "checkAnother": "Check another bag",
+    "nameRequired": "A name is required when there is no photo."
+  },
+  "match": {
+    "high": "Very likely the same",
+    "medium": "Similar",
+    "low": "Weak match",
+    "nameOnly": "Matched by name only — no photo"
+  },
+  "item": {
+    "notFound": "Item not found",
+    "gone": "This item no longer exists.",
+    "backToCollection": "Back to your collection",
+    "edit": "Edit item",
+    "photos": "Photos",
+    "showFull": "Show photo {{number}} full screen",
+    "processing": "being processed",
+    "failed": "could not be processed; not used for duplicate checks",
+    "deletePhoto": "Delete photo",
+    "addPhoto": "Add photo",
+    "addAPhoto": "Add a photo",
+    "newCutOutAlt": "The new photo, cut out",
+    "side": "Side of the bag (optional)",
+    "front": "Front",
+    "back": "Back",
+    "sideOther": "Other",
+    "otherSide": "Other side",
+    "notSet": "Not set",
+    "photo": "Photo",
+    "savePhoto": "Save photo",
+    "deleteItem": "Delete item",
+    "confirmDelete": "Delete this item?",
+    "confirmDeleteText": "\"{{name}}\" and its photos will be deleted permanently.",
+    "confirmDeletePhoto": "Delete this photo?",
+    "confirmDeletePhotoText": "The photo will be removed from this item.",
+    "loading": "Loading item…"
+  },
+  "fields": {
+    "name": "Name",
+    "nameOptional": "Name (optional)",
+    "description": "Description",
+    "from": "From",
+    "country": "Country",
+    "countryNotSet": "— Not set —",
+    "city": "City",
+    "year": "Year acquired",
+    "tags": "Tags",
+    "tagsPlaceholder": "Separated by commas",
+    "added": "Added"
+  },
+  "form": {
+    "year": "Please enter a year, e.g. 2024.",
+    "yearFrom": "A year from {{min}}.",
+    "maxLength": "At most {{max}} characters."
+  },
+  "person": {
+    "placeholder": "Choose or type a name",
+    "show": "Show people",
+    "willBeAdded": "“{{name}}” will be added to the list when you save.",
+    "listFailed": "The list could not be loaded; you can still type the name."
+  },
+  "people": {
+    "title": "People",
+    "intro": "The people your bags came from. New ones are added when you fill in “From” on a bag.",
+    "empty": "No people yet.",
+    "editPerson": "Edit {{name}}",
+    "removePerson": "Remove {{name}}",
+    "hint": "A person can be removed only when no bag is connected to them.",
+    "loading": "Loading people…",
+    "confirm": "Remove this person?",
+    "confirmText": "\"{{name}}\" will be removed from the list.",
+    "noBags": "No bags",
+    "bags": {
+      "one": "{{count}} bag",
+      "other": "{{count}} bags"
+    }
+  },
+  "photo": {
+    "none": "No photo",
+    "processing": "Photo being processed"
+  },
+  "capture": {
+    "hint": "Photograph the front side of the bag.",
+    "take": "Take photo",
+    "choose": "Choose photo",
+    "skip": "Skip photo",
+    "finding": "Finding the bag in the photo…",
+    "checkCorners": "Check the corners. Drag them onto the bag's corners if needed.",
+    "notFound": "The bag was not found automatically. Drag the corners onto the bag's corners.",
+    "cutOut": "The bag, cut out:",
+    "cutOutAlt": "The bag, cut out and straightened",
+    "retake": "Retake",
+    "use": "Use this photo",
+    "wrongType": "Please use a JPEG, PNG or WebP photo.",
+    "tooLarge": "The photo is larger than 20 MB.",
+    "cannotShow": "This photo cannot be shown. Please try another one."
+  },
+  "corners": {
+    "photoAlt": "Your photo; drag the corners onto the bag's corners",
+    "topLeft": "Top left corner",
+    "topRight": "Top right corner",
+    "bottomRight": "Bottom right corner",
+    "bottomLeft": "Bottom left corner"
+  },
+  "compare": {
+    "yourNew": "Your new bag",
+    "inCollection": "In your collection",
+    "photo": "Photo {{number}}",
+    "tip": "Pinch or scroll to zoom; both photos follow."
+  },
+  "viewer": {
+    "label": "Photo",
+    "photoOf": "Photo {{number}} of {{total}}",
+    "close": "Close",
+    "previous": "Previous photo",
+    "next": "Next photo"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page does not exist.",
+    "link": "Go to your collection"
+  },
+  "errors": {
+    "unreachable": "The server cannot be reached. Check your connection and try again.",
+    "signInRejected": "Your sign-in was not accepted. Sign out and sign in again.",
+    "accountNotAllowed": "This account is not allowed to use this app. Account ID: {{id}}",
+    "gone": "This no longer exists. Please reload the page.",
+    "correctFields": "Please correct the marked fields.",
+    "status": "The server answered with an error ({{status}}). Please try again.",
+    "empty": "The server sent an empty answer."
+  }
+}

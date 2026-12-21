@@ -1,8 +1,10 @@
 import { afterRenderEffect, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { TPipe } from '../i18n/t.pipe';
 
 /** A question that must be answered before something is deleted. Shown while `visible` is true. */
 @Component({
   selector: 'app-confirm-dialog',
+  imports: [TPipe],
   template: `
     @if (visible()) {
       <!-- A tap beside the dialog cancels; keyboards use Escape or the Cancel button. -->
@@ -13,12 +15,12 @@ import { afterRenderEffect, Component, ElementRef, input, output, viewChild } fr
           <h2 id="confirm-title">{{ title() }}</h2>
           <p>{{ message() }}</p>
           <div class="buttons">
-            <button type="button" class="btn btn-outline-secondary btn-lg" (click)="cancelIfIdle()" [disabled]="busy()">Cancel</button>
+            <button type="button" class="btn btn-outline-secondary btn-lg" (click)="cancelIfIdle()" [disabled]="busy()">{{ 'common.cancel' | t }}</button>
             <button type="button" class="btn btn-danger btn-lg" (click)="confirmed.emit()" [disabled]="busy()" #confirm>
               @if (busy()) {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
               }
-              {{ confirmText() }}
+              {{ confirmText() ?? ('common.delete' | t) }}
             </button>
           </div>
         </div>
@@ -79,7 +81,8 @@ export class ConfirmDialog {
   readonly visible = input(false);
   readonly title = input.required<string>();
   readonly message = input.required<string>();
-  readonly confirmText = input('Delete');
+  /** The confirm button's text; "Delete" when not given. */
+  readonly confirmText = input<string | null>(null);
 
   /** While true, the buttons are disabled (the confirmed action is running). */
   readonly busy = input(false);
