@@ -23,6 +23,11 @@ html.guest {
     scroll-behavior: smooth;
 }
 
+/* Until js/landing-pl.js has put in the Polish texts (js/boot.js), so that no English flashes. */
+html.i18n-pending #landing {
+    visibility: hidden;
+}
+
 #landing {
     --l-ink: #142424;
     --l-body: #3c4949;
@@ -187,6 +192,42 @@ html.guest {
 
 #landing .l-nav a:hover {
     color: var(--l-primary);
+}
+
+#landing .l-header-end {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* EN | PL */
+#landing .l-lang {
+    display: flex;
+    border: 1px solid var(--l-line);
+    border-radius: 0.6rem;
+    overflow: hidden;
+}
+
+#landing .l-lang button {
+    min-width: 2.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--l-soft);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+#landing .l-lang button:hover {
+    color: var(--l-primary);
+}
+
+#landing .l-lang button[aria-pressed="true"] {
+    background: var(--l-ground);
+    color: var(--l-primary);
+    font-weight: 600;
 }
 
 /* Hero */
@@ -658,6 +699,13 @@ html.guest {
 
 /* Phone */
 
+/* The narrowest phones: the longer Polish "Sign in" leaves no room for the name beside the logo. */
+@media (max-width: 400px) {
+    html[lang="pl"] #landing .l-brand span {
+        display: none;
+    }
+}
+
 @media (max-width: 860px) {
     #landing .l-nav {
         display: none;
@@ -667,6 +715,17 @@ html.guest {
 @media (max-width: 600px) {
     #landing .l-header .l-wrap {
         height: 3.75rem;
+        gap: 0.75rem;
+    }
+
+    #landing .l-header-end {
+        gap: 0.5rem;
+    }
+
+    /* Room for the language buttons and a longer "Sign in" (Polish). */
+    #landing .l-header .l-btn-small {
+        padding: 0 0.85rem;
+        white-space: nowrap;
     }
 
     #landing .l-brand {

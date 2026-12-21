@@ -5,8 +5,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0e6e6e" />
-    <title>Sucrology – sugar bag collection organizer with a photo check</title>
-    <meta name="description" content="Catalogue your sugar bag collection and know in seconds whether you already have a bag: take a photo and Sucrology compares it with every bag you own." />
+    <title data-i18n="title">Sucrology – sugar bag collection organizer with a photo check</title>
+    <meta name="description" data-i18n-content="metaDescription" content="Catalogue your sugar bag collection and know in seconds whether you already have a bag: take a photo and Sucrology compares it with every bag you own." />
     <link rel="canonical" href="https://sucrology.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Sucrology" />
@@ -99,7 +99,7 @@
 
         <header class="l-header">
             <div class="l-wrap">
-                <a class="l-brand" href="/" aria-label="Sucrology home">
+                <a class="l-brand" href="/" aria-label="Sucrology home" data-i18n-aria="brandHome">
                     <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
                         <rect width="64" height="64" rx="14" fill="#0e6e6e" />
                         <g transform="rotate(-35 32 32)">
@@ -111,13 +111,20 @@
                     </svg>
                     <span>Sucrology</span>
                 </a>
-                <nav class="l-nav" aria-label="Main">
-                    <a href="#how">How it works</a>
-                    <a href="#features">Features</a>
-                    <a href="#about">What is sucrology?</a>
-                    <a href="#faq">FAQ</a>
+                <nav class="l-nav" aria-label="Main" data-i18n-aria="navMain">
+                    <a href="#how" data-i18n="navHow">How it works</a>
+                    <a href="#features" data-i18n="navFeatures">Features</a>
+                    <a href="#about" data-i18n="navAbout">What is sucrology?</a>
+                    <a href="#faq" data-i18n="navFaq">FAQ</a>
                 </nav>
-                <a class="l-btn l-btn-primary l-btn-small" href="sign-in">Sign in</a>
+                <div class="l-header-end">
+                    <!-- EN | PL: saved as the "language" the app uses too (js/boot.js). -->
+                    <div class="l-lang" role="group" aria-label="Language" data-i18n-aria="language">
+                        <button type="button" lang="en" aria-label="English" data-set-language="en">EN</button>
+                        <button type="button" lang="pl" aria-label="Polski" data-set-language="pl">PL</button>
+                    </div>
+                    <a class="l-btn l-btn-primary l-btn-small" href="sign-in" data-i18n="signIn">Sign in</a>
+                </div>
             </div>
         </header>
 
@@ -125,41 +132,41 @@
             <section class="l-hero" aria-labelledby="l-hero-title">
                 <div class="l-wrap">
                     <div class="l-hero-text">
-                        <p class="l-eyebrow">For sugar bag collectors</p>
-                        <h1 id="l-hero-title">Know in seconds if a sugar bag is already in your collection</h1>
-                        <p class="l-lead">Sucrology keeps your whole collection of sugar bags, sticks and sachets in one place. Take a photo of a new bag and it checks your collection for you, even when you have thousands.</p>
+                        <p class="l-eyebrow" data-i18n="eyebrow">For sugar bag collectors</p>
+                        <h1 id="l-hero-title" data-i18n="heroTitle">Know in seconds if a sugar bag is already in your collection</h1>
+                        <p class="l-lead" data-i18n="heroLead">Sucrology keeps your whole collection of sugar bags, sticks and sachets in one place. Take a photo of a new bag and it checks your collection for you, even when you have thousands.</p>
                         <div class="l-actions">
-                            <a class="l-btn l-btn-primary" href="sign-in">Sign in to your collection</a>
-                            <a class="l-btn l-btn-outline" href="#how">See how it works</a>
+                            <a class="l-btn l-btn-primary" href="sign-in" data-i18n="heroSignIn">Sign in to your collection</a>
+                            <a class="l-btn l-btn-outline" href="#how" data-i18n="heroHow">See how it works</a>
                         </div>
                         <ul class="l-checks">
-                            <li><svg width="18" height="18" color="#0e6e6e" aria-hidden="true"><use href="#l-check" /></svg>Works in the browser on phone and computer</li>
-                            <li><svg width="18" height="18" color="#0e6e6e" aria-hidden="true"><use href="#l-check" /></svg>Your collection stays private</li>
+                            <li><svg width="18" height="18" color="#0e6e6e" aria-hidden="true"><use href="#l-check" /></svg><span data-i18n="checkBrowser">Works in the browser on phone and computer</span></li>
+                            <li><svg width="18" height="18" color="#0e6e6e" aria-hidden="true"><use href="#l-check" /></svg><span data-i18n="checkPrivate">Your collection stays private</span></li>
                         </ul>
                     </div>
 
                     <div class="l-hero-visual">
                         <svg class="l-deco-stick" viewBox="0 0 32 120" aria-hidden="true" style="--b: #c8553d; --a: #f4e9d8; --i: #f4e9d8"><use href="#l-stick" /></svg>
                         <svg class="l-deco-sachet" viewBox="0 0 100 80" aria-hidden="true" style="--b: #2b3a67; --a: #f2a541; --i: #f4e9d8"><use href="#l-sachet" /></svg>
-                        <figure class="l-phone" role="img" aria-label="The app on a phone, telling that a photographed sugar bag is already in the collection">
-                            <div class="l-phone-bar">Check a bag</div>
+                        <figure class="l-phone" role="img" aria-label="The app on a phone, telling that a photographed sugar bag is already in the collection" data-i18n-aria="phoneLabel">
+                            <div class="l-phone-bar" data-i18n="phoneBar">Check a bag</div>
                             <div class="l-phone-body">
                                 <div class="l-phone-photo">
                                     <svg viewBox="0 0 100 80" style="--b: #f2a541; --a: #c8553d; --i: #142424"><use href="#l-sachet" /></svg>
                                 </div>
                                 <div class="l-result">
-                                    <p class="l-badge"><svg width="14" height="14" color="#fff"><use href="#l-check" /></svg>Already in your collection</p>
+                                    <p class="l-badge"><svg width="14" height="14" color="#fff"><use href="#l-check" /></svg><span data-i18n="phoneBadge">Already in your collection</span></p>
                                     <div class="l-result-row">
                                         <div class="l-thumb"><svg viewBox="0 0 100 80" style="--b: #f2a541; --a: #c8553d; --i: #142424"><use href="#l-sachet" /></svg></div>
                                         <div>
                                             <p class="l-result-name">Blue Harbour Café</p>
-                                            <p class="l-result-meta">Portugal · added 12 Mar 2025</p>
+                                            <p class="l-result-meta" data-i18n="phoneMeta">Portugal · added 12 Mar 2025</p>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="l-phone-buttons">
-                                    <span>Open bag</span>
-                                    <span>Check another</span>
+                                    <span data-i18n="phoneOpen">Open bag</span>
+                                    <span data-i18n="phoneAnother">Check another</span>
                                 </div>
                             </div>
                         </figure>
@@ -170,29 +177,29 @@
             <section id="how" class="l-section" aria-labelledby="l-how-title">
                 <div class="l-wrap">
                     <div class="l-center">
-                        <h2 id="l-how-title">How it works</h2>
-                        <p class="l-intro">Three steps, from a bag on the café table to a tidy entry in your collection.</p>
+                        <h2 id="l-how-title" data-i18n="navHow">How it works</h2>
+                        <p class="l-intro" data-i18n="howIntro">Three steps, from a bag on the café table to a tidy entry in your collection.</p>
                     </div>
                     <ol class="l-steps">
                         <li>
                             <span class="l-step-number" aria-hidden="true">1</span>
                             <div>
-                                <h3>Take a photo</h3>
-                                <p>Photograph the bag with your phone camera, or choose a photo you already have.</p>
+                                <h3 data-i18n="step1Title">Take a photo</h3>
+                                <p data-i18n="step1Text">Photograph the bag with your phone camera, or choose a photo you already have.</p>
                             </div>
                         </li>
                         <li>
                             <span class="l-step-number" aria-hidden="true">2</span>
                             <div>
-                                <h3>Check your collection</h3>
-                                <p>Sucrology compares the picture with every bag you own and shows the closest matches side by side.</p>
+                                <h3 data-i18n="step2Title">Check your collection</h3>
+                                <p data-i18n="step2Text">Sucrology compares the picture with every bag you own and shows the closest matches side by side.</p>
                             </div>
                         </li>
                         <li>
                             <span class="l-step-number" aria-hidden="true">3</span>
                             <div>
-                                <h3>Save it or skip it</h3>
-                                <p>A new one? Save it with its country, tags and who gave it to you. Already have it? You know before you take it home.</p>
+                                <h3 data-i18n="step3Title">Save it or skip it</h3>
+                                <p data-i18n="step3Text">A new one? Save it with its country, tags and who gave it to you. Already have it? You know before you take it home.</p>
                             </div>
                         </li>
                     </ol>
@@ -201,48 +208,48 @@
 
             <section id="features" class="l-section l-section-ground" aria-labelledby="l-features-title">
                 <div class="l-wrap">
-                    <h2 id="l-features-title" class="l-features-title">Everything about your collection, in one place</h2>
+                    <h2 id="l-features-title" class="l-features-title" data-i18n="featuresTitle">Everything about your collection, in one place</h2>
                     <div class="l-features">
                         <article class="l-feature">
                             <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="11" height="13" rx="1.5" /><rect x="10" y="4" width="11" height="13" rx="1.5" /></svg></span>
                             <div>
-                                <h3>Duplicate check by photo</h3>
-                                <p>It looks at the picture, not only the name, so it finds the same bag even when it is rotated or shot in different light.</p>
+                                <h3 data-i18n="f1Title">Duplicate check by photo</h3>
+                                <p data-i18n="f1Text">It looks at the picture, not only the name, so it finds the same bag even when it is rotated or shot in different light.</p>
                             </div>
                         </article>
                         <article class="l-feature">
                             <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></svg></span>
                             <div>
-                                <h3>A full catalogue</h3>
-                                <p>Name, country, tags, notes and photos for every bag, all in one place you can browse.</p>
+                                <h3 data-i18n="f2Title">A full catalogue</h3>
+                                <p data-i18n="f2Text">Name, country, tags, notes and photos for every bag, all in one place you can browse.</p>
                             </div>
                         </article>
                         <article class="l-feature">
                             <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg></span>
                             <div>
-                                <h3>Who it came from</h3>
-                                <p>Remember which friend or fellow collector gave you each bag.</p>
+                                <h3 data-i18n="f3Title">Who it came from</h3>
+                                <p data-i18n="f3Text">Remember which friend or fellow collector gave you each bag.</p>
                             </div>
                         </article>
                         <article class="l-feature">
                             <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg></span>
                             <div>
-                                <h3>Search by name</h3>
-                                <p>Find a bag by what is printed on it, even if you spell it a little differently.</p>
+                                <h3 data-i18n="f4Title">Search by name</h3>
+                                <p data-i18n="f4Text">Find a bag by what is printed on it, even if you spell it a little differently.</p>
                             </div>
                         </article>
                         <article class="l-feature">
                             <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" /><path d="M11 18h2" /></svg></span>
                             <div>
-                                <h3>On your phone</h3>
-                                <p>Open it in the browser or add it to your home screen like an app. Works on Android, iPhone and computers.</p>
+                                <h3 data-i18n="f5Title">On your phone</h3>
+                                <p data-i18n="f5Text">Open it in the browser or add it to your home screen like an app. Works on Android, iPhone and computers.</p>
                             </div>
                         </article>
                         <article class="l-feature">
                             <span class="l-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0e6e6e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span>
                             <div>
-                                <h3>Private by default</h3>
-                                <p>Only you can see your collection. Sign in with your Google account.</p>
+                                <h3 data-i18n="f6Title">Private by default</h3>
+                                <p data-i18n="f6Text">Only you can see your collection. Sign in with your Google account.</p>
                             </div>
                         </article>
                     </div>
@@ -252,9 +259,9 @@
             <section id="about" class="l-section l-about" aria-labelledby="l-about-title">
                 <div class="l-wrap">
                     <div class="l-about-text">
-                        <h2 id="l-about-title">What is sucrology?</h2>
-                        <p>Sucrology is the hobby of collecting sugar bags: the small paper sticks, sachets and packets served with coffee and tea in cafés, hotels, trains and planes around the world. Collectors, called sucrologists, bring them back from their travels, swap them with each other and often keep thousands of them.</p>
-                        <p>Once a collection grows past a few hundred bags, it is hard to remember what you already have. Sucrology.app was made to answer that one question quickly: <strong>do I already have this one?</strong></p>
+                        <h2 id="l-about-title" data-i18n="navAbout">What is sucrology?</h2>
+                        <p data-i18n="about1">Sucrology is the hobby of collecting sugar bags: the small paper sticks, sachets and packets served with coffee and tea in cafés, hotels, trains and planes around the world. Collectors, called sucrologists, bring them back from their travels, swap them with each other and often keep thousands of them.</p>
+                        <p data-i18n-html="about2">Once a collection grows past a few hundred bags, it is hard to remember what you already have. Sucrology.app was made to answer that one question quickly: <strong>do I already have this one?</strong></p>
                     </div>
                     <div class="l-bags" aria-hidden="true">
                         <svg viewBox="0 0 140 140" style="--b: #c8553d; --a: #f4e9d8; --i: #f4e9d8"><use href="#l-stick" x="54" y="10" width="32" height="120" transform="rotate(-10 70 70)" /></svg>
@@ -271,23 +278,23 @@
 
             <section id="faq" class="l-section l-section-ground" aria-labelledby="l-faq-title">
                 <div class="l-wrap l-faq">
-                    <h2 id="l-faq-title" class="l-center">Frequently asked questions</h2>
+                    <h2 id="l-faq-title" class="l-center" data-i18n="faqTitle">Frequently asked questions</h2>
                     <div class="l-faq-list">
                         <details open>
-                            <summary>How does the photo check work?<svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
-                            <p>It compares the shape, colours and printed details of the bag with the photos in your collection, and also checks the name you type. You see the closest matches and decide yourself.</p>
+                            <summary><span data-i18n="q1">How does the photo check work?</span><svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
+                            <p data-i18n="a1">It compares the shape, colours and printed details of the bag with the photos in your collection, and also checks the name you type. You see the closest matches and decide yourself.</p>
                         </details>
                         <details>
-                            <summary>Do I need to install anything?<svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
-                            <p>No. It runs in your browser. On a phone you can add it to the home screen so it opens like an app.</p>
+                            <summary><span data-i18n="q2">Do I need to install anything?</span><svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
+                            <p data-i18n="a2">No. It runs in your browser. On a phone you can add it to the home screen so it opens like an app.</p>
                         </details>
                         <details>
-                            <summary>Who can see my collection?<svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
-                            <p>Only you. Your bags and photos are visible after you sign in.</p>
+                            <summary><span data-i18n="q3">Who can see my collection?</span><svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
+                            <p data-i18n="a3">Only you. Your bags and photos are visible after you sign in.</p>
                         </details>
                         <details>
-                            <summary>Which kinds of sugar bags does it work with?<svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
-                            <p>Sticks, square and rectangular sachets and paper packets. Anything flat you can photograph.</p>
+                            <summary><span data-i18n="q4">Which kinds of sugar bags does it work with?</span><svg width="20" height="20" aria-hidden="true"><use href="#l-chevron" /></svg></summary>
+                            <p data-i18n="a4">Sticks, square and rectangular sachets and paper packets. Anything flat you can photograph.</p>
                         </details>
                     </div>
                 </div>
@@ -296,10 +303,10 @@
             <section class="l-cta" aria-labelledby="l-cta-title">
                 <div class="l-wrap">
                     <div>
-                        <h2 id="l-cta-title">Bring your collection with you</h2>
-                        <p>Sign in to see your bags and check new ones from anywhere.</p>
+                        <h2 id="l-cta-title" data-i18n="ctaTitle">Bring your collection with you</h2>
+                        <p data-i18n="ctaText">Sign in to see your bags and check new ones from anywhere.</p>
                     </div>
-                    <a class="l-btn l-btn-amber" href="sign-in">Sign in</a>
+                    <a class="l-btn l-btn-amber" href="sign-in" data-i18n="signIn">Sign in</a>
                 </div>
             </section>
         </main>
@@ -309,14 +316,14 @@
                 <div class="l-footer-top">
                     <div class="l-footer-about">
                         <p class="l-footer-name">Sucrology</p>
-                        <p>An organizer for sugar bag collections, with a photo check that tells you if you already have a bag.</p>
+                        <p data-i18n="footerAbout">An organizer for sugar bag collections, with a photo check that tells you if you already have a bag.</p>
                     </div>
-                    <nav aria-label="Footer">
+                    <nav aria-label="Footer" data-i18n-aria="navFooter">
                         <ul>
-                            <li><a href="#how">How it works</a></li>
-                            <li><a href="#features">Features</a></li>
-                            <li><a href="#about">What is sucrology?</a></li>
-                            <li><a href="#faq">FAQ</a></li>
+                            <li><a href="#how" data-i18n="navHow">How it works</a></li>
+                            <li><a href="#features" data-i18n="navFeatures">Features</a></li>
+                            <li><a href="#about" data-i18n="navAbout">What is sucrology?</a></li>
+                            <li><a href="#faq" data-i18n="navFaq">FAQ</a></li>
                         </ul>
                     </nav>
                 </div>

@@ -256,5 +256,15 @@
     "decisionInvalid": "One of Duplicate, New.",
     "personNameTaken": "Another person already has this name.",
     "personInUse": "This person cannot be removed while items are connected to them."
+  },
+  "titles": {
+    "home": "Sugar Bags",
+    "collection": "Collection · Sugar Bags",
+    "add": "Add item · Sugar Bags",
+    "people": "People · Sugar Bags",
+    "signIn": "Sign in",
+    "notFound": "Not found · Sugar Bags",
+    "item": "{{name}} · Sugar Bags",
+    "itemLoading": "Item · Sugar Bags"
   }
 }

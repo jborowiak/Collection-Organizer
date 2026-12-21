@@ -8,12 +8,13 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { environment } from '../environments/environment';
 import { API_ADDRESS, apiAddress } from './api/api-client';
 import { routes } from './app.routes';
 import { I18n, provideI18n } from './i18n/i18n';
+import { TranslatedTitle } from './i18n/translated-title';
 import { AccountService } from './identity/account.service';
 import { apiTokenInterceptor } from './identity/api-token.interceptor';
 import { DevelopmentAccountService } from './identity/development-account.service';
@@ -27,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     { provide: ErrorHandler, useClass: PageErrorHandler },
     provideRouter(routes, withComponentInputBinding()),
+    { provide: TitleStrategy, useExisting: TranslatedTitle },
     provideHttpClient(withFetch(), withInterceptors([apiTokenInterceptor])),
     { provide: API_ADDRESS, useValue: apiAddress(environment.apiBaseUrl, location.origin) },
     { provide: SignInFlags, useFactory: () => new SignInFlags(localStorage, sessionStorage) },

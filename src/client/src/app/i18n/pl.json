@@ -266,5 +266,15 @@
     "decisionInvalid": "Jedno z: Duplicate, New.",
     "personNameTaken": "Inna osoba ma już takie imię.",
     "personInUse": "Nie można usunąć osoby, dopóki są z nią powiązane saszetki."
+  },
+  "titles": {
+    "home": "Sugar Bags",
+    "collection": "Kolekcja · Sugar Bags",
+    "add": "Dodaj saszetkę · Sugar Bags",
+    "people": "Osoby · Sugar Bags",
+    "signIn": "Zaloguj się",
+    "notFound": "Nie znaleziono · Sugar Bags",
+    "item": "{{name}} · Sugar Bags",
+    "itemLoading": "Saszetka · Sugar Bags"
   }
 }

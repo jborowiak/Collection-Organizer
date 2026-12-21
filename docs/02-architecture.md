@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Solution Architecture |
-| **Version** | 0.36 (draft) |
+| **Version** | 0.37 (draft) |
 | **Status** | For review |
 | **Related** | `01-requirements.md` (v0.3) |
 
@@ -48,6 +48,7 @@
 | 0.34 | **Angular instead of Blazor** for the web app (new ADR-13, supersedes ADR-05; `05-angular-migration-plan.md`): goals (§1), client (§3, §4.1–4.3) and build order (§11) describe an Angular 22 single-page app in `src/client/` with the same screens and behaviour; a native app later wraps it with Capacitor instead of MAUI Blazor Hybrid. The "as built" notes in §4.1 still describe the Blazor app until the migration steps replace them. |
 | 0.35 | The Angular app is built and deployed (migration step NG8): §4.1 "as built" and "Landing page" describe it (environments, `CameraService`, the app as a separate chunk for signed-in browsers only, Angular service worker and the clean-up worker for installed Blazor apps); §8.3 describes the web deployment and how to go back to Blazor until NG10. |
 | 0.36 | **English and Polish** (requirements FR-60, new ADR-14, `06-polish-language-plan.md`): runtime translation with Transloco, language chosen from the saved choice or the browser's languages (§4.1 "Languages"); the API's error messages get stable codes that the client translates (§7, `UserMessage`). |
+| 0.37 | The landing page in Polish (§4.1 "Landing page"): `boot.js` chooses the language, a Polish guest gets the texts from `js/landing-pl.js`, `EN` / `PL` switcher in the landing header; page titles translated (`TranslatedTitle`). The PWA manifest stays in English (name is the brand). |
 
 ---
 
@@ -286,6 +287,7 @@ flowchart TB
 - The app's `SignInFlags` set `sugarbags.signedIn` whenever a user is signed in; **Sign out** removes it, and after signing out the page is loaded again so that the landing page shows. A user whose sign-in has expired still has the hint, so they get the app and its automatic sign-in (§3.1).
 - **Sign in** on the landing page opens `/sign-in`, which starts the app and signs in, then opens the collection (straight away when already signed in).
 - For search engines: one `h1`, a section per topic, title and description, `canonical` and Open Graph tags for `https://sucrology.app/`, JSON-LD (`WebSite`, `WebApplication`, `FAQPage`, kept in step with the visible FAQ), `robots.txt` and `sitemap.xml`.
+- **Languages:** the landing texts carry `data-i18n` keys (`data-i18n-html` for text with markup, `data-i18n-aria`, `data-i18n-content` for meta tags). `boot.js` chooses the language (same rule as the app, below) and sets `<html lang>`; for Polish it hides the page (class `i18n-pending`) and loads `js/landing-pl.js`, which replaces the texts and shows it (after at most 3 s, or if the file fails, the English page shows). English guests load nothing more. The `EN` / `PL` buttons in the header save the choice and reload. The JSON-LD and the PWA manifest stay in English.
 
 **Collection browsing (plan step 16):**
 - The list loads 60 items per page as the user scrolls (`IntersectionObserver`), and the browser skips laying out tiles far off screen (`content-visibility`), so long lists stay smooth (FR-12). Thumbnails load lazily.
@@ -304,8 +306,8 @@ flowchart TB
 
 **Languages (ADR-14, `06-polish-language-plan.md`):**
 - The interface is in English and Polish, translated at run time with **Transloco**: one build, one service worker, and switching needs no reload. Texts live in `src/app/i18n/en.json` and `pl.json` (keys grouped by screen; plurals as groups of forms chosen with `Intl.PluralRules`), each a chunk of the build loaded when first needed; no interface text is written directly in templates or code. Templates use the `t` pipe; errors and validation messages are kept as `Message`s (a key with values, or the API's own text) and translated when shown, so they follow a change of language.
-- `I18n.start()` loads the language before the first page is drawn; the switcher (`EN` / `PL`) is in the app bar.
-- The language is the saved choice (`localStorage` key `language`), else the first `pl` or `en` entry of the browser's `navigator.languages`, else English. `js/boot.js` (landing page) and the app's `LanguageService` use the same rule; changing it sets `<html lang>`.
+- `I18n.start()` loads the language before the first page is drawn; the switcher (`EN` / `PL`) is in the app bar. Route titles are keys, which `TranslatedTitle` (a `TitleStrategy`) translates again when the language changes.
+- The language is the saved choice (`localStorage` key `language`), else the first `pl` or `en` entry of the browser's `navigator.languages`, else English. `js/boot.js` (landing page) and the app's `I18n` service use the same rule; changing it sets `<html lang>`.
 - Numbers, dates and country names (`Intl.DisplayNames`) follow the chosen language. The user's own data is not translated.
 - The API stays language-neutral: its error messages carry stable codes, which the client translates, falling back to the API's English text (§7).
 

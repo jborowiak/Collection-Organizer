@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | Plan for adding a Polish version of the web app |
-| **Version** | 0.2 (L2: translation files bundled in `src/app/i18n/` instead of `public/i18n/`; plurals with `Intl.PluralRules` instead of `transloco-messageformat`; switcher in the app bar; 0.1: first draft) |
+| **Version** | 0.3 (L5: the Polish landing texts in `js/landing-pl.js`, loaded only for Polish guests; the manifest stays as it is; 0.2, L2: translation files bundled in `src/app/i18n/` instead of `public/i18n/`; plurals with `Intl.PluralRules` instead of `transloco-messageformat`; switcher in the app bar; 0.1: first draft) |
 | **Related** | `02-architecture.md` (§4.1, §9), `05-angular-migration-plan.md`, `ideas.md` |
 
 ---
@@ -56,7 +56,7 @@ The web app at `https://sucrology.app` is available in **English and Polish**. I
 | L2 | Transloco, language service and English texts | Claude Code | L | ☑ |
 | L3 | Polish translation, formats and country names | Claude Code | M | ☑ |
 | L4 | API error codes | Claude Code | M | ☑ |
-| L5 | Landing page, page titles and PWA manifest | Claude Code | S | ☐ |
+| L5 | Landing page, page titles and PWA manifest | Claude Code | S | ☑ |
 | L6 | Screen tests in both languages | Claude Code | M | ☐ |
 | L7 | Review the Polish texts, release and acceptance test | You | S | ☐ |
 
@@ -120,6 +120,8 @@ Ask for a step with: *"Read `CLAUDE.md` and `docs/06-polish-language-plan.md`, t
 1. `index.html`: add `data-i18n` keys to the landing texts. `js/boot.js` picks the language the same way as the app, sets `<html lang>`, and replaces the texts from its Polish dictionary. Add a small `EN` / `PL` switcher on the landing page that writes the same `localStorage` key.
 2. Translate the page titles (`document.title`, Angular route titles) through Transloco.
 3. PWA manifest: keep one manifest. The app name stays as it is (a brand name). Translate `description` only if the manifest is changed anyway, and record the decision in the change log.
+
+*As done (v0.3):* the Polish dictionary is a separate file, `js/landing-pl.js`, which `boot.js` loads only for Polish guests (English guests download nothing more); the landing page stays hidden until it has been applied, at most 3 s. The switcher (`EN` / `PL`) sits next to **Sign in** and reloads the page. Route titles are keys, translated by `TranslatedTitle` (a `TitleStrategy`) and updated when the language changes. The manifest was not changed: its name is the brand and the description is in English. The JSON-LD for search engines stays in English.
 
 **Done when:** a guest with a Polish browser sees the Polish landing page, then the Polish app after signing in. A guest with any other browser language sees English.
 

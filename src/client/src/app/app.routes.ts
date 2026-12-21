@@ -17,15 +17,18 @@ export function itemMatcher(segments: UrlSegment[]): UrlMatchResult | null {
     : null;
 }
 
-/** Every page needs a signed-in user (FR-50), except those with `data: { public: true }`. */
+/**
+ * Every page needs a signed-in user (FR-50), except those with `data: { public: true }`. Titles are
+ * keys of the translation files (TranslatedTitle).
+ */
 export const routes: Routes = [
-  { path: '', component: Home, title: 'Sugar Bags' },
-  { path: 'collection', component: Collection, title: 'Collection · Sugar Bags' },
-  { path: 'add', component: AddItem, title: 'Add item · Sugar Bags' },
+  { path: '', component: Home, title: 'titles.home' },
+  { path: 'collection', component: Collection, title: 'titles.collection' },
+  { path: 'add', component: AddItem, title: 'titles.add' },
   { matcher: itemMatcher, component: ItemDetail },
-  { path: 'people', component: People, title: 'People · Sugar Bags' },
-  { path: 'sign-in', component: SignInPage, title: 'Sign in', data: { public: true } },
+  { path: 'people', component: People, title: 'titles.people' },
+  { path: 'sign-in', component: SignInPage, title: 'titles.signIn', data: { public: true } },
   { path: 'authentication/login-callback', component: Authentication, data: { public: true, action: 'login' } },
   { path: 'authentication/logout-callback', component: Authentication, data: { public: true, action: 'logout' } },
-  { path: '**', component: NotFound, title: 'Not found · Sugar Bags' },
+  { path: '**', component: NotFound, title: 'titles.notFound' },
 ];

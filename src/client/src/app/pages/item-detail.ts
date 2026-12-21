@@ -84,7 +84,10 @@ export class ItemDetail implements OnDestroy {
 
   constructor() {
     const title = inject(Title);
-    effect(() => title.setTitle(`${this.item()?.name ?? 'Item'} · Sugar Bags`));
+    effect(() => {
+      const name = this.item()?.name;
+      title.setTitle(name === undefined ? this.i18n.t('titles.itemLoading') : this.i18n.t('titles.item', { name }));
+    });
     effect(() => {
       this.id();
       untracked(() => void this.load());
