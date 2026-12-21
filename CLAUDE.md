@@ -12,6 +12,10 @@ The documents in `docs/` are the source of truth:
 - `docs/05-angular-migration-plan.md` — the plan for replacing the Blazor web app with Angular (steps NG1–NG10; the same rules apply, commits are named `Step NGn: <title>`)
 - `docs/ideas.md` — the user's list of ideas for the future; keep it a short checklist (one line per idea, `- [ ]` open, `- [x]` done)
 
+## Communication
+
+- Answer shortly and concisely. No preamble, no recap of what was just done beyond what the user needs.
+
 ## Conventions
 
 - C# / .NET 10, ASP.NET Core **Minimal APIs**.
